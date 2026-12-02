@@ -1,0 +1,149 @@
+# The queue (PlayTree)
+<!-- agent-hint
+covers: how the player stores and walks its queue: nodes, shuffle, repeat, next-track selection, preview and known limits
+source: ovos_media/player/tree.py, ovos_media/player/queue.py, ovos_media/player/__init__.py:play_next, ovos_media/player/__init__.py:next_track_preview
+generated: no
+verify: d=$(mktemp -d) && mkdir -p $d/ovos_media/player && touch $d/ovos_media/__init__.py $d/ovos_media/player/__init__.py && cp ovos_media/player/tree.py $d/ovos_media/player/ && python3 -I -c "import sys; sys.path.insert(0, '$d'); from ovos_media.player.tree import PlayTree; t = PlayTree(); t.graft([{'title': 'A', 'uri': 'u1'}, {'title': 'L', 'playlist': [{'title': 'B', 'uri': 'u2'}, {'title': 'C', 'uri': 'u3'}]}]); assert [n.entry['title'] for n in t.flatten()] == ['A', 'B', 'C']"
+see: architecture.md
+-->
+
+The queue holds the tracks that the player plays and the order in which it plays them. This page describes the tree, the shuffle and repeat rules, how the player picks the next track, and the preview that answers "what is next".
+
+## Example
+
+`PlayTree` is a plain data structure with no bus. This script builds a queue with one nested playlist and walks it:
+
+```python
+from ovos_media.player.tree import PlayTree, Repeat, TreeEnd
+
+tree = PlayTree()
+tree.graft([
+    {"title": "A", "uri": "file:///a.mp3"},
+    {"title": "Album", "playlist": [
+        {"title": "B1", "uri": "file:///b1.mp3"},
+        {"title": "B2", "uri": "file:///b2.mp3"}]},
+    {"title": "C", "uri": "file:///c.mp3"},
+])
+tree.cursor = tree.flatten()[0]
+print([leaf.entry["title"] for leaf in tree.flatten()], tree.position(), tree.size())
+for _ in range(4):
+    nxt = tree.step()
+    print("end" if isinstance(nxt, TreeEnd) else nxt.entry["title"])
+tree.root.repeat = Repeat.REPEAT
+print(tree.step().entry["title"])
+```
+
+```text
+['A', 'B1', 'B2', 'C'] 0 4
+B1
+B2
+C
+end
+A
+```
+
+The nested playlist `Album` is an internal node. Its two tracks appear in the flat list in place. After `C`, a step returns the end marker. With repeat on at the root, the next step wraps to `A`.
+
+## Structure
+
+A `PlayNode` is a leaf or an internal node. A leaf holds one media-entry dict. An internal node holds an ordered list of children and no entry. A dict with a non-empty `playlist` list becomes an internal node. `PlayTree` adds a cursor that points at the active leaf. `PlayQueue` (`ovos_media/player/queue.py`) wraps one tree for the player.
+
+| Concept | Meaning |
+| :--- | :--- |
+| Flat view | `len`, iteration, indexing and `position` of the queue read the leaves in traversal order. A queue with no nested playlist behaves like a list. |
+| `playlist_position`, `playlist_size` | The index of the current leaf and the number of leaves, as the status reply reports them. |
+| Depth limit | A playlist nested deeper than 8 levels is dropped with a warning. Its siblings stay. A member that is not a dict is skipped. |
+| Copy on add | The tree copies each playlist into its own nodes. A later change to the caller's list does not reach the queue. |
+| Empty playlist | It becomes a leaf with no URI. It is not playable and is matched by its title. |
+| Failed leaf | A leaf whose URI failed to load. The tree can skip failed leaves. |
+
+A play request or `ovos.common_play.playlist.set` replaces the queue. `ovos.common_play.playlist.queue` appends the entries from `tracks`. `ovos.common_play.playlist.clear` empties it.
+
+### The merged queue
+
+The player does not walk the user queue alone. `OCPMediaPlayer._merged_queue` joins the user queue with the search results of the last play request (the `disambiguation` list). User entries come first. A search result whose URI already appears in the user entries is dropped. With `merge_search` set to `false`, only the user queue counts. [Configuration](configuration.md#playback-behaviour) lists the key.
+
+## Shuffle and repeat
+
+The player flags are policies of the root node.
+
+| Player state | Root node | Effect |
+| :--- | :--- | :--- |
+| `shuffle` on | `Order.SHUFFLED` | The next track is a random pick. The flat view keeps its order. |
+| `LoopState.NONE` | `Repeat.NONE` | The queue ends after the last track. |
+| `LoopState.REPEAT` | `Repeat.REPEAT` | The queue restarts after the last track. |
+| `LoopState.REPEAT_TRACK` | none | The player replays the current track. This is a cursor behaviour, not a node policy. |
+
+Bus commands set these flags: `ovos.common_play.shuffle.set`, `.unset` and `.toggle`, and `ovos.common_play.repeat.set`, `.unset` and `.toggle`. `repeat.set` with `{"mode": "track"}` selects `REPEAT_TRACK`. Any other mode, or none, selects `REPEAT`. `repeat.toggle` cycles `NONE`, `REPEAT`, `REPEAT_TRACK` and back to `NONE`. A play request with `"repeat": true` sets `REPEAT`. A reset clears shuffle and repeat.
+
+A random pick (`PlayQueue.select_shuffle`) excludes the current track, every failed URI, and every track that is not the first leaf of a nested playlist. The player enters a nested playlist at its first leaf and plays it through before the next pick. When no candidate remains and repeat is on, the player keeps the current track. When no candidate remains and repeat is off, the queue ends. `previous` with shuffle on also picks at random.
+
+The tree can give each nested node its own order and repeat policy. The bus has no field for it, so nested playlists that arrive over the bus play in order and do not repeat.
+
+## Next-track selection
+
+`play_next` runs on a `next` request and when a track ends with `autoplay` on.
+
+```mermaid
+flowchart TD
+    A["next request or track end"] --> B{"playback type"}
+    B -->|MPRIS| C["external player manager, or a warning"]
+    B -->|SKILL| D["skill next verb"]
+    B -->|other| E{"loop state"}
+    E -->|REPEAT_TRACK| F{"uri failed before?"}
+    F -->|no| G["play the same track again"]
+    F -->|yes| H["stop, speak playback_failed"]
+    E -->|NONE or REPEAT| I{"shuffle"}
+    I -->|on| J{"every track failed?"}
+    J -->|yes| H
+    J -->|no| K["random pick"]
+    K -->|track| L["play the pick"]
+    K -->|keep current| G
+    K -->|none left| M["stop, speak queue_finished"]
+    I -->|off| N["select_next on the merged queue"]
+    N -->|track| L
+    N -->|all failed with repeat on| H
+    N -->|end with repeat off| M
+```
+
+With repeat on, `select_next` returns the first track after the last one, unless every track failed since the last successful load. At the end of a queue the player sets `PlayerState.STOPPED` and speaks `queue_finished`. A play request with `"announce_end": false` mutes that dialog.
+
+## Queue states
+
+```mermaid
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Selected: play request
+    Selected --> Selected: next, previous, track end with a next track
+    Selected --> Selected: playlist.set, playlist.queue, shuffle, repeat
+    Selected --> Exhausted: track end with no next track, or every track failed
+    Exhausted --> Selected: play request
+    Selected --> Empty: stop, mycroft.stop, playlist.clear
+    Exhausted --> Empty: stop, mycroft.stop, playlist.clear
+```
+
+`Exhausted` keeps the tracks and the player stopped. `stop` and `mycroft.stop` run `reset()`, which clears the queue, the shuffle flag and the repeat flag.
+
+## Preview
+
+`OCPMediaPlayer.next_track_preview` answers "what plays next" without a change to the queue and without a random draw. The status reply carries the result as `next_track` (one entry or `null`) and `next_track_hint`.
+
+| Condition | `next_track` | `next_track_hint` |
+| :--- | :--- | :--- |
+| Playback type is `MPRIS` or `SKILL` | `null` | `"external"` |
+| Nothing has loaded | `null` | `null` |
+| Loop state is `REPEAT_TRACK` | the current track | `null` |
+| Shuffle is on | `null` | `"shuffle"` |
+| Otherwise | the next merged entry, or the first with repeat on and the current entry last | `null` |
+| The queue has ended | `null` | `null` |
+
+The voice intent "what's next" reads these two fields. The player republishes the status snapshot after every command, so a status query never waits behind a playback command.
+
+## Known limits
+
+- The player does not load the next track before the current one ends. The tree has the query `needs_expansion_ahead` and the method `PlayNode.expand`, but no player code calls them, and no wire shape carries a lazy handle. [Issue 253](https://github.com/OpenVoiceOS/ovos-media/issues/253) tracks the preload window and the lazy expansion.
+- The next-track preview wiring has no test. A voice seek reads "minus 30 seconds" as a forward seek, and "the second half" as 0.5 seconds. [Issue 244](https://github.com/OpenVoiceOS/ovos-media/issues/244) tracks both.
+- A relative seek for a skill that declares `can_seek` but reports no position is dropped. Collection names such as "recently played" match English synonyms only. [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246) tracks both.
+
+---
+[← OCP skills](ocp-skills.md) · [Home](index.md) · [Architecture →](architecture.md)

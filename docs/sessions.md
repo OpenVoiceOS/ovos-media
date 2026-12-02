@@ -1,76 +1,52 @@
-# Sessions: the default/local session filter
+# Sessions
+<!-- agent-hint
+covers: why ovos-media acts only on the default session, which topics the gate covers, and how to turn it off
+source: ovos_media/utils.py:is_default_session, ovos_media/bus/api.py, ovos_media/player/__init__.py:validate_source, ovos_media/service.py
+generated: no
+verify: grep -q 'def is_default_session' ovos_media/utils.py && grep -q 'gated=True' ovos_media/bus/api.py && grep -q '"validate_source", True' ovos_media/player/__init__.py
+see: mpris.md
+-->
 
-`ovos-media` is a **single player bound to one device**. It does not manage a
-player per remote client; conceptually it only ever drives *its own* device,
-identified by the `"default"` session.
-
-This page explains how that plays out in a HiveMind satellite/server topology
-and how to configure it.
+`ovos-media` is one player that is bound to one device, the `default` session. This page explains how that works in a HiveMind split and how to configure it.
 
 ## The problem
 
-In a single-device install everything shares the `"default"` session, so there
-is nothing to think about: every playback command is local and is executed.
-
-In a **HiveMind split** the OCP pipeline (`ovos-ocp-pipeline-plugin`) runs on
-the **server**. The pipeline already tracks one player proxy per MessageBus
-session and forwards playback commands **stamped with the originating session**
-(the satellite's `session_id`). If the server-side `ovos-media` blindly acted on
-every `ovos.common_play.*` message it received, a satellite asking to play music
-would start playback on the **server's** speakers, the wrong device.
+On a single device, every message uses the `default` session, so every playback command is local. In a HiveMind split, the OCP pipeline runs on the server. It forwards playback commands with the `session_id` of the satellite that asked. If the server-side `ovos-media` acted on every `ovos.common_play.*` message, a satellite that asks for music would start playback on the server speakers.
 
 ## The rule
 
-`ovos-media` acts only on commands for the **local/"default"** session and
-**ignores** commands stamped with any other session id.
+`ovos-media` acts only on commands from the `default` session. It ignores commands with any other session id.
 
-- A **server-side** `ovos-media` ignores a satellite's playback command
-  (`session_id != "default"`). The satellite has its own embedded `ovos-media`
-  that handles it.
-- The **satellite's** embedded `ovos-media` sees the command as `"default"` and
-  executes it. hivemind-core NATs the satellite's session to `"default"` for the
-  satellite-local instance, so from that instance's point of view the request is
-  local.
+- A server-side `ovos-media` ignores the command of a satellite (`session_id != "default"`).
+- The embedded `ovos-media` of the satellite sees the command as `default` and runs it. `hivemind-core` NATs the session of the satellite to `default` for that instance.
 
-This mirrors how `ovos-audio` scopes TTS to native/local sources
-(`ovos_audio.utils.require_default_session`).
+`ovos-audio` scopes TTS the same way.
 
 ## Implementation
 
-The bus edge (`ovos_media/bus/api.py`) marks every playback-**executing**
-topic as gated in its registration table and applies
-`is_default_session()` (`ovos_media/utils.py`) before dispatching. A gated
-topic reaches its handler only if:
+The bus edge (`ovos_media/bus/api.py`) marks each topic that changes playback as gated. A gated topic reaches its handler when one of these holds (`is_default_session`, `ovos_media/utils.py`):
 
-- the message is internal/synthetic (`message is None`), **or**
-- `validate_source` is False (act on everything, see below), **or**
-- `SessionManager.get(message).session_id == "default"`.
+- The message is `None`, which means an internal call.
+- `validate_source` is false.
+- `SessionManager.get(message).session_id` equals `"default"`.
 
-Otherwise it logs at debug level and returns without acting.
+A malformed session context counts as a failure of the gate, and the message is dropped with a warning. The first drop for each session logs a warning that names the topic, the session and the remedy (`validate_source: false`). Later drops for that session log at debug level.
 
-Gated topics (the ones that change playback or persistent state):
+| Gated | Topics |
+| :--- | :--- |
+| Player | `ovos.common_play.play`, `.pause`, `.play_pause`, `.resume`, `.stop`, `.next`, `.previous`, `.seek`, `.set_track_position`, `.playlist.set`, `.playlist.queue`, `.playlist.clear`, `.shuffle.*`, `.repeat.*`, `.duck`, `.unduck`, `.cork`, `.uncork`, `.like`, `.unlike`, `ovos.audio.output.started`, `ovos.audio.output.ended`, `recognizer_loop:record_begin`, `recognizer_loop:record_end`, `ovos.utterance.handled` |
+| `NowPlaying` | `ovos.common_play.play` (`handle_external_play`), so that a non-default play does not change the local now-playing metadata |
 
-| Target | Topics |
-|---|---|
-| `OCPMediaPlayer` (`player/__init__.py`) | play, pause, resume, stop, play/pause toggle, next, previous, seek, set track position, playlist set/queue/clear, shuffle set/unset/toggle, repeat set/unset/toggle, duck, cork, uncork (and unduck restore), like, unlike, record begin/end, utterance handled |
-| `NowPlaying` (`player/now_playing.py`) | `handle_external_play` (so a non-default play does not bleed metadata into the local now-playing) |
+Not gated:
 
-`recognizer_loop:record_end` and `ovos.utterance.handled` do nothing except
-resume or unduck, both of which are gated, so the gate sits on the topic
-itself.
+- The read-only queries: `status`, `track_info`, `get_track_length`, `get_track_position`, `list_backends`, `SEI.get`, `disambiguation`, `likes` and `collection`. They reply to the asker, so a server-side pipeline can read the state.
+- `mycroft.stop`, backend state messages (`media.state`, `track.state`), `ovos.common_play.mpris.now_playing`, and the skill announcements.
 
-`ovos-media` does not implement the classic `mycroft.audio.service.*` API;
-those handlers, and their session gating, live in the old ovos-audio/OCP
-stack that stays installed alongside `ovos-media`.
+The voice skill applies the same gate to its intents that change the state. See [Architecture](architecture.md#the-voice-front-end).
 
-**Read-only query handlers are *not* gated**, `status`, `track_info`,
-`get_track_length`, `get_track_position`, `list_backends`. These reply to the
-asker (via `message.response`), so answering a remote query is harmless and
-useful (e.g. the server-side pipeline can read state).
+`ovos-media` does not implement the classic `mycroft.audio.service.*` API. The legacy stack answers it, with its own session gate.
 
 ## Configuration
-
-The filter is on by default. Set it per instance:
 
 ```json
 {
@@ -80,33 +56,14 @@ The filter is on by default. Set it per instance:
 }
 ```
 
-- `validate_source: true` (default), only act on the local/`"default"` session.
-  Correct for a **server-side** `ovos-media` and for any satellite whose sessions
-  are NAT'd to `"default"` by hivemind-core.
-- `validate_source: false`, act on **every** session. Use this on a satellite
-  that is **not** getting default-NAT'd sessions, so its embedded `ovos-media`
-  still executes the playback meant for it.
+- `true` (default): act only on the `default` session. This is correct for a server-side daemon, and for a satellite whose sessions `hivemind-core` NATs to `default`.
+- `false`: act on every session. Use it on a satellite that does not get NAT'd sessions.
 
-`MediaService(validate_source=...)` (and `OCPMediaPlayer(validate_source=...)`)
-override the config value programmatically; when left unset the config is read.
+`MediaService(validate_source=...)` and `OCPMediaPlayer(validate_source=...)` override the config value in code. An argument other than `None` always wins. With `None`, the player reads the config key on each message, so a satellite can change it without a restart.
 
-## Why not a player per session?
+## Why one player
 
-`ovos-media` deliberately stays a single global player. Per-session playback
-*state* and routing already live in the OCP pipeline (server side) and in each
-device's own `ovos-media` (client side). Duplicating that as N virtual players
-inside one daemon would also collide on the shared, session-less feedback events
-that backend plugins emit (`ovos.common_play.media.state` / `.track.state` /
-`.player.state` are emitted as bare messages by `ovos-plugin-manager`'s
-`MediaBackend`), so per-session backend feedback cannot be disambiguated without
-changing the plugin contract. The single-player + default-session-filter model
-keeps the daemon simple and routes correctly in a split.
-
-## See also
-
-- [Architecture](architecture.md), the daemon's layers and bus API
-- [Glossary](glossary.md), session, OCP, provider/backend/extractor
-- [Configuration](configuration.md), the full `media` config block
+The daemon stays one global player. The OCP pipeline holds per-session state on the server. Each device runs its own daemon. N virtual players in one daemon would collide on the backend events, because `media.state`, `track.state` and `player.state` carry no session id when a plugin reports them. The daemon adds the session of the play request to the messages that it emits for a playback.
 
 ---
-[← Architecture](architecture.md) · [Home](../README.md) · [Media providers →](media-providers.md)
+[← Bus API](bus-api.md) · [Home](index.md) · [MPRIS →](mpris.md)

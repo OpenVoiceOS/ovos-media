@@ -1,161 +1,17 @@
 # Getting started
+<!-- agent-hint
+covers: how to install ovos-media, enable it, start it and make a first playback on the bus
+source: ovos_media/__main__.py, ovos_media/service.py, ovos_media/bus/api.py, ovos_media/player/__init__.py:handle_play_request, pyproject.toml
+generated: no
+verify: grep -q 'ovos.common_play.play' ovos_media/bus/api.py && grep -q 'ovos-media = "ovos_media.__main__:main"' pyproject.toml && grep -q '"announce_end"' ovos_media/player/__init__.py
+see: configuration.md
+-->
 
-`ovos-media` is the OCP-native media daemon for OpenVoiceOS. It plays the
-audio/video/web half of the media stack while `ovos-audio` continues to handle
-TTS, the two run side by side. Apache-2.0, Python 3.10+.
+This page installs the daemon, enables it, starts it, and sends a first play request on the MessageBus.
 
----
+## Example
 
-## Installation
-
-### From PyPI
-
-```bash
-pip install ovos-media
-```
-
-Using `uv`:
-
-```bash
-uv pip install ovos-media
-```
-
-### Install at least one playback backend
-
-`ovos-media` does not play media itself, it delegates to a backend plugin.
-Install at least an audio backend so something can be heard:
-
-```bash
-pip install ovos-media-plugin-vlc        # or -mplayer / -simple / -spotify / -chromecast
-```
-
-`ovos-media-plugin-vlc` wraps `python-vlc`, which needs the native `libvlc`
-system library. `pip install` alone will not error if `libvlc` is missing —
-the plugin just silently fails to load, and no audio backend is available.
-Install the system package too, e.g. `apt install vlc` (Debian/Ubuntu) or
-`libvlc-dev`/`libvlc5` on distros that split the runtime from the dev headers.
-
-For a headless box, `ovos-media-plugin-ffplay` is a good default: it only
-needs `ffmpeg`/`ffplay` on the `PATH`, which most systems already have or can
-install with a single package (`apt install ffmpeg`), with no separate native
-binding to install.
-
-See [Backends](backends.md) for the full list of audio/video/web backends.
-
-### Development / editable install
-
-```bash
-git clone https://github.com/OpenVoiceOS/ovos-media
-uv pip install -e ovos-media
-```
-
----
-
-## Enable it
-
-`ovos-media` takes over media playback; `ovos-audio` keeps handling TTS. Turn off
-the legacy audio service so the two don't both try to play media:
-
-```json
-{
-  "enable_old_audioservice": false
-}
-```
-
-Place this in `~/.config/mycroft/mycroft.conf` (or `~/.config/ovos/ovos.conf`).
-Keep `ovos-audio` running for TTS, and start `ovos-media` as its own process.
-
-A complete migration walkthrough, including configuration mapping from the old
-audio service, is in the [migration guide](migration-guide.md).
-
-Note the naming split when you list backends in config (see
-[Backends](backends.md)): the **pip package** for OCP audio/video plugins uses
-`-plugin-` (e.g. `ovos-media-plugin-vlc`), but the **`module` name you write
-in config** uses `-audio-plugin-` / `-video-plugin-` (e.g.
-`ovos-media-audio-plugin-vlc` for audio, `ovos-media-video-plugin-vlc` for
-video). Installing the pip package is not enough on its own — the `module`
-key in `media.audio_players` / `media.video_players` must match the
-entry-point name, not the pip package name.
-
-### Testing in isolation
-
-`ovos-config` resolves `mycroft.conf`/`ovos.conf` through the standard XDG
-base directories (`ovos_config/locations.py`, via
-`ovos_utils.xdg_utils.xdg_config_home`), so setting `XDG_CONFIG_HOME` to a
-throwaway directory before starting `ovos-media` runs it against an isolated
-config, without touching your real user config:
-
-```bash
-export XDG_CONFIG_HOME=/tmp/ovos-media-test/config
-mkdir -p "$XDG_CONFIG_HOME/mycroft"
-echo '{"enable_old_audioservice": false}' > "$XDG_CONFIG_HOME/mycroft/mycroft.conf"
-ovos-media
-```
-
-Model and plugin caches follow `XDG_CACHE_HOME` separately (same
-`ovos_utils.xdg_utils` module, `xdg_cache_home`). Overriding only
-`XDG_CONFIG_HOME` isolates configuration but not caches — set both env vars
-if you need a fully isolated test environment.
-
----
-
-## Run the daemon
-
-The package installs an `ovos-media` console entry point:
-
-```bash
-ovos-media
-```
-
-The process connects to the MessageBus, initialises `OCPMediaPlayer`, and signals
-readiness via the `ProcessStatus` machinery (`ovos_media/__main__.py`).
-
-### Running it embedded
-
-```python
-from ovos_utils import wait_for_exit_signal
-from ovos_media.service import MediaService
-
-svc = MediaService()   # connects to the bus, builds OCPMediaPlayer
-svc.daemon = True
-svc.start()            # starts the daemon thread; run() marks ProcessStatus READY
-wait_for_exit_signal()
-svc.shutdown()
-```
-
-`MediaService.__init__` reads the `media` section of `mycroft.conf` / `ovos.conf`,
-opens (or reuses) a `MessageBusClient`, creates an `OCPMediaPlayer`, and wires
-up the bus handlers. The thread's `run()` emits the `READY` status signal.
-This is exactly what the `ovos-media` console entry point
-(`ovos_media/__main__.py`) does.
-
----
-
-## First playback
-
-With a full OVOS install, ask OVOS to play something and the OCP pipeline
-(in `ovos-core`) classifies the request, queries the installed
-[media providers](media-providers.md), and routes the winning result to
-`ovos-media`:
-
-> "play some jazz"
-
-```python
-from ovos_bus_client import MessageBusClient, Message
-
-bus = MessageBusClient()
-bus.run_in_thread()
-
-bus.emit(Message("recognizer_loop:utterance",
-                 {"utterances": ["play some jazz"], "lang": "en-us"}))
-```
-
-This needs `ovos-core` (or another OCP pipeline) running to turn the utterance
-into a play request. With only `ovos-media` + `ovos-messagebus` + a backend
-(no `ovos-core`, no skills), there is no pipeline to classify "play some jazz",
-so send the play request directly instead. `ovos-media` listens for
-`ovos.common_play.play` on the bus and expects a `media` dict plus an
-optional `playlist` list:
+With the daemon running and one backend installed, this request plays one file:
 
 ```python
 from ovos_bus_client import MessageBusClient, Message
@@ -166,118 +22,153 @@ bus.run_in_thread()
 track = {
     "uri": "https://example.com/song.mp3",
     "title": "Some Jazz",
-    "media_type": 2,     # MediaType.MUSIC
-    "playback": 2        # PlaybackType.AUDIO
+    "media_type": 2,   # MediaType.MUSIC
+    "playback": 2,     # PlaybackType.AUDIO
 }
-
-bus.emit(Message("ovos.common_play.play", {
-    "media": track,
-    "playlist": [track]
-}))
+bus.emit(Message("ovos.common_play.play", {"media": track, "playlist": [track]}))
 ```
 
-`media` is required (`handle_play_request` in `ovos_media/player/` logs a
-warning and ignores the message if it is missing). `media_type` and
-`playback` are the integer values of the `ovos_utils.ocp.MediaType` and
-`ovos_utils.ocp.PlaybackType` enums; common ones are `MediaType.AUDIO` (1),
-`MediaType.MUSIC` (2), `MediaType.VIDEO` (3), `MediaType.PODCAST` (6), and
-`PlaybackType.AUDIO` (2), `PlaybackType.VIDEO` (1), `PlaybackType.AUDIO_SERVICE`
-(3). See `ovos_utils/ocp.py` for the full list. Values can also be sent as the
-enum's string name in most OCP tooling, but the handler here reads them
-straight off `message.data`, so plain integers (or the raw enum) are the
-safest choice.
+The daemon then emits `ovos.common_play.media.state` (`LOADED_MEDIA`), `ovos.common_play.track.state` (`PLAYING_AUDIO`) and `ovos.common_play.player.state` (`PLAYING`). [Backend events](backend-events.md) lists the full sequence.
 
-If `playlist` is omitted, `ovos-media` builds a single-track playlist
-containing only `media` (`playlist = message.data.get("playlist") or [media]`
-in `handle_play_request`). Either way, `play_media` then calls
-`self.playlist.replace(playlist)`, which **replaces** the player's current
-playlist outright. This means an `ovos.common_play.play` message always
-overwrites whatever was set by a previous `ovos.common_play.playlist.set`
-message, whether or not you include a `playlist` key — next/previous track
-navigation after a bare `play` (no `playlist` key) will only ever have the
-one track to work with. To play a track as part of a larger playlist, include
-the full track list under `playlist` in the same `ovos.common_play.play`
-message.
+## Steps
 
-Set `"announce_end": false` when your skill speaks its own end of the queue,
-for example a story reader that names the source of the text. Then
-`ovos-media` does not say "that's the end of the queue" when that playlist
-ends. The default is `true`, and each play request sets the value again.
+### 1. Install
 
-To confirm the daemon is live, ping it:
+Both `ovos-media` and the backend plugins are alpha releases, so allow prereleases:
 
-```python
-bus.emit(Message("ovos.common_play.ping"))
-# expect an "ovos.common_play.pong" reply
+```bash
+uv pip install --prerelease=allow ovos-media
+uv pip install --prerelease=allow ovos-media-plugin-vlc
 ```
 
-(handled by the ping handler in `OCPBusApi`).
+Install at least one audio backend. Other published backends are `ovos-media-plugin-mplayer`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-cli`, `ovos-media-plugin-spotify`, `ovos-media-plugin-chromecast` and `ovos-media-plugin-mass`. The daemon requires the MediaBackend v2 contract, which ships in `ovos-plugin-manager>=3.1.0a1` (`pyproject.toml`). A v1 plugin fails to load with a logged error that names the upgrade.
 
-### Querying status
+`ovos-media-plugin-vlc` wraps `python-vlc`, which needs the native `libvlc` library. Install the system package as well, for example `apt install vlc`. The `ovos-media-plugin-ffplay` plugin needs only the `ffplay` command on the `PATH`, which `apt install ffmpeg` provides.
 
-Every reply on the bus uses the `.response` suffix convention: the reply to
-`<msg_type>` is emitted as `<msg_type>.response` (see `Message.response` in
-`ovos-bus-client`). To query full player status, send
-`ovos.common_play.status` and wait for `ovos.common_play.status.response`
-(handled by `OCPMediaPlayer.handle_status` in `ovos_media/player/`):
+For development, install the clone in editable mode:
+
+```bash
+git clone https://github.com/OpenVoiceOS/ovos-media
+uv pip install --prerelease=allow -e ovos-media
+```
+
+The `extras` install adds the stream-extractor plugins for YouTube, M3U, RSS, local files and news feeds:
+
+```bash
+uv pip install --prerelease=allow "ovos-media[extras]"
+```
+
+### 2. Enable
+
+Turn off the legacy audio service so that only one service plays media. Put this in `~/.config/mycroft/mycroft.conf` or `~/.config/ovos/ovos.conf`:
+
+```json
+{
+  "enable_old_audioservice": false
+}
+```
+
+Keep `ovos-audio` running for TTS. The [migration guide](migration-guide.md) explains the full move.
+
+The pip package name and the `module` name in config differ. The package `ovos-media-plugin-vlc` registers the entry points `ovos-media-audio-plugin-vlc` and `ovos-media-video-plugin-vlc`. A `module` value in `media.audio_players` must match the entry-point name. Every installed backend also loads with no entry in config, so a `module` entry is optional. See [Configuration](configuration.md#declaring-backends).
+
+### 3. Start the daemon
+
+```bash
+ovos-media
+```
+
+The console script runs `ovos_media.__main__:main`. It accepts `--help` and `--version`, connects to the MessageBus, builds `MediaService` and marks the process ready through `ProcessStatus`. It sets the log level to `DEBUG`.
+
+To embed the daemon in another process:
 
 ```python
-from ovos_bus_client import MessageBusClient, Message
+from ovos_utils import wait_for_exit_signal
+from ovos_media.service import MediaService
 
-bus = MessageBusClient()
-bus.run_in_thread()
+svc = MediaService()   # connects to the bus, builds OCPMediaPlayer and the voice skill
+svc.daemon = True
+svc.start()            # run() marks ProcessStatus READY
+wait_for_exit_signal()
+svc.shutdown()
+```
 
+`MediaService(validate_source=False)` makes an embedded daemon act on every session. See [Sessions](sessions.md).
+
+### 4. Play something
+
+With a full OVOS install, say "play some jazz". The OCP pipeline in `ovos-core` classifies the request, queries the installed [media providers](media-providers.md) and sends the winner to `ovos-media`.
+
+Without `ovos-core`, send the request yourself, as in the example above. The handler reads these fields from `message.data`:
+
+| Field | Required | Meaning |
+| :--- | :--- | :--- |
+| `media` | yes | The track dict. The daemon ignores a request with no valid `media` and speaks the `invalid_request` dialog. |
+| `playlist` | no | A list of track dicts. It replaces the queue. Without it, the queue holds only `media`. |
+| `disambiguation` | no | The candidate list that the choice came from. It defaults to `playlist`. |
+| `repeat` | no | When true, the loop state becomes `LoopState.REPEAT`. |
+| `announce_end` | no | When `false`, the daemon does not speak `queue_finished` at the end of this queue. The default is `true`. Each play request sets the value again. |
+
+`media_type` and `playback` are the integer values of `ovos_utils.ocp.MediaType` and `PlaybackType`. `MediaType.AUDIO` is 1, `MUSIC` is 2, `VIDEO` is 3 and `PODCAST` is 6. `PlaybackType.VIDEO` is 1, `AUDIO` is 2 and `WEBVIEW` is 5. A `uri` must be a non-empty string. At playback the daemon accepts a stream that starts with `http`, `file` or `/`, or with a scheme that a loaded backend claims through `supported_uris()`.
+
+A play request always replaces the queue. A later `ovos.common_play.playlist.set` replaces it again. To play one track inside a larger queue, send the whole list in `playlist`.
+
+### 5. Check that the daemon is alive
+
+```python
+bus.emit(Message("ovos.common_play.ping"))   # reply: ovos.common_play.pong
+```
+
+### 6. Read the status
+
+A reply to `<topic>` uses the topic `<topic>.response`. To read the full status, send `ovos.common_play.status`:
+
+```python
 reply = bus.wait_for_response(Message("ovos.common_play.status"),
-                               reply_type="ovos.common_play.status.response",
-                               timeout=5)
-print(reply.data)
-# {'playback_type': ..., 'media_type': ..., 'player_state': ...,
-#  'loop_state': ..., 'media_state': ..., 'shuffle': ...,
-#  'playlist_position': ..., 'playlist_size': ..., 'title': ...,
-#  'artist': ..., 'image': ...}
+                              reply_type="ovos.common_play.status.response",
+                              timeout=5)
+print(sorted(reply.data))
 ```
 
-Other single-value queries follow the same pattern, for example
-`ovos.common_play.track_info` (replies on
-`ovos.common_play.track_info.response` with the current track's metadata),
-`ovos.common_play.get_track_length` / `ovos.common_play.get_track_position`,
-and `ovos.common_play.list_backends`.
+```text
+['artist', 'image', 'loop_state', 'media_state', 'media_type', 'next_track', 'next_track_hint', 'playback_type', 'player_state', 'playlist_position', 'playlist_size', 'shuffle', 'title']
+```
 
----
+The key list comes from `PlayerSnapshot.as_status_dict` (`ovos_media/player/dispatcher.py`). Other queries follow the same pattern: `ovos.common_play.track_info`, `.get_track_length`, `.get_track_position` and `.list_backends`. [Bus API](bus-api.md) lists them all.
 
-## Where things live next
+## Isolated test setup
 
-- **Find media**, install [media providers](media-providers.md)
-  (`opm.media.provider`) to give OVOS catalogs to search.
-- **Play media**, install [backends](backends.md)
-  (`opm.media.audio` / `.video` / `.web`) and pick preferences in
-  [configuration](configuration.md).
-- **Control from the desktop**, enable [MPRIS](mpris.md) to drive playback from
-  `playerctl`, KDE Connect, or the GNOME media widget.
+`ovos-config` finds `mycroft.conf` through the XDG base directories. A throwaway `XDG_CONFIG_HOME` runs the daemon against an isolated config:
 
----
+```bash
+export XDG_CONFIG_HOME=~/tmp/ovos-media-test/config
+mkdir -p "$XDG_CONFIG_HOME/mycroft"
+echo '{"enable_old_audioservice": false}' > "$XDG_CONFIG_HOME/mycroft/mycroft.conf"
+ovos-media
+```
 
-## Runtime dependencies
+The liked-songs file (`OCP_liked_songs.json`) and the play-history file (`OCP_play_history.json`) live under the XDG cache directory (`json_database.JsonStorageXDG`, which reads `XDG_CACHE_HOME`). Set `XDG_CACHE_HOME` too for a full isolation.
+
+## Reference
+
+### Runtime dependencies
 
 | Package | Purpose |
 | :--- | :--- |
-| `ovos-utils` | OCP enumerations, MessageBus helpers, process utilities |
-| `ovos-bus-client` | WebSocket MessageBus client |
-| `ovos-config` | Configuration loader (`mycroft.conf` / `ovos.conf`) |
-| `ovos-plugin-manager` | Backend and media-provider plugin discovery via entry points |
-| `ovos-workshop` | `OVOSCommonPlaybackSkill` base used by the built-in liked-songs catalog, plus OCP decorators |
-| `json-database` | Persistent liked-songs and play-history storage (`JsonStorageXDG`) |
-| `dbus-next` | Async D-Bus implementation used by the MPRIS exporter |
+| `ovos-utils` | OCP enumerations, process helpers |
+| `ovos-bus-client` | MessageBus client |
+| `ovos-config` | Config loader |
+| `ovos-plugin-manager` | Backend and extractor discovery, MediaBackend v2 template (`>=3.1.0a1`) |
+| `ovos-workshop` | Base class of the voice skill |
+| `ovos-number-parser` | Number parsing for the seek intents |
+| `json-database` | Liked-songs and play-history storage |
+| `dbus_next` | MPRIS exporter |
 
-The `extras` install (`pip install ovos-media[extras]`) adds stream-extractor
-plugins for YouTube, M3U, RSS, local files, and news feeds.
+The `ner` extra adds `ahocorasick_ner`, which speeds up keyword matching for liked songs. Without it, "play my liked songs" matches nothing. See `ovos_media/catalog/keywords.py`.
 
----
+### Python version
 
-## Supported Python versions
-
-Python 3.10 and above, enforced by `requires-python = ">=3.10"` in
-`pyproject.toml`.
+`requires-python = ">=3.10"` in `pyproject.toml`.
 
 ---
-[← Glossary](glossary.md) · [Home](../README.md) · [Architecture →](architecture.md)
+[← Glossary](glossary.md) · [Home](index.md) · [Configuration →](configuration.md)

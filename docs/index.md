@@ -1,96 +1,64 @@
 # ovos-media documentation
+<!-- agent-hint
+covers: the reading order of the ovos-media docs and one line for each page
+source: docs/
+generated: no
+verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([a-z0-9-]*\.md)' docs/index.md | tr -d '()' | sort -u)
+see: ../README.md
+-->
 
-`ovos-media` is the OCP-native media daemon for OpenVoiceOS. It plays audio,
-video, and web content on behalf of OVOS, managing the queue, now-playing
-state, and playback backends, while broadcasting that state over the
-MessageBus and MPRIS/D-Bus. It runs alongside `ovos-audio`, which continues to
-handle TTS.
+`ovos-media` plays audio, video and web media for OpenVoiceOS, tracks what plays, and publishes that state on the MessageBus and over MPRIS.
 
-Apache-2.0 · Python 3.10+
-
-> **New here?** Read the [Glossary & core concepts](glossary.md) first (5 minutes).
-> It explains OCP, providers vs. backends vs. extractors, `Signals`/`Release`, and
-> the mental model the rest of these docs assume.
-
-## Start here
-
-| You are… | Go to |
-|----------|-------|
-| new to the media stack | [Glossary](glossary.md) → [Getting started](getting-started.md) |
-| running or tuning a device | [Getting started](getting-started.md) → [Configuration](configuration.md) |
-| writing a search plugin | [Glossary](glossary.md) → [Media providers](media-providers.md) |
-| writing a player plugin | [Backends](backends.md) |
-| writing a game or interactive skill | [OCP skills](ocp-skills.md) (still a skill, *not* a provider) |
-| wiring desktop or `playerctl` | [MPRIS](mpris.md) |
-| hacking on the daemon | [Architecture](architecture.md) |
-| running HiveMind satellites or a server | [Sessions](sessions.md) |
-| migrating from the old stack | [Migration guide](migration-guide.md) |
-
----
-
-## How it fits together
-
-```
- "play jazz on the kitchen speaker"
-              │
-              ▼
-   ovos-core ─ OCP pipeline (ovos-ocp-pipeline-plugin)
-              │   classify the media type + parse the request
-              │   query MediaProvider plugins, rank results
-              ▼
-   ovos-media (this daemon)
-              │   pick a playback backend, manage queue / now-playing,
-              │   broadcast state over the bus / MPRIS
-              ▼
-   playback backend (opm.media.audio | .video | .web)
-              │   hand the URI to vlc / mplayer / spotify / chromecast / browser …
-              ▼
-   stream extractor (opm.ocp.extractor) resolves youtube//… , rss//… , file://…
+```mermaid
+flowchart LR
+    U["utterance: play jazz"] --> P["OCP pipeline in ovos-core<br/>finds and ranks media"]
+    P -->|ovos.common_play.play| M["ovos-media<br/>queue, state, session gate"]
+    M --> B["playback backend<br/>vlc, mplayer, chromecast ..."]
+    B -->|PlaybackEvent| M
+    M -->|ovos.common_play.*.state| C["bus clients and MPRIS"]
 ```
 
-Every arrow is a plugin boundary, so each concern can be replaced independently:
+Every arrow crosses a plugin boundary or the MessageBus, so each part can change on its own.
 
-| Concern | Plugin group | Examples |
-|---|---|---|
-| **Find media** (catalog/search) | `opm.media.provider` | youtube, bandcamp, soundcloud, tunein, somafm, pyradios |
-| **Play audio** | `opm.media.audio` | vlc, mplayer, simple (cli), ffplay, spotify, chromecast, mass, mpris |
-| **Play video** | `opm.media.video` | vlc, mplayer, chromecast |
-| **Render web/webview** | `opm.media.web` | rendered directly by the backend plugin |
-| **Resolve a stream URI** | `opm.ocp.extractor` | youtube, m3u, rss, files |
+## Quickstart
 
-Search results flow as [`mediavocab.Release`](https://github.com/TigreGotico/mediavocab)
-objects, a typed catalog model shared across the media ecosystem, so a provider
-written once feeds both playback and MPRIS metadata.
+Install the daemon and one audio backend. Both packages exist as alpha releases only, so allow prereleases.
 
----
+```bash
+uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
+```
 
-## Documentation
-
-| Document | What it covers |
-|---|---|
-| [Glossary & core concepts](glossary.md) | **Read first.** Every acronym + the mental model (provider vs. backend vs. extractor, `Signals`/`Release`) |
-| [Getting started](getting-started.md) | Install, enable the daemon, run your first playback |
-| [Architecture](architecture.md) | The daemon's layers, bus API, state machine, MPRIS integration |
-| [Sessions](sessions.md) | The default/local session filter, how a HiveMind server ignores satellite sessions (`validate_source`) |
-| [Media providers](media-providers.md) | Writing a catalog/search plugin (`opm.media.provider`), the new search layer |
-| [Playback backends](backends.md) | Audio/video/web backend plugins, discovery, writing a custom backend |
-| [Configuration](configuration.md) | Full `mycroft.conf` reference for the `media` and `media_providers` keys |
-| [MPRIS integration](mpris.md) | D-Bus MPRIS support, external player control, `playerctl` |
-| [Migration guide](migration-guide.md) | Moving from the legacy audio service to `ovos-media` |
-| [OCP skills](ocp-skills.md) | Media *search* skills are superseded by [media providers](media-providers.md). **Game and interactive skills stay here.** |
-
----
-
-## Quick config example
+Turn off the legacy audio service in `~/.config/mycroft/mycroft.conf`. `ovos-audio` keeps running for TTS.
 
 ```json
 {
-  "enable_old_audioservice": false,
-  "media": {
-    "preferred_audio_services": ["vlc", "mplayer", "cli"],
-    "enable_mpris": true
-  }
+  "enable_old_audioservice": false
 }
 ```
 
-Full reference: [configuration.md](configuration.md).
+Start the daemon, and ask for media by voice or send a play request on the bus.
+
+```bash
+ovos-media
+```
+
+[Getting started](getting-started.md) shows the bus request and the replies to expect.
+
+## Pages
+
+| Page | What you get there |
+| :--- | :--- |
+| [Glossary](glossary.md) | The terms and the four plugin roles: provider, backend, extractor and MPRIS plugin. |
+| [Getting started](getting-started.md) | Install, enable, start the daemon, and make a first playback on the bus. |
+| [Configuration](configuration.md) | Every `media` and `media_providers` key, with its default and the code that reads it. |
+| [Backends](backends.md) | How the daemon loads, selects and routes to playback plugins, and how to write one. |
+| [Backend events](backend-events.md) | The MediaBackend v2 contract and the event sequence for play, pause, stop, natural end and error. |
+| [Media providers](media-providers.md) | The catalog and search plugins, the `search()` contract and the provider list. |
+| [OCP skills](ocp-skills.md) | Search skills (superseded) and game skills (supported), and how to test them. |
+| [Queue](queue.md) | The PlayTree queue: nodes, shuffle, repeat, next-track preview, and known limits. |
+| [Architecture](architecture.md) | Layers, execution model, state machine and the voice front-end. |
+| [Bus API](bus-api.md) | Every topic the daemon answers and emits, with payloads and handlers. |
+| [Sessions](sessions.md) | The default-session filter for HiveMind satellites and servers. |
+| [MPRIS](mpris.md) | The D-Bus exporter, the external-player manager and `playerctl`. |
+| [Migration guide](migration-guide.md) | Moving from the legacy audio service, with config and topic mappings. |
+| [FAQ](faq.md) | Short answers with links into the pages above. |
