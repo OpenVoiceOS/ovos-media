@@ -169,15 +169,15 @@ sequenceDiagram
 2. The player speaks `track_failed` once per queue, sets `PlayerState.STOPPED`, and with `autoplay` on calls `on_invalid_stream`.
 3. `on_invalid_stream` plays the error sound, marks the URI as failed, and schedules `play_next` after `invalid_stream_delay` (3 seconds).
 4. A later play, stop or reset raises the dispatcher epoch, and the retry is dropped.
-5. The player remembers failed URIs until a track plays. Shuffle skips them. When repeat is on and every track failed, the player stops and speaks `playback_failed`.
+5. The player remembers failed URIs until a track plays. Shuffle skips them. When every track failed and shuffle or repeat is on, or when the repeated track failed, the player stops and speaks `playback_failed`.
 
-A stream that fails validation before any backend runs takes the same path from `on_invalid_stream`.
+A stream that fails validation before any backend runs calls `on_invalid_stream` directly. It sends no `INVALID_MEDIA`, no `track_failed` dialog and no `player.state`, and it moves on after 3 seconds regardless of `autoplay`.
 
 ## Limits
 
 - `PAUSED` and `RESUMED` are observation-only. A plugin without an external observer never reports them.
 - A plugin that reports `END_OF_MEDIA` without `uri` gets no stale-event protection.
-- The daemon plays one track at a time. It does not preload the next track on a second backend instance. [Queue](queue.md#known-limits) links the open issue.
+- The daemon plays one track at a time. It does not preload the next track on a second backend instance. [Queue](queue.md#known-limits) links the issue.
 
 ---
 [← Backends](backends.md) · [Home](index.md) · [Media providers →](media-providers.md)

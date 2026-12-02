@@ -95,9 +95,8 @@ The pip package name and the entry-point name differ. The `module` key in config
 | `ovos-media-plugin-spotify` | `ovos-media-audio-plugin-spotify` | yes |
 | `ovos-media-plugin-chromecast` | `ovos-media-audio-plugin-chromecast`, `ovos-media-video-plugin-chromecast` | yes |
 | `ovos-media-plugin-mass` | `ovos-media-audio-plugin-mass` (Music Assistant) | yes |
-| `ovos-media-plugin-mpris` | `ovos-media-audio-plugin-mpris` (drives an external MPRIS player) | no |
 
-The names come from the `pyproject.toml` of each plugin. A remote plugin needs an explicit `*_players` entry.
+The names come from the `pyproject.toml` of each plugin. `ovos-media-plugin-mpv`, `ovos-media-plugin-simple` and `ovos-media-plugin-qt5` are also on PyPI; their `pyproject.toml` lists the entry-point names. A remote plugin needs an explicit `*_players` entry.
 
 ### Dual-target plugins
 
@@ -116,7 +115,7 @@ A plugin can also serve the legacy `ovos-audio` AudioService. It then declares a
 
 A video or web track that no loaded backend claims plays on an audio backend, so a headless install still plays the sound. An `MPRIS` track never starts a backend. The player only reflects it through `set_external_now_playing` (see [MPRIS](mpris.md)).
 
-Before the manager runs, `OCPMediaPlayer.validate_stream` resolves a deferred URI (`{sei}//{uri}`) through the stream extractors. It skips this step for `SKILL`, `MPRIS` and `UNDEFINED`. It then refuses a stream that does not start with `http`, `file` or `/`, unless a loaded backend claims the scheme. A refused stream follows the invalid-media path. With `playback_mode` set to `FORCE_AUDIO`, the player sets the playback type to `AUDIO` after extraction.
+Before the manager runs, `OCPMediaPlayer.validate_stream` resolves a deferred URI (`{sei}//{uri}`) through the stream extractors. It skips this step for `SKILL`, `MPRIS` and `UNDEFINED`. It then refuses a stream that does not start with `http`, `file` or `/`, unless a loaded backend claims the scheme. A refused stream plays the error sound and moves on to the next track after 3 seconds, even when `autoplay` is `false`. With `playback_mode` set to `FORCE_AUDIO`, the player sets the playback type to `AUDIO` after extraction.
 
 `BaseMediaService._select_service` picks the backend for a URI in this order:
 

@@ -3,7 +3,7 @@
 covers: the reading order of the ovos-media docs and one line for each page
 source: docs/
 generated: no
-verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([a-z0-9-]*\.md)' docs/index.md | tr -d '()' | sort -u)
+verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([a-z0-9-]*\.md)' docs/index.md | tr -d '()' | sort -u) && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/index.md').read(), re.S)]"
 see: ../README.md
 -->
 
@@ -22,7 +22,7 @@ Every arrow crosses a plugin boundary or the MessageBus, so each part can change
 
 ## Quickstart
 
-Install the daemon and one audio backend. Both packages exist as alpha releases only, so allow prereleases.
+Install the daemon and one audio backend. Install with `--prerelease=allow`.
 
 ```bash
 uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc

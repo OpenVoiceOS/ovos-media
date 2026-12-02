@@ -27,7 +27,7 @@ Each role is a separate, swappable plugin.
 | MediaProvider | `opm.media.provider` | Where can I find this? | youtube, bandcamp, tunein |
 | Playback backend | `opm.media.audio`, `opm.media.video`, `opm.media.web` | How do I play this? | vlc, mplayer, chromecast |
 | Stream extractor | `opm.ocp.extractor` | What is the real URL? | youtube, m3u, rss |
-| MPRIS plugin | `opm.media.audio` (backend) and a watcher, see [MPRIS](mpris.md) | What do other apps play? | `ovos-media-plugin-mpris` |
+| MPRIS plugin | `opm.media.audio` (backend) and a watcher in `opm.plugin.audio`, see [MPRIS](mpris.md) | What do other apps play? | `ovos-media-audio-plugin-mpris` (not published) |
 
 A provider is a search engine: it returns a list of results. A backend is a player: it turns one result into sound or video. YouTube exists as a provider (it searches YouTube). A backend such as VLC plays the result after the YouTube extractor resolves the stream.
 

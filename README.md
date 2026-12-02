@@ -3,11 +3,11 @@
 covers: what ovos-media is, how to install and enable it, and where the documentation lives
 source: docs/index.md, pyproject.toml
 generated: no
-verify: test -f docs/index.md && grep -q 'ovos-media' pyproject.toml
+verify: test -f docs/index.md && grep -q 'ovos-media' pyproject.toml && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('README.md').read(), re.S)]"
 see: docs/index.md
 -->
 
-> **Warning:** this is pre-release software. It is under active development, is not yet deployed in OpenVoiceOS, and its APIs may change without notice. Do not depend on it in production yet.
+> **Warning:** this is pre-release software. Its APIs may change without notice.
 
 `ovos-media` is the OVOS media player daemon. It plays audio, video and web content, keeps the queue and the playback state, and publishes that state on the MessageBus and over MPRIS. It implements OCP (OVOS Common Playback), specified in [OVOS-OCP-1](https://github.com/OpenVoiceOS/architecture/blob/dev/ovos-ocp-1.md), and replaces the legacy audio service (`ovos-ocp-audio-plugin` inside `ovos-audio`).
 
@@ -21,7 +21,7 @@ The OCP pipeline finds media, providers supply catalogs, backends play streams a
 
 ## Install
 
-Both packages exist as alpha releases only, so allow prereleases:
+Install with `--prerelease=allow`:
 
 ```bash
 uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
@@ -75,4 +75,4 @@ Start at [docs/index.md](docs/index.md).
 
 ## Credits
 
-The original [OCP dataset](https://github.com/NeonGeckoCom/OCP-dataset) used to train the media classifiers was sponsored by [@NeonGeckoCom](https://github.com/NeonGeckoCom/) as part of [The OCP Sprint](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/issues/74). More recent media-metadata datasets are maintained by TigreGotico and published in the [Media Metadata collection on Hugging Face](https://huggingface.co/collections/TigreGotico/media-metadata).
+The original [OCP dataset](https://github.com/NeonGeckoCom/OCP-dataset) used to train the media classifiers was sponsored by [@NeonGeckoCom](https://github.com/NeonGeckoCom/) as part of [The OCP Sprint](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/issues/74). Media-metadata datasets are maintained by TigreGotico and published in the [Media Metadata collection on Hugging Face](https://huggingface.co/collections/TigreGotico/media-metadata).

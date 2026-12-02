@@ -118,8 +118,8 @@ Each provider wraps a standalone client library that returns `mediavocab.Release
 | [`ovos-media-provider-spotify`](https://github.com/OpenVoiceOS/ovos-media-provider-spotify) | `spotify` | music | Spotify OAuth credentials | `ovos-skill-spotify` |
 | [`ovos-media-provider-news`](https://github.com/OpenVoiceOS/ovos-media-provider-news) | `news` | news feeds | none | `ovos-skill-news` |
 | [`ovos-media-provider-local`](https://github.com/OpenVoiceOS/ovos-media-provider-local) | `local` | the local media library | none | `ovos-skill-local-media` |
-| [`ovos-media-provider-radio-spain`](https://github.com/TigreGotico/ovos-media-provider-radio-spain) | `radio_spain` | Spanish internet radio | none | `skill-ovos-radio-spain` |
-| [`ovos-media-provider-radio-tuga`](https://github.com/TigreGotico/ovos-media-provider-radio-tuga) | `radio_tuga` | Portuguese internet radio | none | `skill-ovos-radio-tuga` |
+| `ovos-media-provider-radio-spain` (not on PyPI; [source](https://github.com/TigreGotico/ovos-media-provider-radio-spain)) | `radio_spain` | Spanish internet radio | none | `skill-ovos-radio-spain` |
+| `ovos-media-provider-radio-tuga` (not on PyPI; [source](https://github.com/TigreGotico/ovos-media-provider-radio-tuga)) | `radio_tuga` | Portuguese internet radio | none | `skill-ovos-radio-tuga` |
 
 ## Configuration
 

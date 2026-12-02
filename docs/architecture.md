@@ -53,7 +53,7 @@ Every intent that changes player state checks the session first, with the same `
 
 | Intent | Effect |
 | :--- | :--- |
-| What song, album or artist is this | Reads the status reply and speaks the title, album or artist. |
+| What song, album or artist is this | Reads the status reply and speaks the title or the artist. For an album it says that it has no album information. |
 | Shuffle on, shuffle off | Emits `ovos.common_play.shuffle.set` or `.unset`. |
 | Is shuffle on | Reads the `shuffle` flag. It changes nothing. |
 | What is next | Reads `next_track` and `next_track_hint`. See [Queue](queue.md#preview). |
@@ -107,7 +107,7 @@ No dispatched command may block. `handle_record_end` waits up to 8 seconds for a
 
 ## Bus as the UI contract
 
-The daemon has no GUI. A client subscribes to `ovos.common_play.player.state`, `.media.state`, `.track.state` and `.status.response`, and sends `ovos.common_play.status` for a snapshot. `ovos-webui` works this way. Video and web backends render their own content and report state on the same topics.
+The daemon has no GUI. A client subscribes to `ovos.common_play.player.state`, `.media.state`, `.track.state` and `.status.response`, and sends `ovos.common_play.status` for a snapshot. `ovos-control-panel` (formerly `ovos-webui`) works this way. Video and web backends render their own content and report state on the same topics.
 
 ## MPRIS
 

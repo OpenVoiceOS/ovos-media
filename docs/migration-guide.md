@@ -3,11 +3,11 @@
 covers: how to move media playback from the legacy audio service to ovos-media, with the config and topic mapping
 source: ovos_media/bus/api.py, ovos_media/player/__init__.py, ovos-audio ovos_audio/service.py, ovos-ocp-audio-plugin ovos_plugin_common_play/ocp/player.py
 generated: no
-verify: grep -q 'ovos.audio.output.started' ovos_media/bus/api.py && grep -q 'enable_mpris' ovos_media/player/__init__.py && grep -q 'backends' ~/AgentWorkspaces/ovos/core/ovos-audio/ovos_audio/audio.py
+verify: grep -q 'ovos.audio.output.started' ovos_media/bus/api.py && grep -q '"enable_mpris", True' ovos_media/player/__init__.py && grep -q '"validate_source"' ovos_media/player/__init__.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/migration-guide.md').read(), re.S)]"
 see: faq.md
 -->
 
-This page moves media playback from the legacy audio service to the `ovos-media` daemon. The legacy service is the `ovos-ocp-audio-plugin` hosted inside `ovos-audio`. After the move, `ovos-media` plays audio, video and web media, and `ovos-audio` keeps TTS.
+This page moves media playback from the legacy audio service to the `ovos-media` daemon. The legacy service is the OCP plugin (PyPI package `ovos-plugin-common-play`, repository `ovos-ocp-audio-plugin`) hosted inside `ovos-audio`. After the move, `ovos-media` plays audio, video and web media, and `ovos-audio` keeps TTS.
 
 ## What changes
 
@@ -30,7 +30,7 @@ This page moves media playback from the legacy audio service to the `ovos-media`
 }
 ```
 
-Put this in `~/.config/mycroft/mycroft.conf` or `~/.config/ovos/ovos.conf`. `ovos-audio` reads the key (`ovos_audio/service.py`) and keeps running for TTS. To keep the legacy service on and drop only its OCP plugin, set `"disable_ocp": true` instead.
+Put this in `~/.config/mycroft/mycroft.conf`. `ovos-audio` reads the key (`ovos_audio/service.py`) and keeps running for TTS. To keep the legacy service on and drop only its OCP plugin, set `"disable_ocp": true` instead.
 
 ### 2. Install ovos-media and a backend
 
@@ -78,7 +78,7 @@ playerctl --player=OCP play-pause
 | :--- | :--- |
 | `disable_mpris` | `enable_mpris` (inverted) |
 | `manage_external_players` | `manage_external_players` |
-| `default-backend` | `preferred_audio_services` (ordered list) |
+| `preferred_audio_services` | `preferred_audio_services` (ordered list) |
 
 Declare backends under `audio_players`, `video_players` and `web_players`, or let autoload find them.
 

@@ -21,7 +21,7 @@ OCP means OpenVoiceOS Common Play, the voice-driven media flow. The OCP pipeline
 uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
 ```
 
-[Getting started](getting-started.md) has the full steps. PyPI carries only alpha releases, so `--prerelease=allow` is required.
+[Getting started](getting-started.md) has the full steps. Install with `--prerelease=allow`.
 
 ## How do I move from the legacy audio service?
 
@@ -29,11 +29,11 @@ Set `"enable_old_audioservice": false`, install `ovos-media` and a backend, and 
 
 ## Where is the configuration?
 
-In `~/.config/mycroft/mycroft.conf` or `~/.config/ovos/ovos.conf`, under the `"media"` key. See [Configuration](configuration.md).
+In `~/.config/mycroft/mycroft.conf`, under the `"media"` key. See [Configuration](configuration.md).
 
 ## How do I choose a backend?
 
-List names in `preferred_audio_services`, `preferred_video_services` or `preferred_web_services`. The first plugin that can play the URI wins. See [Backends](backends.md#how-the-daemon-picks-a-backend).
+List names in `preferred_audio_services`, `preferred_video_services` or `preferred_web_services`. The player tries the first loaded plugin that the list names. When it cannot play the URI, the daemon tries the backend that plays the track, then the first backend that can. See [Backends](backends.md#how-the-daemon-picks-a-backend).
 
 ## Which backends exist?
 
@@ -51,7 +51,7 @@ The daemon has no GUI. A client subscribes to the state topics and asks for `ovo
 
 It is on by default. Set `enable_mpris` to `false` to turn it off. See [MPRIS](mpris.md).
 
-## How do I pause OCP when another player starts?
+## How do I stop OCP when another player starts?
 
 Set `manage_external_players` to `true`. See [MPRIS](mpris.md#role-b-external-player-management).
 

@@ -3,7 +3,7 @@
 covers: how to install ovos-media, enable it, start it and make a first playback on the bus
 source: ovos_media/__main__.py, ovos_media/service.py, ovos_media/bus/api.py, ovos_media/player/__init__.py:handle_play_request, pyproject.toml
 generated: no
-verify: grep -q 'ovos.common_play.play' ovos_media/bus/api.py && grep -q 'ovos-media = "ovos_media.__main__:main"' pyproject.toml && grep -q '"announce_end"' ovos_media/player/__init__.py
+verify: grep -q 'ovos.common_play.play' ovos_media/bus/api.py && grep -q 'ovos-media = "ovos_media.__main__:main"' pyproject.toml && grep -q '"announce_end"' ovos_media/player/__init__.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/getting-started.md').read(), re.S)]"
 see: configuration.md
 -->
 
@@ -34,7 +34,7 @@ The daemon then emits `ovos.common_play.media.state` (`LOADED_MEDIA`), `ovos.com
 
 ### 1. Install
 
-Both `ovos-media` and the backend plugins are alpha releases, so allow prereleases:
+Install with `--prerelease=allow`. The daemon needs v2 backend plugins:
 
 ```bash
 uv pip install --prerelease=allow ovos-media
@@ -43,7 +43,7 @@ uv pip install --prerelease=allow ovos-media-plugin-vlc
 
 Install at least one audio backend. Other published backends are `ovos-media-plugin-mplayer`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-cli`, `ovos-media-plugin-spotify`, `ovos-media-plugin-chromecast` and `ovos-media-plugin-mass`. The daemon requires the MediaBackend v2 contract, which ships in `ovos-plugin-manager>=3.1.0a1` (`pyproject.toml`). A v1 plugin fails to load with a logged error that names the upgrade.
 
-`ovos-media-plugin-vlc` wraps `python-vlc`, which needs the native `libvlc` library. Install the system package as well, for example `apt install vlc`. The `ovos-media-plugin-ffplay` plugin needs only the `ffplay` command on the `PATH`, which `apt install ffmpeg` provides.
+`ovos-media-plugin-vlc` wraps `python-vlc`, which needs the native `libvlc` library. A missing `libvlc` raises no install error: the plugin silently fails to load and no audio backend is available. Install the system package as well, for example `apt install vlc`, or `libvlc5` on distros that split the runtime from the dev headers. The `ovos-media-plugin-ffplay` plugin needs only the `ffplay` command on the `PATH`, which `apt install ffmpeg` provides.
 
 For development, install the clone in editable mode:
 
@@ -60,7 +60,7 @@ uv pip install --prerelease=allow "ovos-media[extras]"
 
 ### 2. Enable
 
-Turn off the legacy audio service so that only one service plays media. Put this in `~/.config/mycroft/mycroft.conf` or `~/.config/ovos/ovos.conf`:
+Turn off the legacy audio service so that only one service plays media. Put this in `~/.config/mycroft/mycroft.conf`:
 
 ```json
 {
@@ -153,18 +153,9 @@ The liked-songs file (`OCP_liked_songs.json`) and the play-history file (`OCP_pl
 
 ### Runtime dependencies
 
-| Package | Purpose |
-| :--- | :--- |
-| `ovos-utils` | OCP enumerations, process helpers |
-| `ovos-bus-client` | MessageBus client |
-| `ovos-config` | Config loader |
-| `ovos-plugin-manager` | Backend and extractor discovery, MediaBackend v2 template (`>=3.1.0a1`) |
-| `ovos-workshop` | Base class of the voice skill |
-| `ovos-number-parser` | Number parsing for the seek intents |
-| `json-database` | Liked-songs and play-history storage |
-| `dbus_next` | MPRIS exporter |
+The dependency list is in [`pyproject.toml`](../pyproject.toml). The daemon needs `ovos-plugin-manager>=3.1.0a1` for the MediaBackend v2 contract and `dbus_next` for MPRIS.
 
-The `ner` extra adds `ahocorasick_ner`, which speeds up keyword matching for liked songs. Without it, "play my liked songs" matches nothing. See `ovos_media/catalog/keywords.py`.
+The optional `ner` extra adds `ahocorasick_ner`. It is not a speed-up. Without it, the local keyword matcher is off, and a search by name in the liked songs or the play history ("play my liked songs") finds nothing. The OCP pipeline still learns the keywords over the bus (`ovos_media/catalog/keywords.py`).
 
 ### Python version
 

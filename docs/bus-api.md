@@ -7,7 +7,7 @@ verify: n=0; for t in $(grep -o 'BusHandler("[^"]*"' ovos_media/bus/api.py | cut
 see: sessions.md
 -->
 
-This page lists every topic that the daemon answers, and every message that it emits. `OCPBusApi` (`ovos_media/bus/api.py`) holds one registration table for the player, `NowPlaying`, the catalog and `MediaService`. Each entry names the payload decoder, the session gate and the handler.
+This page lists every topic that the daemon answers, and the messages that it emits on the player path. The MPRIS exporter also sends `mycroft.volume.get` and `mycroft.volume.set`, and the voice skill sends its own dialog and intent messages. `OCPBusApi` (`ovos_media/bus/api.py`) holds one registration table for the player, `NowPlaying`, the catalog and `MediaService`. Each entry names the payload decoder, the session gate and the handler.
 
 ## How a message is handled
 

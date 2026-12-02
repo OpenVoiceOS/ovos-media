@@ -21,6 +21,5 @@ dist
 /.gtm/
 
 # agent scratch
-AGENTS.md
 TODO.md
 .claude/

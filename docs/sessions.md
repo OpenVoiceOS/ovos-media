@@ -3,7 +3,7 @@
 covers: why ovos-media acts only on the default session, which topics the gate covers, and how to turn it off
 source: ovos_media/utils.py:is_default_session, ovos_media/bus/api.py, ovos_media/player/__init__.py:validate_source, ovos_media/service.py
 generated: no
-verify: grep -q 'def is_default_session' ovos_media/utils.py && grep -q 'gated=True' ovos_media/bus/api.py && grep -q '"validate_source", True' ovos_media/player/__init__.py
+verify: grep -q 'def is_default_session' ovos_media/utils.py && grep -q 'gated=True' ovos_media/bus/api.py && grep -q '"validate_source", True' ovos_media/player/__init__.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/sessions.md').read(), re.S)]"
 see: mpris.md
 -->
 
@@ -18,7 +18,7 @@ On a single device, every message uses the `default` session, so every playback 
 `ovos-media` acts only on commands from the `default` session. It ignores commands with any other session id.
 
 - A server-side `ovos-media` ignores the command of a satellite (`session_id != "default"`).
-- The embedded `ovos-media` of the satellite sees the command as `default` and runs it. `hivemind-core` NATs the session of the satellite to `default` for that instance.
+- A daemon embedded in a HiveMind player must set `validate_source` to `false`. `hivemind-core` gives each satellite its own session id on the server bus (`<nonce>:<session_id>`), so the embedded daemon never sees `default` for a satellite command.
 
 `ovos-audio` scopes TTS the same way.
 
@@ -30,7 +30,7 @@ The bus edge (`ovos_media/bus/api.py`) marks each topic that changes playback as
 - `validate_source` is false.
 - `SessionManager.get(message).session_id` equals `"default"`.
 
-A malformed session context counts as a failure of the gate, and the message is dropped with a warning. The first drop for each session logs a warning that names the topic, the session and the remedy (`validate_source: false`). Later drops for that session log at debug level.
+A session value that is not a JSON object (a malformed container) fails the gate, and the message is dropped with a warning. A malformed `session_id` field inside a valid session counts as `default` and passes. The first drop for each session logs a warning that names the topic, the session and the remedy (`validate_source: false`). Later drops for that session log at debug level. After 32 sessions, the daemon warns on every drop.
 
 | Gated | Topics |
 | :--- | :--- |
@@ -56,14 +56,14 @@ The voice skill applies the same gate to its intents that change the state. See 
 }
 ```
 
-- `true` (default): act only on the `default` session. This is correct for a server-side daemon, and for a satellite whose sessions `hivemind-core` NATs to `default`.
-- `false`: act on every session. Use it on a satellite that does not get NAT'd sessions.
+- `true` (default): act only on the `default` session. This suits a normal device and a server-side daemon.
+- `false`: act on every session. Use it on a daemon embedded in a HiveMind player.
 
 `MediaService(validate_source=...)` and `OCPMediaPlayer(validate_source=...)` override the config value in code. An argument other than `None` always wins. With `None`, the player reads the config key on each message, so a satellite can change it without a restart.
 
 ## Why one player
 
-The daemon stays one global player. The OCP pipeline holds per-session state on the server. Each device runs its own daemon. N virtual players in one daemon would collide on the backend events, because `media.state`, `track.state` and `player.state` carry no session id when a plugin reports them. The daemon adds the session of the play request to the messages that it emits for a playback.
+The daemon stays one global player. The OCP pipeline holds per-session state on the server. Each device runs its own daemon. N virtual players in one daemon would collide on the backend events, because the reports of a backend plugin carry no session id. The daemon adds the session of the play request to the messages that it emits for a playback.
 
 ---
 [← Bus API](bus-api.md) · [Home](index.md) · [MPRIS →](mpris.md)

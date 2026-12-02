@@ -40,13 +40,13 @@ The pipeline classifies the utterance, emits `ovos.common_play.search.start`, as
 | Field | Type | Meaning |
 | :--- | :--- | :--- |
 | `uri` | `str` | Stream URL, deferred identifier or file path |
-| `title`, `artist`, `album` | `str` | Metadata |
+| `title`, `artist` | `str` | Metadata |
 | `image` | `str` | Cover URL |
 | `media_type` | `MediaType` | `MUSIC`, `VIDEO`, `AUDIOBOOK`, `PODCAST`, `RADIO` and others |
 | `playback` | `PlaybackType` | `AUDIO`, `VIDEO`, `WEBVIEW`, `SKILL`, `MPRIS` |
 | `skill_id` | `str` | The skill that supplied the entry |
-| `match_confidence` | `float` | From 0 to 100 |
-| `length` | `int` | Milliseconds |
+| `match_confidence` | `int` | From 0 to 100 |
+| `length` | `int` | This daemon reads it as milliseconds. The upstream comment says seconds. |
 
 `NowPlaying` is a `MediaEntry` subclass that tracks live state. Its `as_dict` is a property, not a method. It reads the seek position from `ovos.common_play.playback_time`, and MPRIS shows it as `Position`.
 
@@ -93,22 +93,22 @@ class MyGameSkill(ConversationalGameSkill):
     def __init__(self, *args, **kwargs):
         super().__init__(skill_voc_filename="MyGameKeyword", *args, **kwargs)
 
-    def initialize(self):
-        self.intent_layers.disable()
-
     def on_play_game(self):
         self.speak_dialog("intro")
-        self.enable_intent_layer("main")
+        self.intent_layers.activate_layer("main")
 
     def on_stop_game(self):
         ...
 
-    @layer_intent(intent_name="guess.intent", layer_name="main")
+    def on_game_command(self, utterance: str, lang: str):
+        ...
+
+    @layer_intent("guess.intent", layer_name="main")
     def handle_guess(self, message):
         ...
 ```
 
-[`ovos-skill-moon-game`](https://github.com/TigreGotico/ovos-skill-moon-game) is a reference game built on `ConversationalGameSkill`. Game skills register under the `ovos.plugin.skill` entry-point group, not under an `opm.media.*` group.
+`ConversationalGameSkill` requires `on_play_game`, `on_stop_game` and `on_game_command`. Game skills register under the `ovos.plugin.skill` entry-point group, not under an `opm.media.*` group.
 
 ## Test a skill
 

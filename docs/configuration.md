@@ -3,7 +3,7 @@
 covers: every media config key that ovos-media reads, with its default and the code that reads it
 source: ovos_media/player/__init__.py:_cfg, ovos_media/media_backends/base.py:load_services, ovos_media/mpris/manager.py, ovos_media/mpris/loop.py, ovos_media/service.py
 generated: no
-verify: for k in autoplay merge_search playback_mode validate_source enable_mpris manage_external_players ignored_players mpris_poll_interval dbus_type autoload_backends; do grep -rq "\"$k\"" ovos_media || exit 1; done; grep -q 'max_entries", 500' ovos_media/service.py
+verify: for k in autoplay merge_search playback_mode validate_source enable_mpris manage_external_players ignored_players mpris_poll_interval dbus_type autoload_backends; do grep -rq "\"$k\"" ovos_media || exit 1; done; grep -q 'max_entries", 500' ovos_media/service.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/configuration.md').read(), re.S)]"
 see: backends.md
 -->
 
@@ -26,7 +26,7 @@ This page lists every key that the daemon reads from the `media` block of the OV
 
 ## Where the daemon reads config
 
-`ovos-config` merges these files in rising priority: `/etc/mycroft/mycroft.conf`, `~/.config/mycroft/mycroft.conf` and `~/.config/ovos/ovos.conf`. Put the `media` block in a user file.
+`ovos-config` merges `/etc/mycroft/mycroft.conf` and the user file `~/.config/mycroft/mycroft.conf`, with the user file winning. Put the `media` block in the user file. An `ovos.conf` file does not hold settings: it only changes the base folder and the file name that `ovos-config` uses.
 
 `OCPMediaPlayer.__init__` reads the `media` block once into `self.ocp_config`. Some keys are read again on every use (`OCPMediaPlayer._cfg`), so a change to the file takes effect without a restart. Other keys are read once at start-up. The tables name the kind of each key.
 
@@ -47,7 +47,7 @@ When a track starts, the daemon picks the first loaded backend whose `name` or a
 | `preferred_video_services` | list of strings | none | The same for video. |
 | `preferred_web_services` | list of strings | none | The same for web views. |
 
-If no backend in the list supports the URI scheme, the daemon falls back to the backend that plays the track, and then to the first loaded backend that supports the scheme (`BaseMediaService._select_service`).
+The player takes the first loaded backend that the list names, and only that one. When it does not support the URI scheme, the daemon falls back to the backend that plays the track, then to the first loaded backend that supports the scheme (`BaseMediaService._select_service`). Later names in the list are not tried.
 
 ## Declaring backends
 
@@ -67,7 +67,7 @@ An entry has these keys:
 | `module` | none (required) | The entry-point name of the plugin. An entry without it is ignored with an error. |
 | `aliases` | the local name, plus the module name when they differ | Spoken names that select this backend. |
 | `active` | `true` | `false` skips the plugin, and autoload skips it as well. |
-| any other key | none | Passed to the plugin as its `config`. |
+| any other key | none | Reaches the plugin in its `config`. The plugin receives the whole entry, including `module`, `aliases` and `active`. |
 
 Entries load first, in config order. Plugins that no entry names load afterwards in sorted order, under their entry-point name and with an empty config. A backend that drives remote hardware (a subclass of `RemoteAudioPlayerBackend`, `RemoteVideoPlayerBackend` or `RemoteWebPlayerBackend`, or a plugin with `is_remote = True`) never autoloads. It needs an explicit entry.
 
@@ -91,14 +91,14 @@ The `module` value is the entry-point name of the plugin, which differs from its
 
 | Key | Type | Default | Kind | Effect |
 | :--- | :--- | :--- | :--- | :--- |
-| `autoplay` | bool | `true` | live | Advance to the next track when a track ends, and after an invalid stream. With `false`, the player stops at the end of a track. |
+| `autoplay` | bool | `true` | live | Advance to the next track when a track ends, and after a backend reports `INVALID_MEDIA`. With `false`, the player stops at the end of a track. A stream that fails validation before any backend runs moves on after 3 seconds even with `false`. |
 | `merge_search` | bool | `true` | start-up | Append the search results of the last request to the user queue (without duplicate URIs) when the player looks for the next track. See [Queue](queue.md#the-merged-queue). |
 | `playback_mode` | string or enum | unset | start-up | `FORCE_AUDIO` (or `PlaybackMode.FORCE_AUDIO`) plays every track on an audio backend. No other value changes routing. An unknown string logs a warning. |
 | `validate_source` | bool | `true` | live | Act only on the `default` session. See [Sessions](sessions.md). |
 
 ## Play history
 
-The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`) after the stream of the track validated. A URI that fails to load never enters the history. The store backs the two history collections. When the store holds `max_entries` URIs, it evicts the least-played, oldest entries first. It spares the most recent plays.
+The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`) after the stream of the track validated and before the backend starts to play. A stream that fails validation never enters the history. A track that validates but then fails to load or play is recorded. The store backs the two history collections. When the store holds `max_entries` URIs, it evicts the least-played, oldest entries first. It spares the most recent plays.
 
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |

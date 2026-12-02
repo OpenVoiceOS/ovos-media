@@ -3,7 +3,7 @@
 covers: how the player stores and walks its queue: nodes, shuffle, repeat, next-track selection, preview and known limits
 source: ovos_media/player/tree.py, ovos_media/player/queue.py, ovos_media/player/__init__.py:play_next, ovos_media/player/__init__.py:next_track_preview
 generated: no
-verify: d=$(mktemp -d) && mkdir -p $d/ovos_media/player && touch $d/ovos_media/__init__.py $d/ovos_media/player/__init__.py && cp ovos_media/player/tree.py $d/ovos_media/player/ && python3 -I -c "import sys; sys.path.insert(0, '$d'); from ovos_media.player.tree import PlayTree; t = PlayTree(); t.graft([{'title': 'A', 'uri': 'u1'}, {'title': 'L', 'playlist': [{'title': 'B', 'uri': 'u2'}, {'title': 'C', 'uri': 'u3'}]}]); assert [n.entry['title'] for n in t.flatten()] == ['A', 'B', 'C']"
+verify: d=$(mktemp -d) && mkdir -p $d/ovos_media/player && touch $d/ovos_media/__init__.py $d/ovos_media/player/__init__.py && cp ovos_media/player/tree.py $d/ovos_media/player/ && python3 -I -c "import io,re,sys; sys.path.insert(0, '$d'); t = open('docs/queue.md').read(); code = re.search(r'\x60\x60\x60python\n(.*?)\x60\x60\x60', t, re.S).group(1); want = re.search(r'\x60\x60\x60text\n(.*?)\x60\x60\x60', t, re.S).group(1); out = io.StringIO(); sys.stdout = out; exec(code, {}); sys.stdout = sys.__stdout__; assert out.getvalue() == want, (out.getvalue(), want)"
 see: architecture.md
 -->
 
@@ -46,7 +46,7 @@ The nested playlist `Album` is an internal node. Its two tracks appear in the fl
 
 ## Structure
 
-A `PlayNode` is a leaf or an internal node. A leaf holds one media-entry dict. An internal node holds an ordered list of children and no entry. A dict with a non-empty `playlist` list becomes an internal node. `PlayTree` adds a cursor that points at the active leaf. `PlayQueue` (`ovos_media/player/queue.py`) wraps one tree for the player.
+A `PlayNode` is a leaf or an internal node. A leaf holds one entry: a `MediaEntry` or a `PluginStream` in the player queue, and any dict in a bare `PlayTree`. An internal node holds an ordered list of children and no entry. A dict with a non-empty `playlist` list becomes an internal node. `PlayTree` adds a cursor that points at the active leaf. `PlayQueue` (`ovos_media/player/queue.py`) wraps one tree for the player.
 
 | Concept | Meaning |
 | :--- | :--- |
@@ -57,7 +57,7 @@ A `PlayNode` is a leaf or an internal node. A leaf holds one media-entry dict. A
 | Empty playlist | It becomes a leaf with no URI. It is not playable and is matched by its title. |
 | Failed leaf | A leaf whose URI failed to load. The tree can skip failed leaves. |
 
-A play request or `ovos.common_play.playlist.set` replaces the queue. `ovos.common_play.playlist.queue` appends the entries from `tracks`. `ovos.common_play.playlist.clear` empties it.
+A play request or `ovos.common_play.playlist.set` replaces the queue. `ovos.common_play.playlist.queue` appends the entries from `tracks`. `ovos.common_play.playlist.clear` empties the user queue only. The search results of the last request and the current track stay, so `next` can still play a search result.
 
 ### The merged queue
 
@@ -82,11 +82,11 @@ The tree can give each nested node its own order and repeat policy. The bus has 
 
 ## Next-track selection
 
-`play_next` runs on a `next` request and when a track ends with `autoplay` on.
+`play_next` runs on a `next` request and when a track ends with `autoplay` on. The MPRIS and SKILL branches apply to a `next` request only. At a track end the player has already reset the playback type, so a skill track advances through the queue and sends no skill `next`, and an external MPRIS track never advances.
 
 ```mermaid
 flowchart TD
-    A["next request or track end"] --> B{"playback type"}
+    A["next request or track end"] --> B{"playback type, next request only"}
     B -->|MPRIS| C["external player manager, or a warning"]
     B -->|SKILL| D["skill next verb"]
     B -->|other| E{"loop state"}
@@ -116,13 +116,15 @@ stateDiagram-v2
     Empty --> Selected: play request
     Selected --> Selected: next, previous, track end with a next track
     Selected --> Selected: playlist.set, playlist.queue, shuffle, repeat
-    Selected --> Exhausted: track end with no next track, or every track failed
-    Exhausted --> Selected: play request
-    Selected --> Empty: stop, mycroft.stop, playlist.clear
-    Exhausted --> Empty: stop, mycroft.stop, playlist.clear
+    Selected --> Exhausted: track end or next with no next track, or every track failed
+    Exhausted --> Selected: play request, previous, next with repeat on
+    Empty --> Empty: playlist.set, playlist.queue
+    Selected --> Empty: stop
+    Exhausted --> Empty: stop
+    Selected --> Empty: mycroft.stop while playing or paused
 ```
 
-`Exhausted` keeps the tracks and the player stopped. `stop` and `mycroft.stop` run `reset()`, which clears the queue, the shuffle flag and the repeat flag.
+`Exhausted` keeps the tracks and the player stopped. A `previous` request or, with repeat on, a `next` request starts playback again. `playlist.set` and `playlist.queue` on an empty queue fill the user queue and select no track. `stop` runs `reset()`, which clears the queue, the shuffle flag and the repeat flag. `mycroft.stop` does the same only while the player is not stopped, so it does nothing in the `Exhausted` state. `playlist.clear` empties the user queue only (see above).
 
 ## Preview
 
@@ -142,7 +144,7 @@ The voice intent "what's next" reads these two fields. The player republishes th
 ## Known limits
 
 - The player does not load the next track before the current one ends. The tree has the query `needs_expansion_ahead` and the method `PlayNode.expand`, but no player code calls them, and no wire shape carries a lazy handle. [Issue 253](https://github.com/OpenVoiceOS/ovos-media/issues/253) tracks the preload window and the lazy expansion.
-- The next-track preview wiring has no test. A voice seek reads "minus 30 seconds" as a forward seek, and "the second half" as 0.5 seconds. [Issue 244](https://github.com/OpenVoiceOS/ovos-media/issues/244) tracks both.
+- A voice seek reads "minus 30 seconds" as a forward seek, and "the second half" as 0.5 seconds. [Issue 244](https://github.com/OpenVoiceOS/ovos-media/issues/244) covers both, and the missing test for the preview wiring.
 - A relative seek for a skill that declares `can_seek` but reports no position is dropped. Collection names match English synonyms only. [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246) tracks both.
 
 ---
