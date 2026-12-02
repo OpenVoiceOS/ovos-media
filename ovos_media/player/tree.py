@@ -121,7 +121,7 @@ class PlayNode:
         self.entry = entry
         self.children: List["PlayNode"] = children or []
         self._order = order
-        self.repeat = repeat
+        self._repeat = repeat
         self.title = title
         # lazy provider handle: no children yet, ``handle`` is the opaque uri
         # a provider callback resolves into children via ``expand``
@@ -146,6 +146,15 @@ class PlayNode:
     @order.setter
     def order(self, value: Order) -> None:
         self._order = value
+        self.changed()
+
+    @property
+    def repeat(self) -> Repeat:
+        return self._repeat
+
+    @repeat.setter
+    def repeat(self, value: Repeat) -> None:
+        self._repeat = value
         self.changed()
 
     def changed(self) -> None:

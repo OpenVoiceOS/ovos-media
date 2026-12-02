@@ -657,3 +657,15 @@ class TestPropertyStyle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRepeatChangeDropsCachedLap(unittest.TestCase):
+
+    def test_turning_repeat_off_after_a_preview_ends_the_tree(self):
+        root = PlayNode.from_entry(album("root", "t0", "t1", "t2"))
+        tree = PlayTree(root)
+        root.repeat = Repeat.REPEAT
+        tree.cursor = root.children[2]
+        self.assertEqual(tree.sibling_leaf(tree.cursor).entry["uri"], "t0")
+        root.repeat = Repeat.NONE
+        self.assertIs(tree.step(), TREE_END)
