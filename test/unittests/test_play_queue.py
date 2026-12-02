@@ -4,6 +4,7 @@ The queue answers "which track comes next"; it never decides what to do with
 the answer. Every selection therefore returns either a MediaEntry or one of
 the QueueEnd / AllFailed / KeepCurrent results the player branches on.
 """
+import random
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -13,7 +14,8 @@ from ovos_utils.ocp import MediaEntry, PlaybackType, Playlist
 
 from ovos_media.bus.schemas import validated_entries
 from ovos_media.player.queue import (AllFailed, KeepCurrent, PlayQueue,
-                                     QueueEnd)
+                                     QueueEnd, _walk)
+from ovos_media.player.tree import Order, Repeat
 
 
 def _entry(uri, title="") -> MediaEntry:
@@ -452,3 +454,79 @@ class TestFailedBookkeeping(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestShuffledRepeatingNode(unittest.TestCase):
+    """A shuffled, repeating nested node: the preview never moves the queue."""
+
+    @staticmethod
+    def _queue():
+        q = PlayQueue()
+        q.add_entry(Playlist([_entry(f"http://b{i}.mp3") for i in range(5)],
+                             title="album"))
+        album = q.root.children[0]
+        album.order = Order.SHUFFLED
+        album.repeat = Repeat.REPEAT
+        return q
+
+    def _play(self, previews, steps=15):
+        random.seed(3)
+        q = self._queue()
+        q.current = q.entries[0]
+        played, seen = [q.current.uri], []
+        for _ in range(steps):
+            queue = q.entries
+            seen.append([q.select_next(queue).uri for _ in range(previews)])
+            q.current = q.select_next(queue)
+            played.append(q.current.uri)
+        return played, seen
+
+    def test_preview_is_the_track_that_plays_next(self):
+        played, seen = self._play(previews=3)
+        for step, previews in enumerate(seen):
+            self.assertEqual(previews, [played[step + 1]] * 3)
+
+    def test_previews_do_not_change_the_play_order(self):
+        base, _ = self._play(previews=0)
+        self.assertEqual(self._play(previews=1)[0], base)
+        self.assertEqual(self._play(previews=3)[0], base)
+
+
+class TestLeafListCache(unittest.TestCase):
+
+    def _queue(self):
+        q = PlayQueue()
+        q.add_entry(A)
+        q.add_entry(Playlist([B, C], title="album"))
+        return q
+
+    def _rebuilds(self, q, action):
+        with patch("ovos_media.player.queue._walk", wraps=_walk) as walk:
+            action(q)
+        return walk.call_count
+
+    def test_repeated_access_without_change_rebuilds_nothing(self):
+        q = self._queue()
+        len(q)
+        self.assertEqual(self._rebuilds(q, lambda q: [
+            (len(q), q[1], B in q, list(q), q.entries) for _ in range(50)]), 0)
+
+    def test_every_mutation_rebuilds(self):
+        album = lambda q: q.root.children[1]
+        mutations = {
+            "add_entry": lambda q: q.add_entry(_entry("http://d.mp3")),
+            "shuffle": lambda q: setattr(album(q), "order", Order.SHUFFLED),
+            "reshuffle": lambda q: album(q).reshuffle(),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name):
+                q = self._queue()
+                len(q)
+                mutate(q)
+                self.assertGreater(self._rebuilds(q, len), 0)
+
+    def test_clear_empties_the_cached_view(self):
+        q = self._queue()
+        self.assertEqual(len(q), 3)
+        q.clear()
+        self.assertEqual(len(q), 0)

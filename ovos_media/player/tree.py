@@ -120,8 +120,8 @@ class PlayNode:
                  handle: str = ""):
         self.entry = entry
         self.children: List["PlayNode"] = children or []
-        self.order = order
-        self.repeat = repeat
+        self._order = order
+        self._repeat = repeat
         self.title = title
         # lazy provider handle: no children yet, ``handle`` is the opaque uri
         # a provider callback resolves into children via ``expand``
@@ -133,6 +133,37 @@ class PlayNode:
         # rebuilt on first shuffled traversal and whenever the node is
         # re-entered after its shuffled order is exhausted
         self._shuffle_order: Optional[List[int]] = None
+        # bumped on the tree's top node by every change to the leaf order
+        self.version = 0
+        # (origin leaf, reverse, leaf) of the lap wrap already drawn for
+        # *origin*, so repeated previews and the real step agree
+        self._lap = None
+
+    @property
+    def order(self) -> Order:
+        return self._order
+
+    @order.setter
+    def order(self, value: Order) -> None:
+        self._order = value
+        self.changed()
+
+    @property
+    def repeat(self) -> Repeat:
+        return self._repeat
+
+    @repeat.setter
+    def repeat(self, value: Repeat) -> None:
+        self._repeat = value
+        self.changed()
+
+    def changed(self) -> None:
+        """Record a change to the leaf order of the tree this node is in."""
+        top = self
+        while top.parent is not None:
+            top = top.parent
+        top.version += 1
+        self._lap = None
 
     def __repr__(self) -> str:
         if self.is_leaf:
@@ -190,6 +221,7 @@ class PlayNode:
                              "or ancestor - would create a cycle")
         node.parent = self
         self._shuffle_order = None
+        self.changed()
         if index == -1:
             self.children.append(node)
         else:
@@ -228,6 +260,7 @@ class PlayNode:
     def reshuffle(self) -> None:
         """Force a new permutation on next :meth:`child_order` call."""
         self._shuffle_order = None
+        self.changed()
 
     # failure propagation
     @property
@@ -335,6 +368,10 @@ class PlayTree:
         child = node
         parent = node.parent
         while parent is not None and parent is not stop:
+            lap = parent._lap
+            if lap is not None and lap[0] is node and lap[1] == (not forward):
+                return lap[2]
+            parent._lap = None
             order = parent.child_order()
             pos = order.index(parent.children.index(child))
             rest = order[pos + 1:] if forward else reversed(order[:pos])
@@ -350,6 +387,7 @@ class PlayTree:
                 leaf = self._repeat_reentry_leaf(parent, node,
                                                  reverse=not forward)
                 if leaf is not None:
+                    parent._lap = (node, not forward, leaf)
                     return leaf
             child = parent
             parent = parent.parent
@@ -469,6 +507,7 @@ class PlayTree:
                 slot = random.randint(min(succ, len(remapped)), len(remapped))
                 remapped.insert(slot, insert_at)
                 parent._shuffle_order = remapped
+                parent.changed()
         return grafted
 
     # lazy expansion query

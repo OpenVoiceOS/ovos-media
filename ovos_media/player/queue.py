@@ -87,6 +87,8 @@ class PlayQueue:
         # index into the flat leaf view
         self.position = 0
         self.tree = PlayTree()
+        # (root.version, leaves): rebuilt only when the tree changes
+        self._leaf_cache = (-1, [])
         # repeat-one replays the current leaf; it is not a node policy
         self.repeat_track = False
         # The exact MediaEntry object currently selected. Located by identity
@@ -108,9 +110,12 @@ class PlayQueue:
     def leaves(self) -> List[PlayNode]:
         """The leaves in traversal order. The root keeps its structural
         order: root shuffle picks per step and never reorders this view."""
-        leaves: List[PlayNode] = []
-        for child in self.root.children:
-            _walk(child, leaves)
+        version, leaves = self._leaf_cache
+        if version != self.root.version:
+            leaves = []
+            for child in self.root.children:
+                _walk(child, leaves)
+            self._leaf_cache = (self.root.version, leaves)
         return leaves
 
     def _members(self) -> list:
