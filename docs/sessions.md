@@ -35,7 +35,7 @@ A malformed session context counts as a failure of the gate, and the message is 
 | Gated | Topics |
 | :--- | :--- |
 | Player | `ovos.common_play.play`, `.pause`, `.play_pause`, `.resume`, `.stop`, `.next`, `.previous`, `.seek`, `.set_track_position`, `.playlist.set`, `.playlist.queue`, `.playlist.clear`, `.shuffle.*`, `.repeat.*`, `.duck`, `.unduck`, `.cork`, `.uncork`, `.like`, `.unlike`, `ovos.audio.output.started`, `ovos.audio.output.ended`, `recognizer_loop:record_begin`, `recognizer_loop:record_end`, `ovos.utterance.handled` |
-| `NowPlaying` | `ovos.common_play.play` (`handle_external_play`), so that a non-default play does not change the local now-playing metadata |
+| `NowPlaying` | `ovos.common_play.play` (`handle_external_play`), so that a non-default play does not change the local current-track metadata |
 
 Not gated:
 

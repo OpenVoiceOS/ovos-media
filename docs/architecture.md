@@ -14,13 +14,13 @@ This page explains the layers of the daemon, how commands run in order, and how 
 ```mermaid
 flowchart TD
     U["utterance"] --> P["ovos-core: OCP pipeline<br/>classify, query providers, rank"]
-    P -->|ovos.common_play.play| M["ovos-media<br/>queue, now playing, backend dispatch"]
+    P -->|ovos.common_play.play| M["ovos-media<br/>queue, current track, backend dispatch"]
     M --> B["playback backend<br/>opm.media.audio, .video, .web"]
     B --> X["stream extractor<br/>opm.ocp.extractor"]
     M -->|state messages| S["bus clients and MPRIS"]
 ```
 
-The pipeline finds and ranks media. It never plays anything. `ovos-media` is a bus-connected service, not a skill. It owns the queue, the now-playing entry, the state and the choice of backend. A backend plays one track. An extractor resolves a deferred `{sei}//{uri}` identifier when playback starts.
+The pipeline finds and ranks media. It never plays anything. `ovos-media` is a bus-connected service, not a skill. It owns the queue, the current-track entry, the state and the choice of backend. A backend plays one track. An extractor resolves a deferred `{sei}//{uri}` identifier when playback starts.
 
 ## Layers
 
@@ -111,7 +111,7 @@ The daemon has no GUI. A client subscribes to `ovos.common_play.player.state`, `
 
 ## MPRIS
 
-OCP is a desktop MPRIS player by default. `OCPMediaPlayer.__init__` builds `OcpMprisExporter` unless `enable_mpris` is `false`. The exporter runs on its own thread. A machine without a session bus logs one warning and keeps running. An external player can show as the now-playing entry (`PlaybackType.MPRIS`). [MPRIS](mpris.md) covers both directions.
+OCP is a desktop MPRIS player by default. `OCPMediaPlayer.__init__` builds `OcpMprisExporter` unless `enable_mpris` is `false`. The exporter runs on its own thread. A machine without a session bus logs one warning and keeps running. An external player can show as the current-track entry (`PlaybackType.MPRIS`). [MPRIS](mpris.md) covers both directions.
 
 ## Per-session behaviour
 

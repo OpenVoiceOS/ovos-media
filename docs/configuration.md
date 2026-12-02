@@ -98,7 +98,7 @@ The `module` value is the entry-point name of the plugin, which differs from its
 
 ## Play history
 
-The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`) after the stream of the track validated. A URI that fails to load never enters the history. The store backs "recently played" and "most played". When the store holds `max_entries` URIs, it evicts the least-played, oldest entries first. It spares the most recent plays.
+The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`) after the stream of the track validated. A URI that fails to load never enters the history. The store backs the two history collections. When the store holds `max_entries` URIs, it evicts the least-played, oldest entries first. It spares the most recent plays.
 
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |
@@ -110,7 +110,7 @@ The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |
 | `enable_mpris` | bool | `true` | Export the player on D-Bus as `org.mpris.MediaPlayer2.OCP`. Only an explicit `false` turns it off. A machine with no session bus logs one warning and keeps running. |
-| `manage_external_players` | bool | `false` | Watch other MPRIS players and mirror the active one into now-playing. |
+| `manage_external_players` | bool | `false` | Watch other MPRIS players and mirror the active one into the current track. |
 | `ignored_players` | list of strings | `["org.mpris.MediaPlayer2.OCP", "org.mpris.MediaPlayer2.plasma-browser-integration"]` | D-Bus names that the scan skips. A value replaces the default list. |
 | `mpris_poll_interval` | number (seconds) | `1` | Pause between scan steps. |
 | `dbus_type` | string | `"session"` | `"session"` or `"system"`. |

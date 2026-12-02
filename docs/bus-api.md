@@ -82,7 +82,7 @@ Length and position come live from the backend, because only the plugin knows th
 
 ### Named collections
 
-`ovos.common_play.collection` takes `{"name": "recently played"}` or `{"name": "most played"}`. It also accepts the keyword synonyms of each collection (`ovos_media/catalog/keywords.py`), case-insensitively. Each reply holds at most 50 entries from the play history. An unknown name, a missing name, a non-string name and a disabled history store all answer with an empty list. The name "liked songs" belongs to `ovos.common_play.likes` and answers empty here. The synonyms are English only (see [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246)).
+`ovos.common_play.collection` takes the name of a history collection: the English phrases for the last plays and for the most played. It also accepts the keyword synonyms of each collection (`ovos_media/catalog/keywords.py`), case-insensitively. Each reply holds at most 50 entries from the play history. An unknown name, a missing name, a non-string name and a disabled history store all answer with an empty list. The name "liked songs" belongs to `ovos.common_play.likes` and answers empty here. The synonyms are English only (see [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246)).
 
 ## Messages the daemon emits
 

@@ -109,7 +109,7 @@ sequenceDiagram
     S-->>C: media.state END_OF_MEDIA
     S-->>C: mycroft.stop.handled by OCP
     P-->>C: player.state STOPPED
-    P->>P: reset: clear queue and now playing
+    P->>P: reset: clear queue and current track
     P-->>C: media.state NO_MEDIA
 ```
 
@@ -117,7 +117,7 @@ sequenceDiagram
 2. `BaseMediaService.stop` clears `self.current` before it calls the plugin. A `STOPPED` report from inside `stop()` therefore finds no active backend and is dropped.
 3. The service emits `END_OF_MEDIA` and `mycroft.stop.handled` only when `_stop()` returns `True`.
 4. A stop within one second of the start of the track runs when that second ends.
-5. `handle_stop_request` and `handle_mycroft_stop` call `reset()` after `stop()`. The queue, the now-playing entry, shuffle and repeat clear. `media.state` `NO_MEDIA` is emitted when the media state changes.
+5. `handle_stop_request` and `handle_mycroft_stop` call `reset()` after `stop()`. The queue, the current-track entry, shuffle and repeat clear. `media.state` `NO_MEDIA` is emitted when the media state changes.
 
 `pause` keeps the queue. `stop` clears it.
 
@@ -132,7 +132,7 @@ sequenceDiagram
     B-->>S: report(END_OF_MEDIA, uri)
     S-->>C: media.state END_OF_MEDIA
     C->>P: media.state END_OF_MEDIA
-    P->>P: reset now playing, handle_playback_ended
+    P->>P: reset current track, handle_playback_ended
     alt autoplay on and queue not empty
         P->>P: play_next
         P->>S: play(next uri)

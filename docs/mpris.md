@@ -25,7 +25,7 @@ playerctl --player=OCP position 30
 ## The three parts
 
 1. **OCP as an MPRIS server (Role A, outbound).** The player exports itself on the D-Bus session bus. It runs unless `enable_mpris` is `false`.
-2. **External player as now-playing (inbound reflection).** The title, artist, art and state of another MPRIS player appear as the OCP now-playing entry. OCP drives no backend for it. Voice queries and bus clients then show what really plays.
+2. **External player as current-track (inbound reflection).** The title, artist, art and state of another MPRIS player appear as the OCP current-track entry. OCP drives no backend for it. Voice queries and bus clients then show what really plays.
 3. **OCP managing external players (Role B, opt-in).** With `manage_external_players: true`, OCP scans the session bus, mirrors the active external player, and sends its transport commands to that player.
 
 ## Architecture
@@ -40,7 +40,7 @@ A machine with no session bus logs one warning and keeps running. A lost connect
 
 ### Reading state from the D-Bus thread
 
-Property getters run on the D-Bus thread. They answer from the `PlayerSnapshot` that the dispatcher publishes after each command, not from live player attributes. `Position` and `Metadata` are the exceptions: `Position` advances between commands, and `Metadata` comes from the live now-playing entry. `set_player_state` republishes the snapshot before it emits `PropertiesChanged`, so a controller that reads a property after the signal sees the new state.
+Property getters run on the D-Bus thread. They answer from the `PlayerSnapshot` that the dispatcher publishes after each command, not from live player attributes. `Position` and `Metadata` are the exceptions: `Position` advances between commands, and `Metadata` comes from the live entry of the track. `set_player_state` republishes the snapshot before it emits `PropertiesChanged`, so a controller that reads a property after the signal sees the new state.
 
 ## Role A: OCP as an MPRIS player
 
@@ -76,7 +76,7 @@ The Player interface has `Seek(x offset_us)` and `SetPosition(o track_id, x posi
 
 ## Inbound reflection
 
-`OCPMediaPlayer.set_external_now_playing(data)` mirrors an external player into now-playing. It is reachable two ways:
+`OCPMediaPlayer.set_external_now_playing(data)` mirrors an external player into the current track. It is reachable two ways:
 
 - Over the bus: the `ovos.common_play.mpris.now_playing` message (`handle_mpris_now_playing`). The standalone [`ovos-media-plugin-mpris`](https://github.com/OpenVoiceOS/ovos-media-plugin-mpris) watcher runs out of process and emits this message.
 - In process: with `manage_external_players` on, `ExternalPlayerManager` mirrors the active external player itself, through the same takeover and the same state setters.
@@ -96,9 +96,9 @@ The reflection sets `playback_type` to `MPRIS` and the track state to `PLAYING_M
 
 With `manage_external_players: true`, `ExternalPlayerManager` scans the session bus. The standalone `ovos-media-plugin-mpris` plugin is the recommended home for this role.
 
-- **Discovery.** `scan_players` calls `org.freedesktop.DBus.ListNames` and keeps names that contain `org.mpris.MediaPlayer2`. It skips known players, KDE Connect proxies (`org.mpris.MediaPlayer2.kdeconnect.*`) and the names in `ignored_players`. Each new player gets an introspection and a property-change handler.
+- **Discovery.** `scan_players` calls `org.freedesktop.DBus.ListNames` and keeps names that contain `org.mpris.MediaPlayer2`. It skips known players, KDE Connect proxies (`org.mpris.MediaPlayer2.kdeconnect.*`) and the names in `ignored_players`. Each discovered player gets an introspection and a property-change handler.
 - **Main player.** The first external player that reports `"Playing"` becomes the main player. When another one starts, the manager stops the others.
-- **Takeover.** A `Playing` external state calls `handle_MPRIS_takeover()` and sets `playback_type` to `MPRIS`. The manager mirrors title, artist and art into now-playing. Spotify, Firefox, Chromium, VLC, MPV and Audacious get their own icon. Other players get the generic MPRIS icon.
+- **Takeover.** A `Playing` external state calls `handle_MPRIS_takeover()` and sets `playback_type` to `MPRIS`. The manager mirrors title, artist and art into the current track. Spotify, Firefox, Chromium, VLC, MPV and Audacious get their own icon. Other players get the generic MPRIS icon.
 - **Roster.** Each external player joins the player roster as an `MprisPlayerAdapter`. `handle_MPRIS_takeover` skips these adapters, because stopping the player that triggered the takeover would end its playback.
 - **Control.** For an `MPRIS` track, `next`, `previous`, `pause` and `resume` go to the main external player while `manage_external_players` is on.
 - **Polling.** One cycle scans for players, waits `mpris_poll_interval` seconds, queries each known player (some browsers send no event on autoplay), and waits again.
