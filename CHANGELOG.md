@@ -357,10 +357,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.4.25a1...0.4.26a1)
 
-**Merged pull requests:**
-
-- fix: guard non-list tracks payload and populate player\_meta before mpris signal branches write to it [\#147](https://github.com/OpenVoiceOS/ovos-media/pull/147) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [0.4.25a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.4.25a1) (2026-08-15)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.4.24a1...0.4.25a1)
