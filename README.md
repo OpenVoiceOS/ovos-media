@@ -50,7 +50,7 @@ The settings live under the `"media"` key. The common ones:
 ```json
 {
   "media": {
-    "preferred_audio_services": ["vlc"],
+    "preferred_audio_services": ["ovos-media-audio-plugin-vlc"],
     "enable_mpris": true
   }
 }

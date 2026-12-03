@@ -107,7 +107,7 @@ No dispatched command may block. `handle_record_end` waits up to 8 seconds for a
 
 ## Bus as the UI contract
 
-The daemon has no GUI. A client subscribes to `ovos.common_play.player.state`, `.media.state`, `.track.state` and `.status.response`, and sends `ovos.common_play.status` for a snapshot. `ovos-control-panel` works this way. Video and web backends render their own content and report state on the same topics.
+The daemon has no GUI. A client subscribes to `ovos.common_play.player.state`, `.media.state`, `.track.state` and `.status.response`, and sends `ovos.common_play.status` for a snapshot. Video and web backends render their own content and report state on the same topics.
 
 ## MPRIS
 

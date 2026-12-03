@@ -43,13 +43,13 @@ uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
 ```json
 {
   "media": {
-    "preferred_audio_services": ["vlc"],
+    "preferred_audio_services": ["ovos-media-audio-plugin-vlc"],
     "enable_mpris": true
   }
 }
 ```
 
-Installed backends load without an entry. See [Configuration](configuration.md).
+Installed backends load without an entry. A backend with no entry has its entry-point name. See [Configuration](configuration.md).
 
 ### 4. Install media providers
 

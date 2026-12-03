@@ -43,7 +43,7 @@ uv pip install --prerelease=allow ovos-media-plugin-vlc
 
 Install at least one audio backend. Other backends that install with this daemon are `ovos-media-plugin-cli`, `ovos-media-plugin-mpv`, `ovos-media-plugin-spotify` and `ovos-media-plugin-chromecast`. The daemon requires the MediaBackend v2 contract, which ships in `ovos-plugin-manager>=3.1.0a1` (`pyproject.toml`). A v1 plugin fails to load with a logged error that names the upgrade.
 
-`ovos-media-plugin-vlc` wraps `python-vlc`, which needs the native `libvlc` library. A missing `libvlc` raises no install error: the plugin silently fails to load and no audio backend is available. Install the system package as well, for example `apt install vlc`, or `libvlc5` on distros that split the runtime from the dev headers.
+`ovos-media-plugin-vlc` wraps `python-vlc`, which needs the native `libvlc` library. A missing `libvlc` raises no install error. At start-up the daemon logs `Failed to load ovos-media-audio-plugin-vlc` with a traceback, and no audio backend is available. Install the system package as well, for example `apt install vlc`, or `libvlc5` on distros that split the runtime from the dev headers.
 
 For development, install the clone in editable mode:
 

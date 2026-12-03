@@ -70,13 +70,13 @@ The player flags are policies of the root node.
 | Player state | Root node | Effect |
 | :--- | :--- | :--- |
 | `shuffle` on | `Order.SHUFFLED` | The next track is a random pick. The flat view keeps its order. |
-| `LoopState.NONE` | `Repeat.NONE` | The queue ends after the last track. |
+| `LoopState.NONE` | `Repeat.NONE` | With shuffle off, the queue ends after the last track. With shuffle on, see [Known limits](#known-limits). |
 | `LoopState.REPEAT` | `Repeat.REPEAT` | The queue restarts after the last track. |
 | `LoopState.REPEAT_TRACK` | none | The player replays the current track. This is a cursor behaviour, not a node policy. |
 
 Bus commands set these flags: `ovos.common_play.shuffle.set`, `.unset` and `.toggle`, and `ovos.common_play.repeat.set`, `.unset` and `.toggle`. `repeat.set` with `{"mode": "track"}` selects `REPEAT_TRACK`. Any other mode, or none, selects `REPEAT`. `repeat.toggle` cycles `NONE`, `REPEAT`, `REPEAT_TRACK` and back to `NONE`. A play request with `"repeat": true` sets `REPEAT`. A reset clears shuffle and repeat.
 
-A random pick (`PlayQueue.select_shuffle`) excludes the current track, every failed URI, and every track that is not the first leaf of a nested playlist. The player enters a nested playlist at its first leaf and plays it through before the next pick. When no candidate remains and repeat is on, the player keeps the current track. When no candidate remains and repeat is off, the queue ends. `previous` with shuffle on also picks at random.
+A random pick (`PlayQueue.select_shuffle`) excludes the current track, every failed URI, and every track that is not the first leaf of a nested playlist. The player enters a nested playlist at its first leaf and plays it through before the next pick. When no candidate remains and repeat is on, the player keeps the current track, or enters the nested playlist of the current track again at its first leaf. When no candidate remains and repeat is off, the queue ends. `previous` with shuffle on also picks at random.
 
 The tree can give each nested node its own order and repeat policy. The bus has no field for it, so nested playlists that arrive over the bus play in order and do not repeat.
 
@@ -143,6 +143,7 @@ The voice intent "what's next" reads these two fields. The player republishes th
 
 ## Known limits
 
+- With shuffle on and repeat off, a queue with two or more top-level entries does not end: each track end picks another entry. [Issue 266](https://github.com/OpenVoiceOS/ovos-media/issues/266) tracks it.
 - The player does not load the next track before the current one ends. The tree has the query `needs_expansion_ahead` and the method `PlayNode.expand`, but no player code calls them, and no wire shape carries a lazy handle. [Issue 253](https://github.com/OpenVoiceOS/ovos-media/issues/253) tracks the preload window and the lazy expansion.
 - A voice seek reads "minus 30 seconds" as a forward seek, and "the second half" as 0.5 seconds. [Issue 244](https://github.com/OpenVoiceOS/ovos-media/issues/244) covers both, and the missing test for the preview wiring.
 - A relative seek for a skill that declares `can_seek` but reports no position is dropped. Collection names match English synonyms only. [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246) tracks both.

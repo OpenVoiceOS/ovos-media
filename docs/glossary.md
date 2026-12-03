@@ -1,6 +1,6 @@
 # Glossary and core concepts
 <!-- agent-hint
-covers: the terms and the four plugin roles that the other ovos-media pages assume
+covers: the terms and the three plugin roles that the other ovos-media pages assume
 source: ovos_media/player/__init__.py, ovos_media/utils.py, ovos_media/player/now_playing.py
 generated: no
 verify: grep -q 'def is_default_session' ovos_media/utils.py && grep -q 'class NowPlaying' ovos_media/player/now_playing.py && grep -q '"validate_source", True' ovos_media/player/__init__.py
@@ -11,7 +11,7 @@ This page defines each acronym and separates the plugin roles that people confus
 
 ## The mental model
 
-You say "play some jazz". Four kinds of plugin cooperate to make sound:
+You say "play some jazz". Three kinds of plugin and the daemon cooperate to make sound:
 
 1. A **provider** finds candidate tracks in a catalog.
 2. **ovos-media** decides what plays and tracks what is playing.
@@ -20,7 +20,7 @@ You say "play some jazz". Four kinds of plugin cooperate to make sound:
 
 Each role is a separate, swappable plugin.
 
-## The four plugin roles
+## The three plugin roles
 
 | Role | Entry-point group | Question it answers | Examples |
 | :--- | :--- | :--- | :--- |

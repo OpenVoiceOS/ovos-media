@@ -15,8 +15,8 @@ This page lists every key that the daemon reads from the `media` block of the OV
 {
   "enable_old_audioservice": false,
   "media": {
-    "preferred_audio_services": ["vlc", "mpv"],
-    "preferred_video_services": ["vlc"],
+    "preferred_audio_services": ["ovos-media-audio-plugin-vlc", "ovos-media-audio-plugin-mpv"],
+    "preferred_video_services": ["ovos-media-video-plugin-vlc"],
     "autoplay": true,
     "enable_mpris": true,
     "manage_external_players": false
@@ -43,7 +43,7 @@ When a track starts, the daemon picks the first loaded backend whose `name` or a
 
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |
-| `preferred_audio_services` | list of strings | none | Ordered backend names for audio. With no value, the list is every loaded audio backend in load order. |
+| `preferred_audio_services` | list of strings | none | Ordered backend names for audio. A name is the key of an `audio_players` entry, one of its `aliases`, or, for a plugin with no entry, its entry-point name. The match is case-sensitive. With no value, the list is every loaded audio backend in load order. |
 | `preferred_video_services` | list of strings | none | The same for video. |
 | `preferred_web_services` | list of strings | none | The same for web views. |
 
@@ -138,8 +138,8 @@ The `media_providers` key is not read by `ovos-media`. The OCP pipeline plugin l
 {
   "enable_old_audioservice": false,
   "media": {
-    "preferred_audio_services": ["vlc", "mpv"],
-    "preferred_video_services": ["vlc"],
+    "preferred_audio_services": ["ovos-media-audio-plugin-vlc", "ovos-media-audio-plugin-mpv"],
+    "preferred_video_services": ["ovos-media-video-plugin-vlc"],
     "autoplay": true,
     "merge_search": true,
     "validate_source": true,

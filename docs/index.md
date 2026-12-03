@@ -48,7 +48,7 @@ ovos-media
 
 | Page | What you get there |
 | :--- | :--- |
-| [Glossary](glossary.md) | The terms and the four plugin roles: provider, backend, extractor and MPRIS plugin. |
+| [Glossary](glossary.md) | The terms and the three plugin roles: provider, backend and extractor. |
 | [Getting started](getting-started.md) | Install, enable, start the daemon, and make a first playback on the bus. |
 | [Configuration](configuration.md) | Every `media` and `media_providers` key, with its default and the code that reads it. |
 | [Backends](backends.md) | How the daemon loads, selects and routes to playback plugins, and how to write one. |
