@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.2a5](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a5) (2026-12-03)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a4...4.2.2a5)
+
+**Merged pull requests:**
+
+- refactor: move backend event handling to player/events.py [\#278](https://github.com/OpenVoiceOS/ovos-media/pull/278) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.2a4](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a4) (2026-12-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a3...4.2.2a4)
@@ -274,19 +282,19 @@
 
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.1.1a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
 
 **Merged pull requests:**
 
 - fix: emit the previous-track verb the workshop base class listens on [\#182](https://github.com/OpenVoiceOS/ovos-media/pull/182) ([JarbasAl](https://github.com/JarbasAl))
 
-## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.0a1)
-
 ## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.0.2a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.0.2a1)
+
+## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
 
 **Merged pull requests:**
 
