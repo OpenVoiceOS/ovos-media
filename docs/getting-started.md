@@ -74,6 +74,8 @@ The pip package name and the `module` name in config differ. The package `ovos-m
 
 ### 3. Start the daemon
 
+Start a MessageBus first (`ovos-messagebus`). The daemon connects to it at start-up.
+
 ```bash
 ovos-media
 ```

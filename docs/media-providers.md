@@ -96,7 +96,7 @@ A deferred `uri` resolves at playback through the `opm.ocp.extractor` plugins. P
 The OCP pipeline plugin (`ocp_pipeline/opm.py`, `_load_media_providers` and `_search_providers`) loads every installed `opm.media.provider` plugin that config does not disable. For each query it:
 
 1. Builds a `Signals` from the classified media type and the phrase.
-2. Builds the context arguments from the session.
+2. Builds the context arguments: `supported_playback_types`, `blocked_genres` and `region` from the global configuration (`media.supported_playback_types`, `media_content_filter`, `location`), and `session_id` from the session.
 3. Drops providers that the session blacklists, and providers that declared a media type set that excludes the query.
 4. Calls `search()` on the remaining providers in a thread pool. An exception counts as `[]`. Providers that exceed `max_timeout` (default 15 seconds) add nothing.
 5. Ranks the merged `Release` results and sends the winner to `ovos-media` as `ovos.common_play.play`.
