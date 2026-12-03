@@ -157,7 +157,7 @@ class OCPMediaPlayer:
         self.invalid_stream_delay: float = 3.0
         # "track_failed" is spoken once until a track plays or reset()
         self._track_failed_spoken: bool = False
-        # "cannot_seek" is spoken once until reset(): a seekbar drag sends
+        # "cannot_seek" is spoken once until a track plays or reset(): a seekbar drag sends
         # many seeks
         self._cannot_seek_spoken: bool = False
         # "no_playback_backend" is spoken once per player
@@ -542,6 +542,8 @@ class OCPMediaPlayer:
         none), or None."""
         preferred_names = media_service.get_preferred_players() or \
                           self._cfg("preferred_audio_services", [])
+        if not preferred_names:
+            return None
         for name in preferred_names:
             for backend in media_service.services:
                 try:
@@ -930,6 +932,8 @@ class OCPMediaPlayer:
     def seek(self, position: int):
         """Seek to *position* milliseconds. MPRIS playback, and SKILL
         playback without ``can_seek``, cannot seek."""
+        # no lock: a skill that detaches after this check can only drop the
+        # seek; SkillPlayerAdapter.seek() checks again
         can_seek = self._resolve_can_seek(self.playback_type)
         adapters = self.roster.route("seek", self.playback_type,
                                       can_seek=can_seek)
@@ -1030,6 +1034,7 @@ class OCPMediaPlayer:
                                        stop_requested=stop_requested)
         elif invalid:
             self.handle_invalid_media(message)
+            # wire: player.state STOPPED goes with INVALID_MEDIA, as OCP v1 backends sent it
             self.set_player_state(PlayerState.STOPPED)
             if self._cfg("autoplay", True):
                 # delayed: an inline play_next() spins on a backend that
@@ -1066,6 +1071,7 @@ class OCPMediaPlayer:
         LOG.info("Playback ended")
         # not "queue_finished": play_next() alone detects the end of the
         # queue. An MPRIS player reports its own state.
+        # wire: an end that does not advance reports STOPPED, as OCP v1 backends did
         if playback_type != PlaybackType.MPRIS:
             self.set_player_state(PlayerState.STOPPED)
 
