@@ -78,3 +78,15 @@ class TestResolvePreferredServiceSkipsRaisingBackend(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestResolvePreferredServiceNullConfig(unittest.TestCase):
+
+    def test_null_preferred_list_resolves_to_none(self):
+        for value in (None, False, 0, []):
+            p = _make_player()
+            p.ocp_config = {"preferred_audio_services": value}
+            media_service = MagicMock()
+            media_service.get_preferred_players.return_value = []
+            media_service.services = [_GoodBackend()]
+            self.assertIsNone(p._resolve_preferred_service(media_service), value)
