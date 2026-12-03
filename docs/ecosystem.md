@@ -65,7 +65,7 @@ The entry-point group and the PyPI name come from the `pyproject.toml` of each r
 | [ovos-core](https://github.com/OpenVoiceOS/ovos-core) | Intent service that runs the pipeline | `opm.pipeline` (its own stages) | `ovos-core` |
 | [ovos-ocp-pipeline-plugin](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) | OCP intent match, search and ranking | `opm.pipeline` | `ovos-ocp-pipeline-plugin` |
 | [ovos-bus-client](https://github.com/OpenVoiceOS/ovos-bus-client) | `OCPInterface`, which sends the play request | none | `ovos-bus-client` |
-| [ovos-utils](https://github.com/OpenVoiceOS/ovos-utils) | `ovos_utils.ocp`: `MediaEntry`, `PluginStream`, the OCP enums, and the call that starts stream extraction | none | `ovos-utils` |
+| [ovos-utils](https://github.com/OpenVoiceOS/ovos-utils) | `ovos_utils.ocp`: `MediaEntry`, `PluginStream` and the OCP enums | none | `ovos-utils` |
 | [ovos-media-classifier](https://github.com/OpenVoiceOS/ovos-media-classifier) | Media-type classifier that the OCP pipeline uses in the intent match | `opm.media.classifier` | `ovos-media-classifier` |
 | [ovos-config](https://github.com/OpenVoiceOS/ovos-config) | Reads the `media`, `media_providers` and `Audio` configuration blocks | none | `ovos-config` |
 | [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager) | Plugin groups, templates and loaders | defines the `opm.*` groups | `ovos-plugin-manager` |
