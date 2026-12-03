@@ -9,7 +9,7 @@ see: docs/index.md
 
 > **Warning:** this is pre-release software. Its APIs may change without notice.
 
-`ovos-media` is the OVOS media player daemon. It plays audio, video and web content, keeps the queue and the playback state, and publishes that state on the MessageBus and over MPRIS. It implements OCP (OVOS Common Playback), specified in [OVOS-OCP-1](https://github.com/OpenVoiceOS/architecture/blob/dev/ovos-ocp-1.md), and replaces the legacy audio service ([`ovos-ocp-audio-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin) inside [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio)).
+`ovos-media` is the OVOS media player daemon. It plays audio, video and web content, keeps the queue and the playback state, and publishes that state on the MessageBus and over MPRIS. It implements OCP (OVOS Common Playback), specified in [OVOS-OCP-1](https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md), and replaces the legacy audio service ([`ovos-ocp-audio-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin) inside [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio)).
 
 The OCP pipeline ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) finds media, providers supply catalogs, backends play streams and extractors resolve URIs. Every part is a plugin:
 
