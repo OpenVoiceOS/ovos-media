@@ -15,6 +15,7 @@ see: docs/index.md
 | :--- | :--- |
 | `ovos_media/service.py`, `__main__.py` | `MediaService` thread and the `ovos-media` command |
 | `ovos_media/player/` | `OCPMediaPlayer`, backend events, queue policy, dispatcher, queue and tree, now playing, roster and adapters |
+| `ovos_media/player/handlers.py` | `BusHandlersMixin`, the player methods that answer bus requests and queries |
 | `ovos_media/media_backends/` | Audio, video and web backend managers (`BaseMediaService`) |
 | `ovos_media/bus/` | Bus registration table and payload schemas |
 | `ovos_media/catalog/` | Announced skills, liked songs, play history, keywords |
