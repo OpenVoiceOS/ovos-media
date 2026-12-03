@@ -7,11 +7,11 @@ from ovos_media.media_backends import AudioService, VideoService, WebService
 from ovos_media.mpris import OcpMprisExporter
 from ovos_media.bus.api import OCPBusApi
 from ovos_media.catalog import LikedSongsStore, MediaCatalog, PlayHistoryStore
-from ovos_media.catalog.keywords import (RECENTLY_PLAYED_KEYWORDS,
-                                         MOST_PLAYED_KEYWORDS)
 from ovos_media.bus.schemas import (decode_media, decode_media_state,
                                     decode_playlist_tracks, decode_seek,
                                     decode_track_position, validated_entries)
+from ovos_media.player.collection_names import _resolve_collection_name
+from ovos_media.player.collection_names import COLLECTION_ALIASES  # noqa: F401 public path
 from ovos_media.player.queue import (AllFailed, KeepCurrent, PlayQueue,
                                      QueueEnd)
 from ovos_media.player.tree import Order, Repeat
@@ -30,26 +30,6 @@ from ovos_utils.ocp import PlayerState, LoopState, PlaybackType, PlaybackMode, T
 # ovoscope's OCPPlayerHarness patches this name to build a player without a
 # real catalog.
 OCPMediaCatalog = MediaCatalog
-
-# OCP-1 §4.4.3 collections, with the synonyms the keyword matcher is trained
-# on. "liked songs" belongs to 'ovos.common_play.likes' (§4.4.2), so it is
-# not listed here.
-COLLECTION_ALIASES = {
-    "recently played": RECENTLY_PLAYED_KEYWORDS,
-    "most played": MOST_PLAYED_KEYWORDS,
-}
-
-
-def _resolve_collection_name(name) -> Optional[str]:
-    """The canonical collection for *name*, case-insensitive, or None.
-    *name* is unvalidated payload and can be any type."""
-    if not name or not isinstance(name, str):
-        return None
-    name = name.strip().lower()
-    for canonical, aliases in COLLECTION_ALIASES.items():
-        if name == canonical or name in (a.lower() for a in aliases):
-            return canonical
-    return None
 
 
 class OCPMediaPlayer:
