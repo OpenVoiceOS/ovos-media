@@ -1,7 +1,7 @@
 # Getting started
 <!-- agent-hint
 covers: how to install ovos-media, enable it, start it and make a first playback on the bus
-source: ovos_media/__main__.py, ovos_media/service.py, ovos_media/bus/api.py, ovos_media/player/__init__.py:handle_play_request, pyproject.toml
+source: ovos_media/__main__.py, ovos_media/service.py, ovos_media/bus/api.py, ovos_media/player/handlers.py:handle_play_request, pyproject.toml
 generated: no
 verify: grep -q 'ovos.common_play.play' ovos_media/bus/api.py && grep -q 'ovos-media = "ovos_media.__main__:main"' pyproject.toml && grep -q '"announce_end"' ovos_media/player/__init__.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/getting-started.md').read(), re.S)]"
 see: configuration.md
