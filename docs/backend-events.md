@@ -11,7 +11,7 @@ A v2 backend plugin reports what it observes with `PlaybackEvent` values. The da
 
 ## The contract
 
-The template is `ovos_plugin_manager.templates.media.MediaBackend` (`ovos-plugin-manager>=3.1.0a1`).
+The template is `ovos_plugin_manager.templates.media.MediaBackend` in [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager) (`ovos-plugin-manager>=3.1.0a1`).
 
 | Rule | Detail |
 | :--- | :--- |

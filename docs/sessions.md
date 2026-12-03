@@ -11,16 +11,16 @@ see: mpris.md
 
 ## The problem
 
-On a single device, every message uses the `default` session, so every playback command is local. In a HiveMind split, the OCP pipeline runs on the server. It forwards playback commands with the `session_id` of the satellite that asked. If the server-side `ovos-media` acted on every `ovos.common_play.*` message, a satellite that asks for music would start playback on the server speakers.
+On a single device, every message uses the `default` session, so every playback command is local. In a HiveMind split, the [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) runs on the server. It forwards playback commands with the `session_id` of the satellite that asked. If the server-side `ovos-media` acted on every `ovos.common_play.*` message, a satellite that asks for music would start playback on the server speakers.
 
 ## The rule
 
 `ovos-media` acts only on commands from the `default` session. It ignores commands with any other session id.
 
 - A server-side `ovos-media` ignores the command of a satellite (`session_id != "default"`).
-- A daemon embedded in a HiveMind player must set `validate_source` to `false`. `hivemind-core` puts a namespace before the session id of each non-admin client on the server bus (`<namespace>:<session_id>`), so the embedded daemon never sees `default` from such a satellite. An admin client keeps its own session id. The namespace stays the same for each client identity (`session_namespace` in `hivemind_core/protocol.py`).
+- A daemon embedded in a HiveMind player ([`hivemind-media-player`](https://github.com/JarbasHiveMind/hivemind-media-player)) must set `validate_source` to `false`. [`hivemind-core`](https://github.com/JarbasHiveMind/HiveMind-core) puts a namespace before the session id of each non-admin client on the server bus (`<namespace>:<session_id>`), so the embedded daemon never sees `default` from such a satellite. An admin client keeps its own session id. The namespace stays the same for each client identity (`session_namespace` in `hivemind_core/protocol.py`).
 
-`ovos-audio` scopes TTS the same way.
+[`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) scopes TTS the same way.
 
 ## Implementation
 

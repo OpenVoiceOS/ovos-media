@@ -7,7 +7,7 @@ verify: grep -q 'ovos.audio.output.started' ovos_media/bus/api.py && grep -q '"e
 see: faq.md
 -->
 
-This page moves media playback from the legacy audio service to the `ovos-media` daemon. The legacy service is the OCP plugin (PyPI package `ovos-plugin-common-play`, repository `ovos-ocp-audio-plugin`) hosted inside `ovos-audio`. After the move, `ovos-media` plays audio, video and web media, and `ovos-audio` keeps TTS.
+This page moves media playback from the legacy audio service to the `ovos-media` daemon. The legacy service is the OCP plugin (PyPI package [`ovos-plugin-common-play`](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin), repository [`ovos-ocp-audio-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin)) hosted inside [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio). After the move, `ovos-media` plays audio, video and web media, and `ovos-audio` keeps TTS.
 
 ## What changes
 
@@ -15,7 +15,7 @@ This page moves media playback from the legacy audio service to the `ovos-media`
 | :--- | :--- | :--- |
 | Process | Inside `ovos-audio` | A separate `ovos-media` daemon |
 | Config location | `Audio.backends.OCP` | The top-level `media` block |
-| Search and catalog | OCP search skills | [MediaProvider plugins](media-providers.md), loaded in the OCP pipeline |
+| Search and catalog | OCP search skills | [MediaProvider plugins](media-providers.md), loaded in the [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) |
 | Playback backends | Audio plugins | `opm.media.audio`, `.video` and `.web` plugins |
 | Bus namespace | `ovos.common_play.*` and `mycroft.audio.service.*` | `ovos.common_play.*` only |
 | MPRIS | `disable_mpris` turns it off | `enable_mpris` (default `true`) |
@@ -124,7 +124,7 @@ OCP search skills subclass `OVOSCommonPlaybackSkill` and answer `ovos.common_pla
 
 | Symptom | Check |
 | :--- | :--- |
-| No sound, log line "No audio backends loaded" | Install a backend, for example `ovos-media-plugin-vlc`, and check `autoload_backends` and `active`. |
+| No sound, log line "No audio backends loaded" | Install a backend, for example [`ovos-media-plugin-vlc`](https://github.com/OpenVoiceOS/ovos-media-plugin-vlc), and check `autoload_backends` and `active`. |
 | A plugin fails with a `TypeError` or says `load_track() returned None` | The plugin is a MediaBackend v1 plugin. Upgrade it. See [Backend events](backend-events.md). |
 | A request does nothing on a satellite or hub | The session gate dropped it. See [Sessions](sessions.md). |
 | `playerctl` shows no `OCP` player | Set `enable_mpris` to `true`, and confirm that a D-Bus session bus exists. |

@@ -41,9 +41,9 @@ uv pip install --prerelease=allow ovos-media
 uv pip install --prerelease=allow ovos-media-plugin-vlc
 ```
 
-Install at least one audio backend. Other backends that install with this daemon are `ovos-media-plugin-cli`, `ovos-media-plugin-mpv`, `ovos-media-plugin-spotify` and `ovos-media-plugin-chromecast`. The daemon requires the MediaBackend v2 contract, which ships in `ovos-plugin-manager>=3.1.0a1` (`pyproject.toml`). A v1 plugin fails to load with a logged error that names the upgrade.
+Install at least one audio backend. Other backends that install with this daemon are [`ovos-media-plugin-cli`](https://github.com/OpenVoiceOS/ovos-media-plugin-cli), [`ovos-media-plugin-mpv`](https://github.com/OpenVoiceOS/ovos-media-plugin-mpv), [`ovos-media-plugin-spotify`](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify) and [`ovos-media-plugin-chromecast`](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast). The daemon requires the MediaBackend v2 contract, which ships in `ovos-plugin-manager>=3.1.0a1` (`pyproject.toml`). A v1 plugin fails to load with a logged error that names the upgrade.
 
-`ovos-media-plugin-vlc` wraps `python-vlc`, which needs the native `libvlc` library. A missing `libvlc` raises no install error. At start-up the daemon logs `Failed to load ovos-media-audio-plugin-vlc` with a traceback, and no audio backend is available. Install the system package as well, for example `apt install vlc`, or `libvlc5` on distros that split the runtime from the dev headers.
+[`ovos-media-plugin-vlc`](https://github.com/OpenVoiceOS/ovos-media-plugin-vlc) wraps `python-vlc`, which needs the native `libvlc` library. A missing `libvlc` raises no install error. At start-up the daemon logs `Failed to load ovos-media-audio-plugin-vlc` with a traceback, and no audio backend is available. Install the system package as well, for example `apt install vlc`, or `libvlc5` on distros that split the runtime from the dev headers.
 
 For development, install the clone in editable mode:
 
@@ -68,7 +68,7 @@ Turn off the legacy audio service so that only one service plays media. Put this
 }
 ```
 
-Keep `ovos-audio` running for TTS. The [migration guide](migration-guide.md) explains the full move.
+Keep [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) running for TTS. The [migration guide](migration-guide.md) explains the full move.
 
 The pip package name and the `module` name in config differ. The package `ovos-media-plugin-vlc` registers the entry points `ovos-media-audio-plugin-vlc` and `ovos-media-video-plugin-vlc`. A `module` value in `media.audio_players` must match the entry-point name. Every installed backend also loads with no entry in config, so a `module` entry is optional. See [Configuration](configuration.md#declaring-backends).
 
@@ -99,7 +99,7 @@ svc.shutdown()
 
 ### 4. Play something
 
-With a full OVOS install, say "play some jazz". The OCP pipeline in `ovos-core` classifies the request, queries the installed [media providers](media-providers.md) and sends the winner to `ovos-media`.
+With a full OVOS install, say "play some jazz". The [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) in [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) classifies the request, queries the installed [media providers](media-providers.md) and sends the winner to `ovos-media`.
 
 Without `ovos-core`, send the request yourself, as in the example above. The handler reads these fields from `message.data`:
 
@@ -164,4 +164,4 @@ The optional `ner` extra adds `ahocorasick_ner`. It is not a speed-up. Without i
 `requires-python = ">=3.10"` in `pyproject.toml`.
 
 ---
-[← Glossary](glossary.md) · [Home](index.md) · [Configuration →](configuration.md)
+[← The media system](ecosystem.md) · [Home](index.md) · [Configuration →](configuration.md)

@@ -7,11 +7,11 @@ verify: for r in youtube youtube-music bandcamp soundcloud tunein somafm pyradio
 see: ocp-skills.md
 -->
 
-A MediaProvider is a catalog and search plugin. It turns a parsed request such as "play Viagra Boys" into a list of playable results. Providers run inside the OCP pipeline in `ovos-core`, not in this daemon. This page states the contract, shows a complete provider, and lists the providers that exist.
+A MediaProvider is a catalog and search plugin. It turns a parsed request such as "play Viagra Boys" into a list of playable results. Providers run inside the OCP pipeline ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) in [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core), not in this daemon. This page states the contract, shows a complete provider, and lists the providers that exist.
 
 ## Example
 
-A complete provider over a client library that already returns `mediavocab.Release` objects:
+A complete provider over a client library that already returns `Release` objects from [`mediavocab`](https://github.com/TigreGotico/mediavocab):
 
 ```python
 from typing import ClassVar, List, Optional
@@ -152,7 +152,7 @@ The legacy skill path still works. [OCP skills](ocp-skills.md) describes it.
 
 ## Test a provider
 
-`ovoscope` has a `MediaProviderHarness` that drives `search()` directly. See `docs/media-provider-testing.md` in the `ovoscope` repository.
+[`ovoscope`](https://github.com/OpenVoiceOS/ovoscope) has a `MediaProviderHarness` that drives `search()` directly. See `docs/media-provider-testing.md` in the `ovoscope` repository.
 
 ---
 [← Backend events](backend-events.md) · [Home](index.md) · [OCP skills →](ocp-skills.md)

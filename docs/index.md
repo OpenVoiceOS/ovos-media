@@ -18,7 +18,7 @@ flowchart LR
     M -->|ovos.common_play.*.state| C["bus clients and MPRIS"]
 ```
 
-Every arrow crosses a plugin boundary or the MessageBus, so each part can change on its own.
+Every arrow crosses a plugin boundary or the MessageBus, so each part can change on its own. [The media system](ecosystem.md) names the repository for each box.
 
 ## Quickstart
 
@@ -28,7 +28,7 @@ Install the daemon and one audio backend. Install with `--prerelease=allow`.
 uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
 ```
 
-Turn off the legacy audio service in `~/.config/mycroft/mycroft.conf`. `ovos-audio` keeps running for TTS.
+Turn off the legacy audio service in `~/.config/mycroft/mycroft.conf`. [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) keeps running for TTS.
 
 ```json
 {
@@ -49,6 +49,7 @@ ovos-media
 | Page | What you get there |
 | :--- | :--- |
 | [Glossary](glossary.md) | The terms and the three plugin roles: provider, backend and extractor. |
+| [The media system](ecosystem.md) | The path from the utterance to sound, the repository that owns each step, and a link to each repository. |
 | [Getting started](getting-started.md) | Install, enable, start the daemon, and make a first playback on the bus. |
 | [Configuration](configuration.md) | Every `media` and `media_providers` key, with its default and the code that reads it. |
 | [Backends](backends.md) | How the daemon loads, selects and routes to playback plugins, and how to write one. |
