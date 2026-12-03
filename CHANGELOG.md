@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.2.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a1) (2026-12-03)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.1a1...4.2.2a1)
+
+**Merged pull requests:**
+
+- fix: repeat-track replays and shuffle skips the finished track after a natural end [\#261](https://github.com/OpenVoiceOS/ovos-media/pull/261) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.1a1) (2026-12-02)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.0a1...4.2.1a1)
+
+**Closed issues:**
+
+- PlayTree queue: preview reshuffles a shuffled repeating node; leaf list rebuilt on every access [\#255](https://github.com/OpenVoiceOS/ovos-media/issues/255)
+
+**Merged pull requests:**
+
+- fix\(playtree\): deterministic preview and cached leaf list [\#258](https://github.com/OpenVoiceOS/ovos-media/pull/258) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.0a1) (2026-11-27)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.1.0a1...4.2.0a1)
@@ -230,19 +250,19 @@
 
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.1.1a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
 
 **Merged pull requests:**
 
 - fix: emit the previous-track verb the workshop base class listens on [\#182](https://github.com/OpenVoiceOS/ovos-media/pull/182) ([JarbasAl](https://github.com/JarbasAl))
 
-## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.0a1)
-
 ## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.0.2a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.0.2a1)
+
+## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
 
 **Merged pull requests:**
 
@@ -341,17 +361,9 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.4.27a1...1.0.0a1)
 
-**Breaking changes:**
-
-- refactor!: drop legacy mycroft.audio compat surfaces [\#151](https://github.com/OpenVoiceOS/ovos-media/pull/151) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [0.4.27a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.4.27a1) (2026-08-16)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.4.26a1...0.4.27a1)
-
-**Merged pull requests:**
-
-- fix: seed mpris signal-created meta with identity and always register the empty song\_name keyword fallback [\#149](https://github.com/OpenVoiceOS/ovos-media/pull/149) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [0.4.26a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.4.26a1) (2026-08-15)
 
@@ -467,15 +479,15 @@
 
 ## [0.4.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.4.0a1) (2026-08-13)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.4a1...0.4.0a1)
-
-## [0.3.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.4a1) (2026-08-13)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a5...0.3.4a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a5...0.4.0a1)
 
 ## [0.3.3a5](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a5) (2026-08-13)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a4...0.3.3a5)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.4a1...0.3.3a5)
+
+## [0.3.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.4a1) (2026-08-13)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a4...0.3.4a1)
 
 ## [0.3.3a4](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a4) (2026-08-02)
 
