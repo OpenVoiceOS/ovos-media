@@ -695,6 +695,11 @@ class OCPMediaPlayer:
         else:
             # sync playlist position
             self.playlist.goto_track(self.now_playing)
+            if isinstance(track, MediaEntry) and \
+                    all(e is not track for e in self.playlist):
+                # a request entry that matched a queue leaf by uri: track
+                # the leaf, so queue steps know where playback is
+                self._current_entry = self.playlist[self.playlist.position]
 
         if self.mpris:
             can_seek = self._resolve_can_seek(self.now_playing.playback)
