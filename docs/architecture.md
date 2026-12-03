@@ -57,7 +57,7 @@ Every intent that changes player state checks the session first, with the same `
 | Shuffle on, shuffle off | Emits `ovos.common_play.shuffle.set` or `.unset`. |
 | Is shuffle on | Reads the `shuffle` flag. It changes nothing. |
 | What is next | Reads `next_track` and `next_track_hint`. See [Queue](queue.md#preview). |
-| Like, unlike | Emits `ovos.common_play.like` or `.unlike`. The OCP pipeline leaves these intents off in favour of this skill. |
+| Like, unlike | Emits `ovos.common_play.like` or `.unlike`. The [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) leaves these intents off in favour of this skill. |
 | Repeat on, repeat off | Emits `repeat.set` with no mode (repeat the queue) or `repeat.unset`. |
 | Repeat this song | Emits `repeat.set` with `{"mode": "track"}`. |
 | Skip forward, skip back | Parses a number from the utterance and emits `ovos.common_play.seek` with positive or negative `seconds`. |

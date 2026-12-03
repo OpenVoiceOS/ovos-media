@@ -11,7 +11,7 @@ OCP skills are the older way to give OVOS media. Two kinds exist, and only one i
 
 | Kind | Base class | Status |
 | :--- | :--- | :--- |
-| Search skill: returns catalog results for "play X" | `OVOSCommonPlaybackSkill` with `@ocp_search` | Superseded. Write a [MediaProvider](media-providers.md). The skill path still works. |
+| Search skill: returns catalog results for "play X" | `OVOSCommonPlaybackSkill` ([`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop)) with `@ocp_search` | Superseded. Write a [MediaProvider](media-providers.md). The skill path still works. |
 | Game or interactive skill: is the experience (game, quiz, story) | `OVOSGameSkill` or `ConversationalGameSkill` | Supported. A game stays a skill. |
 
 A search skill is a catalog. An in-process provider does that job without a bus round trip and returns typed `Release` results. A game skill owns an interactive session, so no catalog exists to extract.
@@ -112,7 +112,7 @@ class MyGameSkill(ConversationalGameSkill):
 
 ## Test a skill
 
-`ovoscope` tests OCP skills. `OCPTest` fires an utterance on a `FakeBus` and checks that the `media_list` of the query response holds the expected entries. See `docs/ocp.md` in the `ovoscope` repository. `OCPPlayerHarness` in `ovoscope.media` drives the player state machine. For a provider, use `MediaProviderHarness`.
+[`ovoscope`](https://github.com/OpenVoiceOS/ovoscope) tests OCP skills. `OCPTest` fires an utterance on a `FakeBus` and checks that the `media_list` of the query response holds the expected entries. See `docs/ocp.md` in the `ovoscope` repository. `OCPPlayerHarness` in `ovoscope.media` drives the player state machine. For a provider, use `MediaProviderHarness`.
 
 ```python
 from ovoscope.ocp import OCPTest

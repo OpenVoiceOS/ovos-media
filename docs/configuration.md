@@ -34,7 +34,7 @@ Two other top-level keys matter:
 
 | Key | Default | Effect |
 | :--- | :--- | :--- |
-| `enable_old_audioservice` | `true` | Read by `ovos-audio` (`ovos_audio/service.py`). Set `false` so that the legacy audio service does not play media. |
+| `enable_old_audioservice` | `true` | Read by [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) (`ovos_audio/service.py`). Set `false` so that the legacy audio service does not play media. |
 | `disable_ocp` | `false` | Read by `ovos-audio`. Disables only the OCP plugin inside the legacy service, when that service stays on. |
 
 ## Backend selection
@@ -119,7 +119,7 @@ The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`
 
 ## Providers
 
-The `media_providers` key is not read by `ovos-media`. The OCP pipeline plugin loads providers in its own process. `ovos-plugin-manager` (`load_media_providers`) reads the mapping `media_providers.<entry-point name>` and skips a provider whose block sets `"enabled": false`. Any other key goes to the provider as its `config`. The pipeline plugin also accepts `media_providers.enabled: false` in its own config to turn off every in-process provider (`ocp_pipeline/opm.py`, `_load_media_providers`).
+The `media_providers` key is not read by `ovos-media`. The OCP pipeline plugin ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) loads providers in its own process. [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager) (`load_media_providers`) reads the mapping `media_providers.<entry-point name>` and skips a provider whose block sets `"enabled": false`. Any other key goes to the provider as its `config`. The pipeline plugin also accepts `media_providers.enabled: false` in its own config to turn off every in-process provider (`ocp_pipeline/opm.py`, `_load_media_providers`).
 
 ```json
 {

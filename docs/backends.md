@@ -72,7 +72,7 @@ Three manager classes load backends. Each one subclasses `BaseMediaService` (`ov
 
 `BaseMediaService.load_services` runs once at start-up:
 
-1. It calls the plugin loader (`find_ocp_audio_plugins`, `find_ocp_video_plugins` or `find_ocp_web_plugins` from `ovos-plugin-manager`) for a dict of entry-point names and classes.
+1. It calls the plugin loader (`find_ocp_audio_plugins`, `find_ocp_video_plugins` or `find_ocp_web_plugins` from [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager)) for a dict of entry-point names and classes.
 2. It walks the `*_players` entries in config order. An entry that names a missing plugin logs an error. An entry with `active: false` is skipped.
 3. Unless `autoload_backends` is `false`, it loads every remaining plugin in sorted order with an empty config. A remote backend is never autoloaded.
 4. A plugin that raises while it is built is logged and skipped. A `TypeError` logs that the plugin is probably a MediaBackend v1 plugin.
@@ -88,16 +88,16 @@ The pip package name and the entry-point name differ. The `module` key in config
 
 | Pip package | Entry-point names | Remote |
 | :--- | :--- | :--- |
-| `ovos-media-plugin-vlc` | `ovos-media-audio-plugin-vlc`, `ovos-media-video-plugin-vlc` | no |
-| `ovos-media-plugin-cli` | `ovos-media-audio-plugin-cli` | no |
-| `ovos-media-plugin-spotify` | `ovos-media-audio-plugin-spotify` | yes |
-| `ovos-media-plugin-chromecast` | `ovos-media-audio-plugin-chromecast`, `ovos-media-video-plugin-chromecast` | yes |
+| [`ovos-media-plugin-vlc`](https://github.com/OpenVoiceOS/ovos-media-plugin-vlc) | `ovos-media-audio-plugin-vlc`, `ovos-media-video-plugin-vlc` | no |
+| [`ovos-media-plugin-cli`](https://github.com/OpenVoiceOS/ovos-media-plugin-cli) | `ovos-media-audio-plugin-cli` | no |
+| [`ovos-media-plugin-spotify`](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify) | `ovos-media-audio-plugin-spotify` | yes |
+| [`ovos-media-plugin-chromecast`](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast) | `ovos-media-audio-plugin-chromecast`, `ovos-media-video-plugin-chromecast` | yes |
 
-The names come from the `pyproject.toml` of each plugin. `ovos-media-plugin-mpv` also installs with this daemon; its `pyproject.toml` lists the entry-point names. `ovos-media-plugin-mplayer`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-mass` and `ovos-media-plugin-simple` do not install with this daemon: their latest releases need `ovos-plugin-manager<3`. The only release of `ovos-media-plugin-qt5` is older than the MediaBackend v2 contract. A remote plugin needs an explicit `*_players` entry.
+The names come from the `pyproject.toml` of each plugin. [`ovos-media-plugin-mpv`](https://github.com/OpenVoiceOS/ovos-media-plugin-mpv) also installs with this daemon; its `pyproject.toml` lists the entry-point names. `ovos-media-plugin-mplayer`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-mass` and `ovos-media-plugin-simple` do not install with this daemon: their latest releases need `ovos-plugin-manager<3`. The only release of `ovos-media-plugin-qt5` is older than the MediaBackend v2 contract. A remote plugin needs an explicit `*_players` entry.
 
 ### Dual-target plugins
 
-A plugin can also serve the legacy `ovos-audio` AudioService. It then declares a second entry point in the group `mycroft.plugin.audioservice` next to the `opm.media.audio` entry. `ovos-media` needs only the `opm.media.*` group.
+A plugin can also serve the legacy [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) AudioService. It then declares a second entry point in the group `mycroft.plugin.audioservice` next to the `opm.media.audio` entry. `ovos-media` needs only the `opm.media.*` group.
 
 ## How the daemon picks a backend
 

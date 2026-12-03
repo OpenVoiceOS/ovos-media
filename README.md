@@ -9,15 +9,17 @@ see: docs/index.md
 
 > **Warning:** this is pre-release software. Its APIs may change without notice.
 
-`ovos-media` is the OVOS media player daemon. It plays audio, video and web content, keeps the queue and the playback state, and publishes that state on the MessageBus and over MPRIS. It implements OCP (OVOS Common Playback), specified in [OVOS-OCP-1](https://github.com/OpenVoiceOS/architecture/blob/dev/ovos-ocp-1.md), and replaces the legacy audio service (`ovos-ocp-audio-plugin` inside `ovos-audio`).
+`ovos-media` is the OVOS media player daemon. It plays audio, video and web content, keeps the queue and the playback state, and publishes that state on the MessageBus and over MPRIS. It implements OCP (OVOS Common Playback), specified in [OVOS-OCP-1](https://github.com/OpenVoiceOS/architecture/blob/dev/ovos-ocp-1.md), and replaces the legacy audio service ([`ovos-ocp-audio-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin) inside [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio)).
 
-The OCP pipeline finds media, providers supply catalogs, backends play streams and extractors resolve URIs. Every part is a plugin:
+The OCP pipeline ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) finds media, providers supply catalogs, backends play streams and extractors resolve URIs. Every part is a plugin:
 
 | Concern | Plugin group |
 | :--- | :--- |
 | Find media | `opm.media.provider` |
 | Play audio, video, web | `opm.media.audio`, `opm.media.video`, `opm.media.web` |
 | Resolve a stream URI | `opm.ocp.extractor` |
+
+[The media system](docs/ecosystem.md) shows the full path of a request and links each related repository.
 
 ## Install
 
@@ -64,6 +66,7 @@ Start at [docs/index.md](docs/index.md).
 
 | Page | Content |
 | :--- | :--- |
+| [The media system](docs/ecosystem.md) | Each repository from the utterance to sound |
 | [Getting started](docs/getting-started.md) | Install, enable, first playback |
 | [Configuration](docs/configuration.md) | Every key and default |
 | [Backends](docs/backends.md), [Backend events](docs/backend-events.md) | Write and load a playback plugin |

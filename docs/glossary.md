@@ -18,7 +18,7 @@ You say "play some jazz". Three kinds of plugin and the daemon cooperate to make
 3. A **backend** plays one track. It hands the URL to VLC, mpv, a Chromecast or a similar player.
 4. An **extractor** turns a deferred link, such as `youtube//...`, into a real stream URL when playback starts.
 
-Each role is a separate, swappable plugin.
+Each role is a separate, swappable plugin. [The media system](ecosystem.md) shows the full path and the repository that owns each step.
 
 ## The three plugin roles
 
@@ -34,11 +34,11 @@ A provider is a search engine: it returns a list of results. A backend is a play
 
 | Term | Meaning |
 | :--- | :--- |
-| OCP | OpenVoiceOS Common Play, the framework for voice-driven media. The OCP pipeline is the `ovos-core` stage that classifies a "play ..." utterance and asks providers to search. |
-| ovos-media | This daemon. It owns the queue, the current-track state and the backends. It runs next to `ovos-audio`. |
+| OCP | OpenVoiceOS Common Play, the framework for voice-driven media. The OCP pipeline ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) is the [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) stage that classifies a "play ..." utterance and asks providers to search. |
+| ovos-media | This daemon. It owns the queue, the current-track state and the backends. It runs next to [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio). |
 | ovos-audio | The daemon for TTS and the legacy audio service. |
-| OPM | `ovos-plugin-manager`. It finds plugins through Python entry points. The `opm.*` groups above are OPM groups. |
-| Signals | A `mediavocab.Signals` object: the parsed request that a provider receives (`title`, `artist`, `medium`, `content_genres`). |
+| OPM | [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager). It finds plugins through Python entry points. The `opm.*` groups above are OPM groups. |
+| Signals | A `Signals` object from [`mediavocab`](https://github.com/TigreGotico/mediavocab): the parsed request that a provider receives (`title`, `artist`, `medium`, `content_genres`). |
 | Release | A `mediavocab.Release`: a typed, playable catalog entry that a provider returns. |
 | Work | The creative work that a `Release` manifests (`Release.work.title`, `.media_type`). |
 | MediaType | The kind of content: music, movie, podcast, radio, audiobook and others (`ovos_utils.ocp.MediaType`). |
@@ -63,6 +63,7 @@ A provider is a search engine: it returns a list of results. A backend is a play
 
 | You want to | Read |
 | :--- | :--- |
+| find the repository for a step | [The media system](ecosystem.md) |
 | run the daemon | [Getting started](getting-started.md) |
 | tune it | [Configuration](configuration.md) |
 | write a search plugin | [Media providers](media-providers.md) |
@@ -72,4 +73,4 @@ A provider is a search engine: it returns a list of results. A backend is a play
 | understand the internals | [Architecture](architecture.md) |
 
 ---
-[Home](index.md) · [Getting started →](getting-started.md)
+[Home](index.md) · [The media system →](ecosystem.md)

@@ -45,7 +45,7 @@ This page lists every topic that the daemon answers, and the messages that it em
 | `ovos.common_play.like`, `ovos.common_play.unlike` | `handle_like`, `handle_unlike` | Add or remove `uri` (default: the current track) in the liked songs. With no URI and nothing playing, the skill speaks `nothing_playing`. |
 | `ovos.common_play.duck`, `ovos.common_play.unduck` | `handle_duck_request`, `handle_unduck_request` | Lower and restore the volume. |
 | `ovos.common_play.cork`, `ovos.common_play.uncork` | `handle_cork_request`, `handle_uncork_request` | Pause while the microphone is open, and resume. |
-| `ovos.audio.output.started`, `ovos.audio.output.ended` | `handle_duck_request`, `handle_unduck_request` | `ovos-audio` emits these on every TTS output. They share the duck handlers. |
+| `ovos.audio.output.started`, `ovos.audio.output.ended` | `handle_duck_request`, `handle_unduck_request` | [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) emits these on every TTS output. They share the duck handlers. |
 | `recognizer_loop:record_begin` | `handle_cork_request` | Corks. |
 | `recognizer_loop:record_end` | `handle_record_end` | Waits up to 8 seconds for `speak`. With none, it uncorks. It runs at the edge, not on the dispatcher. |
 | `ovos.utterance.handled` | `handle_utterance_handled` | Resumes a corked player, or restores the volume of a ducked one. |
@@ -97,7 +97,7 @@ Length and position come live from the backend, because only the plugin knows th
 | `ovos.common_play.search.stop` | `OCPMediaPlayer.stop` | none |
 | `ovos.common_play.<skill_id>.<verb>` | `SkillPlayerAdapter` | Verbs: `play`, `pause`, `resume`, `stop`, `next`, `previous`, `seek`. |
 | `ovos.common_play.skills.get` | `MediaCatalog.get_featured_skills` | Asks skills to announce. |
-| `ovos.common_play.register_keyword` | `KeywordRegistrar` | Teaches the OCP pipeline the liked-song and history keywords. |
+| `ovos.common_play.register_keyword` | `KeywordRegistrar` | Teaches the [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) the liked-song and history keywords. |
 | `mycroft.audio.play_sound` | `on_invalid_stream`, `handle_like`, `handle_unlike` | `{"uri": "snd/error.mp3"}` or `{"uri": "snd/acknowledge.mp3"}` |
 | `mycroft.stop.handled` | `handle_mycroft_stop`, `BaseMediaService` | `{"by": "ovos-media"}` or `{"by": "OCP"}` |
 
