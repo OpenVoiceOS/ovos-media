@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.2a3](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a3) (2026-12-03)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a2...4.2.2a3)
+
+**Merged pull requests:**
+
+- docs: describe the media system as a whole and link the related repos [\#271](https://github.com/OpenVoiceOS/ovos-media/pull/271) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.2a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a2) (2026-12-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a1...4.2.2a2)
@@ -258,19 +266,19 @@
 
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.1.1a1)
 
 **Merged pull requests:**
 
 - fix: emit the previous-track verb the workshop base class listens on [\#182](https://github.com/OpenVoiceOS/ovos-media/pull/182) ([JarbasAl](https://github.com/JarbasAl))
 
-## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.0.2a1)
-
 ## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.0a1)
+
+## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.0.2a1)
 
 **Merged pull requests:**
 
@@ -352,10 +360,6 @@
 ## [2.0.0a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a2) (2026-08-17)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a1...2.0.0a2)
-
-**Merged pull requests:**
-
-- refactor: extract bus payload schemas module [\#155](https://github.com/OpenVoiceOS/ovos-media/pull/155) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a1) (2026-08-17)
 
