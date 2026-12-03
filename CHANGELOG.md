@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.2a4](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a4) (2026-12-03)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a3...4.2.2a4)
+
+**Merged pull requests:**
+
+- refactor: make the player module legible [\#272](https://github.com/OpenVoiceOS/ovos-media/pull/272) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.2a3](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a3) (2026-12-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a2...4.2.2a3)
