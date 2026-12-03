@@ -434,6 +434,11 @@ class PlayQueue:
                       if e.uri != current_uri and e.uri not in self.failed
                       and id(e) not in skip]
         if not candidates:
+            if repeat and current is not None and current.parent is not self.root:
+                inner = []
+                _walk(self._top_node(current), inner)
+                if inner[0].entry.uri not in self.failed:
+                    return inner[0].entry
             if repeat and current_uri and current_uri not in self.failed:
                 # nothing else to shuffle to, but repeat is on and the current
                 # track itself hasn't failed - keep it playing instead of
