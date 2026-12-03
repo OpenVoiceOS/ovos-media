@@ -1199,7 +1199,7 @@ class TestHandleBackendEvent(unittest.TestCase):
     def test_paused_resumed_stopped_relayed_to_on_external_event(self):
         """PAUSED/RESUMED/STOPPED must not be silently dropped: they are
         relayed to the on_external_event callback (OCPMediaPlayer registers
-        one - see player/__init__.py's _on_backend_external_event), which is
+        one - see player/events.py's _on_backend_external_event), which is
         how a device/plugin-side transport change (Chromecast app, Music
         Assistant UI...) not requested by this daemon reaches the player's
         own state machine."""

@@ -76,10 +76,6 @@ class TestResolvePreferredServiceSkipsRaisingBackend(unittest.TestCase):
         self.assertIsNone(result)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestResolvePreferredServiceNullConfig(unittest.TestCase):
 
     def test_null_preferred_list_resolves_to_none(self):
@@ -90,3 +86,7 @@ class TestResolvePreferredServiceNullConfig(unittest.TestCase):
             media_service.get_preferred_players.return_value = []
             media_service.services = [_GoodBackend()]
             self.assertIsNone(p._resolve_preferred_service(media_service), value)
+
+
+if __name__ == "__main__":
+    unittest.main()
