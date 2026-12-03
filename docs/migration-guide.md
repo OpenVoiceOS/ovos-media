@@ -1,34 +1,28 @@
-# Migration guide: legacy audio service → ovos-media
+# Migration guide
+<!-- agent-hint
+covers: how to move media playback from the legacy audio service to ovos-media, with the config and topic mapping
+source: ovos_media/bus/api.py, ovos_media/player/__init__.py, ovos-audio ovos_audio/service.py, ovos-ocp-audio-plugin ovos_plugin_common_play/ocp/player.py
+generated: no
+verify: grep -q 'ovos.audio.output.started' ovos_media/bus/api.py && grep -q '"enable_mpris", True' ovos_media/player/__init__.py && grep -q '"validate_source"' ovos_media/player/__init__.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/migration-guide.md').read(), re.S)]"
+see: faq.md
+-->
 
-See the [OVOS technical manual](https://openvoiceos.github.io/beta-technical-manual/ovos-media/)
-for the high level overview of `ovos-media`. This guide covers moving media playback from the legacy audio service (the
-`ovos-ocp-audio-plugin` hosted inside `ovos-audio`) to the `ovos-media` daemon:
-what to turn off, what to install, and how the configuration and bus messages map
-across.
+This page moves media playback from the legacy audio service to the `ovos-media` daemon. The legacy service is the OCP plugin (PyPI package `ovos-plugin-common-play`, repository `ovos-ocp-audio-plugin`) hosted inside `ovos-audio`. After the move, `ovos-media` plays audio, video and web media, and `ovos-audio` keeps TTS.
 
-`ovos-media` handles audio, video, and web playback. `ovos-audio` keeps handling
-TTS. The two run side by side.
-
----
-
-## At a glance
+## What changes
 
 | Concern | Legacy audio service | ovos-media |
-|---|---|---|
-| Where it runs | Inside `ovos-audio` as a special audio backend | A separate `ovos-media` daemon |
-| Config location | `Audio.backends.OCP` | top-level `media` block |
-| Search/catalog layer | OCP search skills (`@ocp_search`) | [MediaProvider plugins](media-providers.md) (in-process) |
-| Playback backends | OPM audio plugins | `opm.media.audio` / `.video` / `.web` plugins |
-| Bus namespace | mixed `ocp.audio.*` / `mycroft.audio.service.*` | unified `ovos.common_play.*` |
-| MPRIS | bolted on | built in (Roles A and B) |
-| Web/webview playback | not supported | supported |
-| Remote backends | not supported | supported |
+| :--- | :--- | :--- |
+| Process | Inside `ovos-audio` | A separate `ovos-media` daemon |
+| Config location | `Audio.backends.OCP` | The top-level `media` block |
+| Search and catalog | OCP search skills | [MediaProvider plugins](media-providers.md), loaded in the OCP pipeline |
+| Playback backends | Audio plugins | `opm.media.audio`, `.video` and `.web` plugins |
+| Bus namespace | `ovos.common_play.*` and `mycroft.audio.service.*` | `ovos.common_play.*` only |
+| MPRIS | `disable_mpris` turns it off | `enable_mpris` (default `true`) |
 
----
+## Steps
 
-## Step 1, disable the legacy audio service
-
-Turn off the in-process audio service so it does not contend with `ovos-media`:
+### 1. Turn off the legacy audio service
 
 ```json
 {
@@ -36,212 +30,106 @@ Turn off the in-process audio service so it does not contend with `ovos-media`:
 }
 ```
 
-Place this in `~/.config/mycroft/mycroft.conf` (or `~/.config/ovos/ovos.conf`).
-`ovos-audio` keeps running for TTS.
+Put this in `~/.config/mycroft/mycroft.conf`. `ovos-audio` reads the key (`ovos_audio/service.py`) and keeps running for TTS. To keep the legacy service on and drop only its OCP plugin, set `"disable_ocp": true` instead.
 
-## Step 2, install ovos-media and a backend
+### 2. Install ovos-media and a backend
 
 ```bash
-pip install ovos-media
-pip install ovos-media-plugin-vlc        # at least one audio backend
+uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
 ```
 
-## Step 3, configure ovos-media
+### 3. Configure
 
 ```json
 {
   "media": {
-    "audio_players": {
-      "vlc": { "module": "ovos-media-audio-plugin-vlc", "aliases": ["VLC"], "active": true }
-    },
-    "preferred_audio_services": ["vlc"],
+    "preferred_audio_services": ["ovos-media-audio-plugin-vlc"],
     "enable_mpris": true
   }
 }
 ```
 
-See [configuration.md](configuration.md) for every key.
+Installed backends load without an entry. A backend with no entry has its entry-point name. See [Configuration](configuration.md).
 
-## Step 4, install media providers (catalogs)
+### 4. Install media providers
 
-The OCP pipeline finds media through [MediaProvider plugins](media-providers.md).
-Install the catalogs you want and, if needed, configure them under
-`media_providers`:
+The OCP pipeline finds media through [MediaProvider plugins](media-providers.md):
 
 ```bash
-pip install ovos-media-provider-youtube ovos-media-provider-bandcamp
+uv pip install --prerelease=allow ovos-media-provider-youtube ovos-media-provider-bandcamp
 ```
 
-## Step 5, run and test
+### 5. Run and test
 
 ```bash
 ovos-media
 ```
 
-Then exercise it by voice or over the bus:
-
-> "play jazz" · "next track" · "pause" · "resume" · "what song is this?"
-
-If MPRIS is enabled:
+Say "play jazz", "next track", "pause", "resume" or "what song is this". With MPRIS on, check from a shell:
 
 ```bash
 playerctl --player=OCP status
 playerctl --player=OCP play-pause
-playerctl --player=OCP next
 ```
-
----
 
 ## Configuration mapping
 
-**Legacy (inside `ovos-audio`):**
+| Legacy (`Audio.backends.OCP`) | ovos-media (`media`) |
+| :--- | :--- |
+| `disable_mpris` | `enable_mpris` (inverted) |
+| `manage_external_players` | `manage_external_players` |
+| `preferred_audio_services` | `preferred_audio_services` (ordered list) |
 
-```json
-{
-  "Audio": {
-    "backends": { "OCP": { "enable_mpris": true } },
-    "default-backend": "vlc"
-  }
-}
-```
+Declare backends under `audio_players`, `video_players` and `web_players`, or let autoload find them.
 
-**ovos-media:**
+## Bus topics
 
-```json
-{
-  "media": {
-    "enable_mpris": true,
-    "audio_players": {
-      "vlc": { "module": "ovos-media-audio-plugin-vlc", "active": true }
-    },
-    "preferred_audio_services": ["vlc"]
-  }
-}
-```
+`ovos-media` uses the `ovos.common_play.*` namespace, like the legacy OCP plugin. It does not implement the classic `mycroft.audio.service.*` API. Skills that call it need the legacy stack.
 
-Key differences:
+| Action | Topic |
+| :--- | :--- |
+| Start | `ovos.common_play.play` |
+| Pause, resume, stop | `ovos.common_play.pause`, `.resume`, `.stop` |
+| Next, previous | `ovos.common_play.next`, `.previous` |
+| Queue | `ovos.common_play.playlist.set`, `.queue`, `.clear` |
+| Shuffle, repeat | `ovos.common_play.shuffle.toggle`, `ovos.common_play.repeat.toggle` |
+| Player and media state | `ovos.common_play.player.state`, `ovos.common_play.media.state` |
+| Full status | `ovos.common_play.status` |
+| Track info | `ovos.common_play.track_info` |
+| Backend discovery | `opm.audio.query` |
+| Like, unlike | `ovos.common_play.like`, `.unlike` |
+| Reflect an external MPRIS player | `ovos.common_play.mpris.now_playing` |
+| Stream extractors | `ovos.common_play.SEI.get` |
 
-- Settings move from `Audio.backends.OCP` to the top-level `media` block.
-- Backends are declared in `audio_players` / `video_players` / `web_players` and
-  preferred order is set with `preferred_audio_services` (and the video/web
-  equivalents) instead of a single `default-backend`.
-
----
-
-## Bus message mapping
-
-All media control uses the `ovos.common_play.*` namespace.
-
-### Playback control
-
-| Action | Legacy | ovos-media |
-|---|---|---|
-| Start play | (OCP was special) | `ovos.common_play.play` |
-| Pause | `ocp.audio.pause` | `ovos.common_play.pause` |
-| Resume | `ocp.audio.resume` | `ovos.common_play.resume` |
-| Stop | `ocp.audio.stop` | `ovos.common_play.stop` |
-| Next | `ocp.audio.next` | `ovos.common_play.next` |
-| Previous | `ocp.audio.prev` | `ovos.common_play.previous` |
-
-### Playlist control
-
-| Action | ovos-media |
-|---|---|
-| Queue track | `ovos.common_play.playlist.queue` |
-| Set playlist | `ovos.common_play.playlist.set` |
-| Clear playlist | `ovos.common_play.playlist.clear` |
-| Shuffle toggle | `ovos.common_play.shuffle.toggle` |
-| Repeat toggle | `ovos.common_play.repeat.toggle` |
+[Bus API](bus-api.md) has every topic and payload.
 
 ### Volume and ducking
 
-| Action | Legacy | ovos-media |
-|---|---|---|
-| Duck (TTS speaking) | `recognizer_loop:audio_output_start` | `ovos.common_play.duck`, also bound to ovos-audio's `ovos.audio.output.started` |
-| Unduck | `recognizer_loop:audio_output_end` | `ovos.common_play.unduck`, also bound to ovos-audio's `ovos.audio.output.ended` |
-| Cork (mic open) | `recognizer_loop:record_begin` | `ovos.common_play.cork`, also bound directly to `recognizer_loop:record_begin` |
-| Uncork | (implicit in `record_end`) | `ovos.common_play.uncork` + auto-uncork on `record_end` |
+| Event | ovos-media handler |
+| :--- | :--- |
+| `ovos.audio.output.started` (TTS starts) | Lower the volume (`handle_duck_request`) |
+| `ovos.audio.output.ended` | Restore the volume |
+| `ovos.common_play.duck`, `.unduck` | The same handlers |
+| `recognizer_loop:record_begin` | Pause (cork) |
+| `ovos.common_play.uncork`, and `recognizer_loop:record_end` after 8 seconds with no `speak` | Resume |
+| `ovos.utterance.handled` | Resume a corked player, or restore a ducked one |
 
-ovos-audio emits `ovos.audio.output.started` / `ovos.audio.output.ended`
-unconditionally on every TTS output, so ducking works on default installs
-without any config. The `recognizer_loop:record_begin` / `record_end`
-subscriptions bind the microphone recording window directly, since no
-listener emits an OCP cork equivalent for it.
+`ovos-audio` emits `ovos.audio.output.started` and `.ended` on every TTS output, so ducking works with no config.
 
-### Status and info
+## Search skills to providers
 
-| Action | Legacy | ovos-media |
-|---|---|---|
-| Player state | `ocp.player.state` | `ovos.common_play.player.state` |
-| Media state | `ocp.media.state` | `ovos.common_play.media.state` |
-| Track info | `ocp.audio.track_info` | `ovos.common_play.track_info` |
-| Backend discovery | `opm.audio.query` | `opm.audio.query` (unchanged) |
-| Full status snapshot |, | `ovos.common_play.status` |
-| Like / unlike track |, | `ovos.common_play.like` / `ovos.common_play.unlike` |
-| Reflect external MPRIS player |, | `ovos.common_play.mpris.now_playing` (see [mpris.md](mpris.md)) |
-| Supported stream extractors |, | `ovos.common_play.SEI.get` |
-
-See [architecture.md](architecture.md) for the complete handler and emitted-event
-tables.
-
----
-
-## Search skills → media providers
-
-The catalog/search layer changes from OCP *skills* to *providers*:
-
-- OCP search skills subclass `OVOSCommonPlaybackSkill` and answer
-  `ovos.common_play.query` over the bus with `MediaEntry` results.
-- MediaProviders subclass `MediaProvider`, are loaded in-process, and return
-  typed `mediavocab.Release` results.
-
-Skills still work during the transition. New catalog integrations should be
-written as providers, see [media-providers.md](media-providers.md) for the
-contract, a worked example, and the list of existing providers.
-
----
+OCP search skills subclass `OVOSCommonPlaybackSkill` and answer `ovos.common_play.query` over the bus. MediaProviders subclass `MediaProvider`, load in process and return `mediavocab.Release` objects. Skills still work. Write each catalog integration as a provider. See [Media providers](media-providers.md#migration-from-ocp-search-skills).
 
 ## Troubleshooting
 
-**No audio backends loaded.** Install one and declare it:
+| Symptom | Check |
+| :--- | :--- |
+| No sound, log line "No audio backends loaded" | Install a backend, for example `ovos-media-plugin-vlc`, and check `autoload_backends` and `active`. |
+| A plugin fails with a `TypeError` or says `load_track() returned None` | The plugin is a MediaBackend v1 plugin. Upgrade it. See [Backend events](backend-events.md). |
+| A request does nothing on a satellite or hub | The session gate dropped it. See [Sessions](sessions.md). |
+| `playerctl` shows no `OCP` player | Set `enable_mpris` to `true`, and confirm that a D-Bus session bus exists. |
 
-```bash
-pip install ovos-media-plugin-vlc
-```
-
-```json
-{ "media": { "audio_players": {
-  "vlc": { "module": "ovos-media-audio-plugin-vlc", "active": true }
-} } }
-```
-
-**Audio doesn't play.** Watch the daemon log and confirm the backend reacts:
-
-```bash
-journalctl -u ovos-media -f
-playerctl --player=OCP play-pause
-```
-
-**MPRIS not visible.** Enable it and check:
-
-```json
-{ "media": { "enable_mpris": true } }
-```
-
-```bash
-playerctl --player=OCP status
-```
+Watch the daemon log with `journalctl -u ovos-media -f` when it runs as a systemd unit.
 
 ---
-
-## See also
-
-- [Getting started](getting-started.md), install and enable
-- [Configuration](configuration.md), full config reference
-- [Architecture](architecture.md), layers and bus events
-- [Backends](backends.md), playback plugins and writing your own
-- [Media providers](media-providers.md), the catalog/search layer
-- [MPRIS integration](mpris.md), D-Bus and `playerctl`
-
----
-[← MPRIS](mpris.md) · [Home](../README.md) · [OCP skills →](ocp-skills.md)
+[← MPRIS](mpris.md) · [Home](index.md) · [FAQ →](faq.md)

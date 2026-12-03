@@ -1,151 +1,17 @@
-# Media Providers
+# Media providers
+<!-- agent-hint
+covers: what a MediaProvider plugin is, the search() contract, how the OCP pipeline calls providers, and which providers exist
+source: ovos-plugin-manager ovos_plugin_manager/templates/media_provider.py, ovos-plugin-manager ovos_plugin_manager/media_provider.py, ovos-ocp-pipeline-plugin ocp_pipeline/opm.py:_search_providers
+generated: no
+verify: for r in youtube youtube-music bandcamp soundcloud tunein somafm pyradios mass spotify news local; do grep -q "ovos-media-provider-$r" docs/media-providers.md || exit 1; done
+see: ocp-skills.md
+-->
 
-A **MediaProvider** is a catalog/search plugin: given a parsed media request it
-returns candidate playables. Providers are the layer that turns *"play Viagra
-Boys"* into a ranked list of streamable tracks, and they are the catalog layer
-of the `ovos-media` stack.
+A MediaProvider is a catalog and search plugin. It turns a parsed request such as "play Viagra Boys" into a list of playable results. Providers run inside the OCP pipeline in `ovos-core`, not in this daemon. This page states the contract, shows a complete provider, and lists the providers that exist.
 
-Providers are the in-process replacement for the older OCP *search skills*
-(`OVOSCommonPlaybackSkill` + `@ocp_search`). Instead of broadcasting
-`ovos.common_play.query` over the bus and waiting for skills to answer, the OCP
-pipeline loads providers **in-process** and calls each provider's `search()`
-method directly. See [Migration: from OCP search skills](#migration-from-ocp-search-skills)
-below.
+## Example
 
----
-
-## Plugin group
-
-Providers register under the `opm.media.provider` entry-point group and subclass
-`ovos_plugin_manager.templates.media_provider.MediaProvider`:
-
-```toml
-[project.entry-points."opm.media.provider"]
-bandcamp = "ovos_media_provider_bandcamp:BandcampMediaProvider"
-```
-
-The entry-point key (`bandcamp`) is the provider's registry name, its `skill_id`
-downstream, and its per-instance config key under `media_providers`.
-
----
-
-## The contract: one method
-
-`MediaProvider` has a **single abstract method**:
-
-```python
-def search(self, signals: Signals, lang: str = "en-us", *,
-           supported_playback_types: set[str] | None = None,
-           blocked_genres: set[str] | None = None,
-           region: str | None = None,
-           session_id: str | None = None) -> list[Release]:
-    ...
-```
-
-There is nothing else to implement. There is no `is_available`, no `matches`, no
-`serves`, no routing class attributes, and no `QueryContext` object, a provider
-decides for itself whether it can serve a query and returns an empty list when it
-cannot. Availability and routing are the provider's own concern.
-
-```python
-class MediaProvider(metaclass=ABCMeta):
-    name: ClassVar[str] = ""        # stable registry key / downstream skill_id
-
-    def __init__(self, config: Optional[dict] = None):
-        self.config = config or {}
-
-    @abstractmethod
-    def search(self, signals, lang="en-us", *, supported_playback_types=None, blocked_genres=None, region=None, session_id=None) -> list[Release]: ...
-
-    def shutdown(self) -> None:     # optional, release resources
-        ...
-```
-
-### Arguments
-
-- **`signals`** is a `mediavocab.Signals`, the parsed request. The fields a
-  provider usually reads are `signals.title` (the search phrase) and
-  `signals.artist` (artist, or director for video). `signals.medium` carries the
-  classified `MediaType` and `signals.content_genres` the requested genres.
-- **`lang`** is the BCP-47 language tag for the request (default `"en-us"`).
-- the remaining **keyword-only arguments** carry what the pipeline knows about
-  the request environment (explicitly named, not `**kwargs`). A provider reads the
-  ones it cares about and ignores the rest:
-
-  | Context kwarg | Meaning |
-  |---|---|
-  | `supported_playback_types` | which player surfaces the requesting device can render (so a video-only provider can bail out on an audio-only device) |
-  | `blocked_genres` | genres the session/profile has blocked |
-  | `region` | the requester's region/country, for geo-scoped catalogs |
-  | `session_id` | the originating MessageBus session |
-
-### Return value
-
-Return zero or more `mediavocab.Release` objects. Each `Release` is a typed,
-playable catalog entry shared across the whole media ecosystem. A provider
-returns **playables**, not identities, drop artist/label hits. Return an empty
-list `[]` whenever the provider cannot serve the query: wrong media type, the
-device can't render the result, a blocked genre, no network or API key, no
-match, and so on.
-
-**Ranking** rides on each result via `Release.match_confidence` (`0.0-1.0`).
-The pipeline filters and ranks *across* all providers, so a provider only needs
-to score within its own results.
-
-### `mediavocab.Release` in brief
-
-A `Release` is a manifestation of a `Work`. The fields most relevant to playback:
-
-| Field | Where | Description |
-|---|---|---|
-| `work.title` | `Release.work` | Track / album / show title |
-| `work.media_type` | `Release.work` | `MediaType` of the content |
-| `work.content_genres` | `Release.work` | Genre tags |
-| `uri` | `Release` | Stream URL or deferred stream identifier (see below) |
-| `image` | `Release` | Cover / thumbnail art URL |
-| `match_confidence` | `Release` | `0.0-1.0` relevance score |
-
-Most provider authors never build a `Release` by hand: the client library a
-provider wraps (`py_bandcamp`, `tutubo`, `radiosoma`, …) already emits typed
-`Release` objects, so a provider is a thin routing/filtering shim over that
-client's search API.
-
-### Deferred stream URIs
-
-A `Release.uri` may be a real URL or a deferred stream identifier of the form
-`"{sei}//{uri}"` (for example `youtube//https://youtube.com/watch?v=…`). These
-are resolved at playback time by the `opm.ocp.extractor` plugins, provider code
-does not resolve streams itself. See [Architecture](architecture.md) and
-[Backends](backends.md).
-
----
-
-## How the pipeline discovers and dispatches providers
-
-The OCP pipeline loads every installed `opm.media.provider` entry point,
-instantiating each with its per-provider config (`media_providers.<name>`) and
-skipping any whose config sets `"enabled": false`.
-
-At query time the pipeline:
-
-1. Classifies the utterance into a `Signals` (media type, title, artist, genres).
-2. Builds the context kwargs (supported playback types, blocked genres, region,
-   session) from the requesting session's state.
-3. Calls `search(signals, lang, *, ...)` on each loaded provider
-   **concurrently** (thread pool). A provider that cannot serve the request
-   returns `[]`. A misbehaving provider that raises is caught and treated as `[]`,
-   so it cannot abort a multi-provider dispatch.
-4. Collects, filters, and ranks the returned `Release` objects across providers,
-   then hands the winner(s) to the `ovos-media` daemon to play.
-
-Because providers run in-process, there is no bus round-trip and no per-skill
-announce/response handshake.
-
----
-
-## A minimal provider
-
-A complete provider over a client library that already emits `Release` objects:
+A complete provider over a client library that already returns `mediavocab.Release` objects:
 
 ```python
 from typing import ClassVar, List, Optional
@@ -158,7 +24,7 @@ from py_bandcamp import BandCamp
 
 
 class BandcampMediaProvider(MediaProvider):
-    """Search Bandcamp's public catalog for playable music releases."""
+    """Search the public Bandcamp catalog for playable music."""
 
     name: ClassVar[str] = "bandcamp"
 
@@ -171,24 +37,17 @@ class BandcampMediaProvider(MediaProvider):
                blocked_genres: set[str] | None = None,
                region: str | None = None,
                session_id: str | None = None) -> List[Release]:
-        title = (signals.title or "").strip()
-        artist = (signals.artist or "").strip()
-        query = " ".join(p for p in (artist, title) if p).strip()
+        query = " ".join(p for p in (signals.artist, signals.title) if p).strip()
         if not query:
-            return []  # nothing to search for
-
-        results: List[Release] = []
+            return []
         try:
-            for item in BandCamp.search(query, albums=True, tracks=True,
-                                        artists=False, labels=False,
-                                        max_pages=self.max_pages):
-                if isinstance(item, Release):
-                    results.append(item)
-                # Entity (artist/label identity) hits are not playable, skip
+            items = BandCamp.search(query, albums=True, tracks=True,
+                                    artists=False, labels=False,
+                                    max_pages=self.max_pages)
+            return [item for item in items if isinstance(item, Release)]
         except Exception:
             LOG.exception("Bandcamp search failed")
-            return []  # no network / API failure, serve nothing
-        return results
+            return []
 ```
 
 Register it in `pyproject.toml`:
@@ -198,91 +57,102 @@ Register it in `pyproject.toml`:
 bandcamp = "ovos_media_provider_bandcamp:BandcampMediaProvider"
 ```
 
-Notice the provider never declares what it serves up front: if the query is for a
-movie, Bandcamp's client simply returns nothing and the provider yields `[]`.
-That is the whole gating contract.
+The entry-point name (`bandcamp`) is the registry name, the `skill_id` downstream and the key under `media_providers` in config.
 
----
+## The contract
+
+`MediaProvider` has one abstract method. It has no `is_available`, no `matches` and no routing attributes. A provider decides for itself whether it can serve a query, and returns `[]` when it cannot.
+
+```python
+def search(self, signals, lang="en-us", *,
+           supported_playback_types=None, blocked_genres=None,
+           region=None, session_id=None) -> list[Release]: ...
+```
+
+| Argument | Meaning |
+| :--- | :--- |
+| `signals` | A `mediavocab.Signals`. Providers usually read `title`, `artist` (the director for video), `medium` (the classified `MediaType`) and `content_genres`. |
+| `lang` | BCP-47 tag of the request. |
+| `supported_playback_types` | The playback surfaces that the device can render, as a set of value strings such as `{"audio", "video"}`. `None` or empty means no gate. |
+| `blocked_genres` | Genre tags that the content policy blocks. |
+| `region` | ISO 3166-1 alpha-2 region of the request. |
+| `session_id` | The originating session. |
+
+Return playables, not identities: drop artist and label hits. Return `[]` for the wrong media type, a device that cannot render the result, a blocked genre, a missing key or network, and no match. Each `Release` carries `match_confidence` between 0.0 and 1.0. The pipeline ranks across providers, so a provider scores only within its own results. The optional `shutdown()` releases resources.
+
+### Release fields for playback
+
+| Field | Meaning |
+| :--- | :--- |
+| `work.title`, `work.media_type`, `work.content_genres` | Title, `MediaType` and genres |
+| `uri` | A stream URL or a deferred identifier `{sei}//{uri}` (for example `youtube//https://youtube.com/watch?v=...`) |
+| `image` | Cover art URL |
+| `match_confidence` | Relevance from 0.0 to 1.0 |
+
+A deferred `uri` resolves at playback through the `opm.ocp.extractor` plugins. Provider code never resolves streams. [Backends](backends.md#how-the-daemon-picks-a-backend) shows where the daemon resolves them.
+
+## How the pipeline calls providers
+
+The OCP pipeline plugin (`ocp_pipeline/opm.py`, `_load_media_providers` and `_search_providers`) loads every installed `opm.media.provider` plugin that config does not disable. For each query it:
+
+1. Builds a `Signals` from the classified media type and the phrase.
+2. Builds the context arguments: `supported_playback_types`, `blocked_genres` and `region` from the global configuration (`media.supported_playback_types`, `media_content_filter`, `location`), and `session_id` from the session.
+3. Drops providers that the session blacklists, and providers that declared a media type set that excludes the query.
+4. Calls `search()` on the remaining providers in a thread pool. An exception counts as `[]`. Providers that exceed `max_timeout` (default 15 seconds) add nothing.
+5. Ranks the merged `Release` results and sends the winner to `ovos-media` as `ovos.common_play.play`.
 
 ## Existing providers
 
-Each wraps a standalone scraper/client library that emits `mediavocab.Release`
-objects, and each replaces a legacy OCP search skill.
+Each provider wraps a standalone client library that returns `mediavocab.Release` objects. Each replaces a legacy OCP search skill.
 
-| Provider | Entry point | Serves | Auth needed | Replaces |
-|---|---|---|---|---|
-| [`ovos-media-provider-youtube`](https://github.com/OpenVoiceOS/ovos-media-provider-youtube) | `youtube` | video / music videos / podcasts | none | `ovos-skill-youtube` |
+| Provider | Entry point | Serves | Needs | Replaces |
+| :--- | :--- | :--- | :--- | :--- |
+| [`ovos-media-provider-youtube`](https://github.com/OpenVoiceOS/ovos-media-provider-youtube) | `youtube` | video, music videos, podcasts | none | `ovos-skill-youtube` |
 | [`ovos-media-provider-youtube-music`](https://github.com/OpenVoiceOS/ovos-media-provider-youtube-music) | `youtube_music` | music | none | `ovos-skill-youtube-music` |
 | [`ovos-media-provider-bandcamp`](https://github.com/OpenVoiceOS/ovos-media-provider-bandcamp) | `bandcamp` | music | none | `ovos-skill-bandcamp` |
-| [`ovos-media-provider-soundcloud`](https://github.com/OpenVoiceOS/ovos-media-provider-soundcloud) | `soundcloud` | music / playlists | none | `ovos-skill-soundcloud` |
+| [`ovos-media-provider-soundcloud`](https://github.com/OpenVoiceOS/ovos-media-provider-soundcloud) | `soundcloud` | music, playlists | none | `ovos-skill-soundcloud` |
 | [`ovos-media-provider-tunein`](https://github.com/OpenVoiceOS/ovos-media-provider-tunein) | `tunein` | radio | none | `ovos-skill-tunein` |
 | [`ovos-media-provider-somafm`](https://github.com/OpenVoiceOS/ovos-media-provider-somafm) | `somafm` | radio | none | `ovos-skill-somafm` |
 | [`ovos-media-provider-pyradios`](https://github.com/OpenVoiceOS/ovos-media-provider-pyradios) | `pyradios` | radio | none | `ovos-skill-pyradios` |
-| [`ovos-media-provider-mass`](https://github.com/OpenVoiceOS/ovos-media-provider-mass) | `music_assistant` | music / radio / podcasts / audiobooks | a running Music Assistant server | `ovos-skill-music-assistant` |
-| [`ovos-media-provider-spotify`](https://github.com/OpenVoiceOS/ovos-media-provider-spotify) | `spotify` | music | Spotify OAuth (`ocp_spotify` credentials) | `ovos-skill-spotify` |
-| [`ovos-media-provider-news`](https://github.com/OpenVoiceOS/ovos-media-provider-news) | `news` | broadcast news feeds | none | `ovos-skill-news` |
-| [`ovos-media-provider-local`](https://github.com/OpenVoiceOS/ovos-media-provider-local) | `local` | local file-system media library | none | `ovos-skill-local-media` |
-| [`ovos-media-provider-radio-spain`](https://github.com/TigreGotico/ovos-media-provider-radio-spain) | `radio_spain` | Spanish internet radio | none | `skill-ovos-radio-spain` |
-| [`ovos-media-provider-radio-tuga`](https://github.com/TigreGotico/ovos-media-provider-radio-tuga) | `radio_tuga` | Portuguese internet radio | none | `skill-ovos-radio-tuga` |
-
----
+| [`ovos-media-provider-mass`](https://github.com/OpenVoiceOS/ovos-media-provider-mass) | `music_assistant` | music, radio, podcasts, audiobooks | a Music Assistant server | `ovos-skill-music-assistant` |
+| [`ovos-media-provider-spotify`](https://github.com/OpenVoiceOS/ovos-media-provider-spotify) | `spotify` | music | Spotify OAuth credentials | `ovos-skill-spotify` |
+| [`ovos-media-provider-news`](https://github.com/OpenVoiceOS/ovos-media-provider-news) | `news` | news feeds | none | `ovos-skill-news` |
+| [`ovos-media-provider-local`](https://github.com/OpenVoiceOS/ovos-media-provider-local) | `local` | the local media library | none | `ovos-skill-local-media` |
+| `ovos-media-provider-radio-spain` (not on PyPI; [source](https://github.com/TigreGotico/ovos-media-provider-radio-spain)) | `radio_spain` | Spanish internet radio | none | `skill-ovos-radio-spain` |
+| `ovos-media-provider-radio-tuga` (not on PyPI; [source](https://github.com/TigreGotico/ovos-media-provider-radio-tuga)) | `radio_tuga` | Portuguese internet radio | none | `skill-ovos-radio-tuga` |
 
 ## Configuration
 
-Per-provider settings live under the top-level `media_providers` key of
-`mycroft.conf`, keyed by the provider's entry-point name. Any keys are passed
-through to the provider's `config` dict. Setting `enabled: false` disables a provider
-without uninstalling it.
+Per-provider settings sit under the top-level `media_providers` key, keyed by the entry-point name. Every other key goes to the provider as `config`. `"enabled": false` skips a provider.
 
 ```json
 {
   "media_providers": {
-    "bandcamp": {
-      "max_pages": 2
-    },
-    "youtube": {
-      "max_results": 10
-    },
-    "soundcloud": {
-      "enabled": false
-    }
+    "bandcamp": {"max_pages": 2},
+    "soundcloud": {"enabled": false}
   }
 }
 ```
 
-See [Configuration reference](configuration.md) for the daemon-side `media` block
-(backends, MPRIS).
+`ovos-media` does not read this key. See [Configuration](configuration.md#providers).
 
----
+## Migration from OCP search skills
 
-## Migration: from OCP search skills
+Providers replace the search half of the old OCP design. Control and playback stay in the pipeline and in this daemon.
 
-Providers replace the catalog/search half of the old OCP design. The control and
-playback halves are unchanged, those live in the OCP pipeline and the
-`ovos-media` daemon.
-
-| Old (OCP search skill) | New (MediaProvider) |
-|---|---|
+| OCP search skill | MediaProvider |
+| :--- | :--- |
 | Subclass `OVOSCommonPlaybackSkill` | Subclass `MediaProvider` |
-| `@ocp_search` method returning `MediaEntry`/`Playlist` | `search(signals, lang, *, ...)` returning `list[Release]` |
-| Registered as a skill, replies to `ovos.common_play.query` over the bus | Registered under `opm.media.provider`, called in-process |
-| Routing implied by the skill's vocab and per-result `media_type` | The provider decides per call and returns `[]` when it can't serve |
-| Match score `0-100` on each `MediaEntry` | `match_confidence` `0.0-1.0` on each `Release` |
-| Provider-specific result dicts | Typed `mediavocab.Release`, shared across the ecosystem |
+| `@ocp_search` method that returns `MediaEntry` or `Playlist` | `search(signals, lang, ...)` that returns `list[Release]` |
+| Replies to `ovos.common_play.query` over the bus | Registered under `opm.media.provider` and called in-process |
+| Routing follows the vocabulary of the skill and the `media_type` of each result | The provider decides per call and returns `[]` when it cannot serve |
+| Match score from 0 to 100 on each `MediaEntry` | `match_confidence` from 0.0 to 1.0 on each `Release` |
 
-The legacy approach is documented in [OCP Skills](ocp-skills.md) and still works
-during the transition, but new catalog integrations should be written as
-MediaProviders.
+The legacy skill path still works. [OCP skills](ocp-skills.md) describes it.
 
----
+## Test a provider
 
-## See also
-
-- [Architecture](architecture.md), where providers sit in the full flow
-- [Backends](backends.md), the playback plugins that consume provider results
-- [OCP Skills](ocp-skills.md), the legacy search-skill approach this supersedes
-- [Configuration](configuration.md), daemon-side configuration
-- [mediavocab](https://github.com/TigreGotico/mediavocab), the `Release`/`Signals` data model
+`ovoscope` has a `MediaProviderHarness` that drives `search()` directly. See `docs/media-provider-testing.md` in the `ovoscope` repository.
 
 ---
-[← Sessions](sessions.md) · [Home](../README.md) · [Backends →](backends.md)
+[← Backend events](backend-events.md) · [Home](index.md) · [OCP skills →](ocp-skills.md)

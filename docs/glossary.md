@@ -1,70 +1,75 @@
-# Glossary & core concepts
+# Glossary and core concepts
+<!-- agent-hint
+covers: the terms and the three plugin roles that the other ovos-media pages assume
+source: ovos_media/player/__init__.py, ovos_media/utils.py, ovos_media/player/now_playing.py
+generated: no
+verify: grep -q 'def is_default_session' ovos_media/utils.py && grep -q 'class NowPlaying' ovos_media/player/now_playing.py && grep -q '"validate_source", True' ovos_media/player/__init__.py
+see: getting-started.md
+-->
 
-New to the OVOS media stack? Read this once and the rest of the docs click into
-place. It defines every acronym and, more importantly, the handful of concepts
-people most often mix up.
+This page defines each acronym and separates the plugin roles that people confuse most. Read it once and the other pages follow.
 
-## The 30-second mental model
+## The mental model
 
-You say *"play some jazz"*. Four kinds of plugin cooperate to make sound come out:
+You say "play some jazz". Three kinds of plugin and the daemon cooperate to make sound:
 
-1. a **provider** *finds* candidate tracks (searches catalogs),
-2. **ovos-media** (this daemon) *decides* what to play and *tracks* what's playing,
-3. a **backend** *plays* it (hands the URL to VLC, mpv, a Chromecast, …),
-4. an **extractor** *resolves* a deferred link (e.g. a `youtube//…` placeholder)
-   into a real stream URL at the moment of playback.
+1. A **provider** finds candidate tracks in a catalog.
+2. **ovos-media** decides what plays and tracks what is playing.
+3. A **backend** plays one track. It hands the URL to VLC, mpv, a Chromecast or a similar player.
+4. An **extractor** turns a deferred link, such as `youtube//...`, into a real stream URL when playback starts.
 
-Each is a separate, swappable plugin. That separation is the whole design.
+Each role is a separate, swappable plugin.
 
-## The four plugin roles (don't mix these up)
+## The three plugin roles
 
-| Role | Entry-point group | Answers the question | Example |
-|------|-------------------|----------------------|---------|
-| **MediaProvider** | `opm.media.provider` | *"where can I find this?"* | youtube, bandcamp, tunein |
-| **Playback backend** | `opm.media.audio` / `.video` / `.web` | *"how do I play this?"* | vlc, mpv, chromecast |
-| **Stream extractor** | `opm.ocp.extractor` | *"what's the real URL?"* | youtube, m3u, rss |
-| **MPRIS plugin** | (see [mpris.md](mpris.md)) | *"what are other apps playing?"* | the mpris watcher |
+| Role | Entry-point group | Question it answers | Examples |
+| :--- | :--- | :--- | :--- |
+| MediaProvider | `opm.media.provider` | Where can I find this? | youtube, bandcamp, tunein |
+| Playback backend | `opm.media.audio`, `opm.media.video`, `opm.media.web` | How do I play this? | vlc, mpv, chromecast |
+| Stream extractor | `opm.ocp.extractor` | What is the real URL? | youtube, m3u, rss |
 
-> **Provider vs. backend** is the #1 point of confusion. A *provider* is a search
-> engine (returns a list of results). A *backend* is a player (turns one result
-> into sound/video). "youtube" exists as both a provider (searches YouTube) and is
-> played by a backend (vlc/mpv) after the youtube *extractor* resolves the stream.
+A provider is a search engine: it returns a list of results. A backend is a player: it turns one result into sound or video. YouTube exists as a provider (it searches YouTube). A backend such as VLC plays the result after the YouTube extractor resolves the stream.
 
 ## Terms
 
 | Term | Meaning |
-|------|---------|
-| **OCP** | *OpenVoiceOS Common Play*, the framework/protocol for voice-driven media ("play X"). The **OCP pipeline** is the ovos-core stage that classifies a "play …" utterance and asks providers to search. |
-| **ovos-media** | This daemon, the OCP-native player. Manages the queue, now-playing state, and playback backends. Runs **alongside `ovos-audio`** (which does TTS). |
-| **ovos-audio** | The separate daemon that handles **TTS** (and the *legacy* audio service). Not a replacement for ovos-media; they coexist. |
-| **OPM** | *ovos-plugin-manager*, discovers plugins via Python entry points. The `opm.*` groups above are OPM groups. |
-| **Signals** | A [`mediavocab.Signals`](https://github.com/TigreGotico/mediavocab) object, the *parsed request* a provider receives: `title`, `artist`, `medium` (a `MediaType`), `content_genres`, … |
-| **Release** | A [`mediavocab.Release`](https://github.com/TigreGotico/mediavocab), a *typed, playable catalog entry* a provider returns. The shared currency between search, playback, and MPRIS metadata. |
-| **Work** | The creative work a `Release` manifests (`Release.work.title`, `.media_type`, …). |
-| **MediaType** | What *kind* of content it is (music, movie, podcast, radio, audiobook, …). |
-| **PlaybackType** | What *surface* renders it: `AUDIO`, `VIDEO`, `WEBVIEW`, `MPRIS`. Determines which backend group plays it. |
-| **PlayerState** | The player's transport state: `PLAYING`, `PAUSED`, `STOPPED`. (A *paused* track is still `PLAYING_*` at the track level, pause lives only in `PlayerState`.) |
-| **MediaState** | The media's lifecycle: buffering, loaded, end-of-media, invalid, … |
-| **now_playing** | The single currently-playing `Release` the daemon tracks (`NowPlaying`), mirrored to the bus and MPRIS. |
-| **SEI** | *Stream Extractor Identifier*, the prefix in a deferred URI (`youtube//…`, `rss//…`) that names which extractor resolves it. |
-| **deferred / deferred URI** | A `Release.uri` of the form `"{sei}//{realuri}"` resolved **at playback time** by an extractor, not at search time. |
-| **MPRIS** | The freedesktop D-Bus standard (`org.mpris.MediaPlayer2`) other Linux media apps speak. ovos-media both exposes itself over it and reacts to other players. See [mpris.md](mpris.md). |
-| **MessageBus** | The OVOS WebSocket event bus. Everything ovos-media does is observable/driveable as `ovos.common_play.*` messages. |
-| **Session** | A MessageBus conversation scope identified by `session_id`. The special id `"default"` means the local/single device. ovos-media only *acts* on the `"default"` session (a HiveMind server ignores satellite sessions); see [Sessions](sessions.md). |
-| **validate_source** | The `media` config flag (default `true`) that enables the default-session filter. Set `false` on a satellite that is not getting default-NAT'd sessions so it acts on every session. See [Sessions](sessions.md). |
-| **OCP search skill** *(legacy)* | The old way to provide *searchable catalog media* (`OVOSCommonPlaybackSkill` + `@ocp_search`), now **replaced by MediaProviders**. See [ocp-skills.md](ocp-skills.md). |
-| **OCP game / interactive skill** | A skill that *is* the experience (interactive fiction, quizzes, "play a game") rather than a searchable catalog. These stay as **skills**, they are **not** deprecated and have no MediaProvider equivalent. See [ocp-skills.md](ocp-skills.md). |
+| :--- | :--- |
+| OCP | OpenVoiceOS Common Play, the framework for voice-driven media. The OCP pipeline is the `ovos-core` stage that classifies a "play ..." utterance and asks providers to search. |
+| ovos-media | This daemon. It owns the queue, the current-track state and the backends. It runs next to `ovos-audio`. |
+| ovos-audio | The daemon for TTS and the legacy audio service. |
+| OPM | `ovos-plugin-manager`. It finds plugins through Python entry points. The `opm.*` groups above are OPM groups. |
+| Signals | A `mediavocab.Signals` object: the parsed request that a provider receives (`title`, `artist`, `medium`, `content_genres`). |
+| Release | A `mediavocab.Release`: a typed, playable catalog entry that a provider returns. |
+| Work | The creative work that a `Release` manifests (`Release.work.title`, `.media_type`). |
+| MediaType | The kind of content: music, movie, podcast, radio, audiobook and others (`ovos_utils.ocp.MediaType`). |
+| PlaybackType | The surface that renders the media: `SKILL` (0), `VIDEO` (1), `AUDIO` (2), `AUDIO_SERVICE` (3), `MPRIS` (4), `WEBVIEW` (5). The value picks the backend group. |
+| PlayerState | The transport state: `STOPPED` (0), `PLAYING` (1), `PAUSED` (2). |
+| MediaState | The media lifecycle: `NO_MEDIA`, `LOADING_MEDIA`, `LOADED_MEDIA`, `BUFFERED_MEDIA`, `END_OF_MEDIA`, `INVALID_MEDIA` and others. |
+| TrackState | What a backend reports for the track: `PLAYING_AUDIO`, `PLAYING_VIDEO`, `PLAYING_WEBVIEW`, `PLAYING_SKILL`, `PLAYING_MPRIS` and the `QUEUED_*` values. No value means paused. Pause lives in `PlayerState`. |
+| PlaybackEvent | What a v2 backend plugin reports to the daemon: `TRACK_START`, `PAUSED`, `RESUMED`, `STOPPED`, `END_OF_MEDIA`, `ERROR`. See [Backend events](backend-events.md). |
+| NowPlaying | The one `MediaEntry` that the daemon tracks as the current track. The bus and MPRIS mirror it. |
+| PlayTree | The queue model: nested playlists with a cursor. See [Queue](queue.md). |
+| SEI | Stream Extractor Identifier: the prefix of a deferred URI (`youtube//...`, `rss//...`) that names the extractor. |
+| Deferred URI | A `uri` of the form `{sei}//{realuri}`. An extractor resolves it at playback time, not at search time. |
+| MPRIS | The freedesktop D-Bus standard (`org.mpris.MediaPlayer2`) that Linux media apps speak. |
+| MessageBus | The OVOS WebSocket event bus. The daemon is observable and drivable through `ovos.common_play.*` messages. |
+| Session | A MessageBus conversation scope with a `session_id`. The id `default` means the local device. See [Sessions](sessions.md). |
+| validate_source | The `media` flag (default `true`) that limits the daemon to the `default` session. |
+| Dispatcher | The single worker thread that runs every command that changes the player. See [Architecture](architecture.md#execution-model). |
+| OCP search skill | The legacy way to supply catalog media (`OVOSCommonPlaybackSkill` and `@ocp_search`). Providers replace it. See [OCP skills](ocp-skills.md). |
+| OCP game skill | A skill that is the experience, such as a quiz. It stays a skill. |
 
-## Which doc do I want?
+## Where to go next
 
-- *I just want it running* → [Getting started](getting-started.md)
-- *I want to tune it* → [Configuration](configuration.md)
-- *I'm writing a search plugin* → [Media providers](media-providers.md)
-- *I'm writing a player plugin* → [Backends](backends.md)
-- *I want desktop / `playerctl` control* → [MPRIS](mpris.md)
-- *I want to understand the internals* → [Architecture](architecture.md)
-- *I'm running HiveMind satellites / a server* → [Sessions](sessions.md)
-- *I'm coming from the old stack* → [Migration guide](migration-guide.md)
+| You want to | Read |
+| :--- | :--- |
+| run the daemon | [Getting started](getting-started.md) |
+| tune it | [Configuration](configuration.md) |
+| write a search plugin | [Media providers](media-providers.md) |
+| write a player plugin | [Backends](backends.md) and [Backend events](backend-events.md) |
+| understand the queue | [Queue](queue.md) |
+| control it from the desktop | [MPRIS](mpris.md) |
+| understand the internals | [Architecture](architecture.md) |
 
 ---
-[Home](../README.md) · [Getting started →](getting-started.md)
+[Home](index.md) · [Getting started →](getting-started.md)
