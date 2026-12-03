@@ -1,7 +1,7 @@
 # The queue (PlayTree)
 <!-- agent-hint
 covers: how the player stores and walks its queue: nodes, shuffle, repeat, next-track selection, preview and known limits
-source: ovos_media/player/tree.py, ovos_media/player/queue.py, ovos_media/player/__init__.py:play_next, ovos_media/player/__init__.py:next_track_preview
+source: ovos_media/player/tree.py, ovos_media/player/queue.py, ovos_media/player/__init__.py:play_next, ovos_media/player/policy.py:next_track_preview
 generated: no
 verify: d=$(mktemp -d) && mkdir -p $d/ovos_media/player && touch $d/ovos_media/__init__.py $d/ovos_media/player/__init__.py && cp ovos_media/player/tree.py $d/ovos_media/player/ && python3 -I -c "import io,re,sys; sys.path.insert(0, '$d'); t = open('docs/queue.md').read(); code = re.search(r'\x60\x60\x60python\n(.*?)\x60\x60\x60', t, re.S).group(1); want = re.search(r'\x60\x60\x60text\n(.*?)\x60\x60\x60', t, re.S).group(1); out = io.StringIO(); sys.stdout = out; exec(code, {}); sys.stdout = sys.__stdout__; assert out.getvalue() == want, (out.getvalue(), want)"
 see: architecture.md
