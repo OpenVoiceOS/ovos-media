@@ -28,6 +28,8 @@ The pipeline finds and ranks media. It never plays anything. `ovos-media` is a b
 | :--- | :--- | :--- |
 | `MediaService` | `ovos_media/service.py` | The process entry point, a `Thread`. It opens the bus connection, builds the liked-songs store, the history store, `OCPMediaPlayer` and `OCPVoiceSkill`, and registers the daemon topics last. |
 | `OCPMediaPlayer` | `ovos_media/player/__init__.py` | The virtual player. It is not a skill. It holds the state machine, the queue, `NowPlaying`, the roster of players and the three backend managers. |
+| Backend events | `ovos_media/player/events.py` | `BackendEventsMixin`, the player methods that react to backend events and to failed media. |
+| Queue policy | `ovos_media/player/policy.py` | `QueuePolicyMixin`, the player methods that select the next or previous track and read the shuffle and repeat settings. |
 | Backend managers | `ovos_media/media_backends/` | `AudioService`, `VideoService` and `WebService` load the plugins and select one for a URI. See [Backends](backends.md). |
 | Bus edge | `ovos_media/bus/api.py` | One table of subscriptions for the daemon, the player, `NowPlaying` and the catalog. The same table drives teardown. |
 | Payload schemas | `ovos_media/bus/schemas.py` | One function per rule: finite numbers, no newline characters in a URI, entry-by-entry track coercion, bare integer states. |
