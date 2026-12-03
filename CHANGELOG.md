@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.2a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a2) (2026-12-03)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a1...4.2.2a2)
+
+**Merged pull requests:**
+
+- docs: README, docs index, navigation, queue and backend-event pages [\#260](https://github.com/OpenVoiceOS/ovos-media/pull/260) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a1) (2026-12-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.1a1...4.2.2a1)
@@ -352,10 +360,6 @@
 ## [2.0.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a1) (2026-08-17)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/1.0.0a1...2.0.0a1)
-
-**Breaking changes:**
-
-- refactor!: drop in-process GUI and per-namespace service bus surface [\#153](https://github.com/OpenVoiceOS/ovos-media/pull/153) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.0.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/1.0.0a1) (2026-08-16)
 
