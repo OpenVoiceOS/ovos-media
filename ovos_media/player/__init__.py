@@ -542,8 +542,6 @@ class OCPMediaPlayer:
         none), or None."""
         preferred_names = media_service.get_preferred_players() or \
                           self._cfg("preferred_audio_services", [])
-        if not preferred_names:
-            return None
         for name in preferred_names:
             for backend in media_service.services:
                 try:
@@ -698,8 +696,8 @@ class OCPMediaPlayer:
         if self.ocp_config.get("history", {}).get("enabled", True):
             self.media.history.record_play(self.now_playing.as_dict)
 
-        self.track_history.setdefault(self.now_playing.uri, 0)
-        self.track_history[self.now_playing.uri] += 1
+        uri = self.now_playing.uri
+        self.track_history[uri] = self.track_history.get(uri, 0) + 1
 
         LOG.debug(f"Requesting playback: {self.playback_type}")
         adapter, playback_type = self.roster.select(self.playback_type,
@@ -755,13 +753,13 @@ class OCPMediaPlayer:
         @param finished_uri: uri of the track that ended, captured before
             the end-of-media reset; a locator fallback only.
         """
-        if self.playback_type in [PlaybackType.MPRIS]:
+        if self.playback_type == PlaybackType.MPRIS:
             if self.mpris and self.mpris.manage_players:
                 self.mpris.play_next()
             else:
                 LOG.warning("MPRIS external player control is disabled; install ovos-media-plugin-mpris to enable it")
             return
-        elif self.playback_type in [PlaybackType.SKILL]:
+        elif self.playback_type == PlaybackType.SKILL:
             LOG.debug("Defer playing next track to skill")
             self.roster.get("skill").next()
             return
@@ -837,13 +835,13 @@ class OCPMediaPlayer:
 
     def play_prev(self):
         """Play the previous track of the merged queue, if there is one."""
-        if self.playback_type in [PlaybackType.MPRIS]:
+        if self.playback_type == PlaybackType.MPRIS:
             if self.mpris and self.mpris.manage_players:
                 self.mpris.play_prev()
             else:
                 LOG.warning("MPRIS external player control is disabled; install ovos-media-plugin-mpris to enable it")
             return
-        elif self.playback_type in [PlaybackType.SKILL]:
+        elif self.playback_type == PlaybackType.SKILL:
             self.roster.get("skill").prev()
             return
 
@@ -864,7 +862,7 @@ class OCPMediaPlayer:
 
     def pause(self):
         LOG.debug(f"Pausing playback: {self.playback_type}")
-        if self.playback_type in [PlaybackType.MPRIS]:
+        if self.playback_type == PlaybackType.MPRIS:
             if self.mpris and self.mpris.manage_players:
                 self.mpris.pause()
         else:
@@ -875,7 +873,7 @@ class OCPMediaPlayer:
 
     def resume(self):
         LOG.debug(f"Resuming playback: {self.playback_type}")
-        if self.playback_type in [PlaybackType.MPRIS]:
+        if self.playback_type == PlaybackType.MPRIS:
             if self.mpris and self.mpris.manage_players:
                 self.mpris.resume()
         else:
@@ -951,7 +949,7 @@ class OCPMediaPlayer:
         self.bus.emit(Message("ovos.common_play.search.stop"))
 
         LOG.debug("Stopping playback")
-        if self.playback_type in [PlaybackType.MPRIS]:
+        if self.playback_type == PlaybackType.MPRIS:
             if self.mpris:
                 self.mpris.pause()
         else:
