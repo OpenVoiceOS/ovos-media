@@ -89,14 +89,11 @@ The pip package name and the entry-point name differ. The `module` key in config
 | Pip package | Entry-point names | Remote |
 | :--- | :--- | :--- |
 | `ovos-media-plugin-vlc` | `ovos-media-audio-plugin-vlc`, `ovos-media-video-plugin-vlc` | no |
-| `ovos-media-plugin-mplayer` | `ovos-media-audio-plugin-mplayer`, `ovos-media-video-plugin-mplayer` | no |
 | `ovos-media-plugin-cli` | `ovos-media-audio-plugin-cli` | no |
-| `ovos-media-plugin-ffplay` | `ovos-media-audio-plugin-ffplay` | no |
 | `ovos-media-plugin-spotify` | `ovos-media-audio-plugin-spotify` | yes |
 | `ovos-media-plugin-chromecast` | `ovos-media-audio-plugin-chromecast`, `ovos-media-video-plugin-chromecast` | yes |
-| `ovos-media-plugin-mass` | `ovos-media-audio-plugin-mass` (Music Assistant) | yes |
 
-The names come from the `pyproject.toml` of each plugin. `ovos-media-plugin-mpv`, `ovos-media-plugin-simple` and `ovos-media-plugin-qt5` are also on PyPI; their `pyproject.toml` lists the entry-point names. A remote plugin needs an explicit `*_players` entry.
+The names come from the `pyproject.toml` of each plugin. `ovos-media-plugin-mpv` also installs with this daemon; its `pyproject.toml` lists the entry-point names. `ovos-media-plugin-mplayer`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-mass` and `ovos-media-plugin-simple` do not install with this daemon: their latest releases need `ovos-plugin-manager<3`. The only release of `ovos-media-plugin-qt5` is older than the MediaBackend v2 contract. A remote plugin needs an explicit `*_players` entry.
 
 ### Dual-target plugins
 

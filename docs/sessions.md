@@ -18,7 +18,7 @@ On a single device, every message uses the `default` session, so every playback 
 `ovos-media` acts only on commands from the `default` session. It ignores commands with any other session id.
 
 - A server-side `ovos-media` ignores the command of a satellite (`session_id != "default"`).
-- A daemon embedded in a HiveMind player must set `validate_source` to `false`. `hivemind-core` gives each satellite its own session id on the server bus (`<nonce>:<session_id>`), so the embedded daemon never sees `default` for a satellite command.
+- A daemon embedded in a HiveMind player must set `validate_source` to `false`. `hivemind-core` puts a namespace before the session id of each non-admin client on the server bus (`<namespace>:<session_id>`), so the embedded daemon never sees `default` from such a satellite. An admin client keeps its own session id. The namespace stays the same for each client identity (`session_namespace` in `hivemind_core/protocol.py`).
 
 `ovos-audio` scopes TTS the same way.
 

@@ -117,14 +117,14 @@ stateDiagram-v2
     Selected --> Selected: next, previous, track end with a next track
     Selected --> Selected: playlist.set, playlist.queue, shuffle, repeat
     Selected --> Exhausted: track end or next with no next track, or every track failed
-    Exhausted --> Selected: play request, previous, next with repeat on
+    Exhausted --> Selected: play request, previous with an earlier track, next with repeat on, previous or next with shuffle on
     Empty --> Empty: playlist.set, playlist.queue
     Selected --> Empty: stop
     Exhausted --> Empty: stop
     Selected --> Empty: mycroft.stop while playing or paused
 ```
 
-`Exhausted` keeps the tracks and the player stopped. A `previous` request or, with repeat on, a `next` request starts playback again. `playlist.set` and `playlist.queue` on an empty queue fill the user queue and select no track. `stop` runs `reset()`, which clears the queue, the shuffle flag and the repeat flag. `mycroft.stop` does the same only while the player is not stopped, so it does nothing in the `Exhausted` state. `playlist.clear` empties the user queue only (see above).
+`Exhausted` keeps the tracks and the player stopped. A `previous` request starts playback again when an earlier track exists. A `next` request starts playback again when repeat is on. With shuffle on, `previous` or `next` can start a track again. `playlist.set` and `playlist.queue` on an empty queue fill the user queue and select no track. `stop` runs `reset()`, which clears the queue, the shuffle flag and the repeat flag. `mycroft.stop` does the same only while the player is not stopped, so it does nothing in the `Exhausted` state. `playlist.clear` empties the user queue only (see above).
 
 ## Preview
 

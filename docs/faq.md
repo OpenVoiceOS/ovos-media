@@ -78,8 +78,8 @@ Python 3.10 and later (`requires-python` in `pyproject.toml`).
 ## How do I run the tests?
 
 ```bash
-uv run pytest test/unittests
-uv run pytest test/end2end
+uv run --no-sync pytest test/unittests
+uv run --no-sync pytest test/end2end
 ```
 
 ## How do I report a bug or contribute?

@@ -74,7 +74,7 @@ Commands reach the player from several threads: the bus client pool, the MPRIS t
 
 One writer means the state machine needs no lock. Two `END_OF_MEDIA` events are two commands, and the second sees the state that the first wrote.
 
-Reads are not serialized. `PlayerSnapshot` is an immutable view that the player republishes after every command. The query topics answer from it at the edge, so a status request never waits behind a playback command. The live position and length come straight from the backend, which is the one sanctioned read from another thread. `Dispatcher.settle()` waits until the player is idle. Tests use it.
+Reads are not serialized. `PlayerSnapshot` is an immutable view that the player republishes after every command. The query topics answer from it at the edge, so a status request never waits behind a playback command. The live position and length come straight from the backend, which is the one sanctioned read from another thread. `Dispatcher.settle()` waits until the player is idle, including work that a command queues with a bus emit. Tests use it to read the player state after an emit.
 
 No dispatched command may block. `handle_record_end` waits up to 8 seconds for a `speak` message, so it runs at the edge and submits only the resume.
 
@@ -107,7 +107,7 @@ No dispatched command may block. `handle_record_end` waits up to 8 seconds for a
 
 ## Bus as the UI contract
 
-The daemon has no GUI. A client subscribes to `ovos.common_play.player.state`, `.media.state`, `.track.state` and `.status.response`, and sends `ovos.common_play.status` for a snapshot. `ovos-control-panel` (formerly `ovos-webui`) works this way. Video and web backends render their own content and report state on the same topics.
+The daemon has no GUI. A client subscribes to `ovos.common_play.player.state`, `.media.state`, `.track.state` and `.status.response`, and sends `ovos.common_play.status` for a snapshot. `ovos-control-panel` works this way. Video and web backends render their own content and report state on the same topics.
 
 ## MPRIS
 

@@ -13,7 +13,7 @@ see: ../README.md
 flowchart LR
     U["utterance: play jazz"] --> P["OCP pipeline in ovos-core<br/>finds and ranks media"]
     P -->|ovos.common_play.play| M["ovos-media<br/>queue, state, session gate"]
-    M --> B["playback backend<br/>vlc, mplayer, chromecast ..."]
+    M --> B["playback backend<br/>vlc, mpv, chromecast ..."]
     B -->|PlaybackEvent| M
     M -->|ovos.common_play.*.state| C["bus clients and MPRIS"]
 ```

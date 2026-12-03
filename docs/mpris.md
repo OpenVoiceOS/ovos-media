@@ -100,9 +100,9 @@ With `manage_external_players: true`, `ExternalPlayerManager` scans the session 
 - **Main player.** The first external player that reports `"Playing"` becomes the main player. When another one starts, the manager stops the others.
 - **Takeover.** A `Playing` external state calls `handle_MPRIS_takeover()` and sets `playback_type` to `MPRIS`. The manager mirrors title, artist and art into the current track. Spotify, Firefox, Chromium, VLC, MPV and Audacious get their own icon. Other players get the generic MPRIS icon.
 - **Roster.** Each external player joins the player roster as an `MprisPlayerAdapter`. `handle_MPRIS_takeover` skips these adapters, because stopping the player that triggered the takeover would end its playback.
-- **Control.** For an `MPRIS` track while `manage_external_players` is on, `next`, `previous` and `resume` go to the main external player. `pause` goes to every external player that the manager knows.
+- **Control.** For an `MPRIS` track while `manage_external_players` is on, `next`, `previous` and `resume` go to the main external player. `pause` goes to every external player that is playing.
 - **Polling.** One cycle scans for players, waits `mpris_poll_interval` seconds, queries each known player (some browsers send no event on autoplay), and waits again.
-- **Failures.** After three failed queries, the manager stops querying a player. This path does not remove the player: a player leaves the roster when its D-Bus name disappears.
+- **Failures.** After three failed queries, the manager stops querying a player. The manager does not remove a failing player.
 
 ## Configuration
 

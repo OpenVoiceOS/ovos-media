@@ -27,8 +27,8 @@ see: docs/index.md
 
 ```bash
 uv venv && uv pip install --prerelease=allow -e ".[test]"
-uv run pytest test/unittests
-uv run pytest test/end2end
+uv run --no-sync pytest test/unittests
+uv run --no-sync pytest test/end2end
 ```
 
 CI runs the full suite. Run the tests that your change touches.

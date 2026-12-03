@@ -15,7 +15,7 @@ This page lists every key that the daemon reads from the `media` block of the OV
 {
   "enable_old_audioservice": false,
   "media": {
-    "preferred_audio_services": ["vlc", "mplayer"],
+    "preferred_audio_services": ["vlc", "mpv"],
     "preferred_video_services": ["vlc"],
     "autoplay": true,
     "enable_mpris": true,
@@ -138,7 +138,7 @@ The `media_providers` key is not read by `ovos-media`. The OCP pipeline plugin l
 {
   "enable_old_audioservice": false,
   "media": {
-    "preferred_audio_services": ["vlc", "mplayer"],
+    "preferred_audio_services": ["vlc", "mpv"],
     "preferred_video_services": ["vlc"],
     "autoplay": true,
     "merge_search": true,
