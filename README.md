@@ -1,148 +1,81 @@
-# OVOS media service
+# ovos-media
+<!-- agent-hint
+covers: what ovos-media is, how to install and enable it, and where the documentation lives
+source: docs/index.md, pyproject.toml
+generated: no
+verify: test -f docs/index.md && grep -q 'ovos-media' pyproject.toml && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('README.md').read(), re.S)]"
+see: docs/index.md
+-->
 
-WIP - nothing to see here yet
+> **Warning:** this is pre-release software. Its APIs may change without notice.
 
-## Architecture
+`ovos-media` is the OVOS media player daemon. It plays audio, video and web content, keeps the queue and the playback state, and publishes that state on the MessageBus and over MPRIS. It implements OCP (OVOS Common Playback), specified in [OVOS-OCP-1](https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md), and replaces the legacy audio service ([`ovos-ocp-audio-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin) inside [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio)).
 
-![imagem](https://github.com/NeonJarbas/ovos-media/assets/59943014/7dc1d635-4340-43db-a38d-294cfedab70f)
+The OCP pipeline ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) finds media, providers supply catalogs, backends play streams and extractors resolve URIs. Every part is a plugin:
 
-## MPRIS integration
+| Concern | Plugin group |
+| :--- | :--- |
+| Find media | `opm.media.provider` |
+| Play audio, video, web | `opm.media.audio`, `opm.media.video`, `opm.media.web` |
+| Resolve a stream URI | `opm.ocp.extractor` |
 
-Integration with MPRIS allows OCP to control external players
-
-![imagem](https://github.com/NeonJarbas/ovos-media/assets/33701864/856c0228-8fc5-4ee6-a19d-4290f2e07258)
-
+[The media system](docs/ecosystem.md) shows the full path of a request and links each related repository.
 
 ## Install
 
-`pip install ovos-media` to install this package and the default plugins.
+Install with `--prerelease=allow`:
 
-# Configuration
+```bash
+uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
+```
 
-under mycroft.conf
+## Enable
 
-```javascript
+`ovos-media` runs next to `ovos-audio`, which keeps TTS. Turn off the legacy audio service in `mycroft.conf`, then start the daemon:
+
+```json
 {
-  // Configure ovos-media service
-  // similarly to wakewords, configure any number of playback handlers
-  // playback handlers might be local applications or even remote devices
+  "enable_old_audioservice": false
+}
+```
+
+```bash
+ovos-media
+```
+
+Ask OVOS to play something and the OCP pipeline routes the request to the daemon.
+
+## Configure
+
+The settings live under the `"media"` key. The common ones:
+
+```json
+{
   "media": {
-
-    // order of preference to try playback handlers
-    // if unavailable or unable to handle a uri, the next in list is used
-    // NB: users may request specific handlers in the utterance
-
-    // keys are the strings defined in "audio_players"
-    "preferred_audio_services": ["gui", "vlc", "mplayer", "cli"],
-
-    // keys are the strings defined in "web_players"
-    "preferred_web_services": ["gui", "browser"],
-
-    // keys are the strings defined in "video_players"
-    "preferred_video_services": ["gui", "vlc"],
-
-    // PlaybackType.AUDIO handlers
-    "audio_players": {
-        // vlc player uses a headless vlc instance to handle uris
-        "vlc": {
-            // the plugin name
-            "module": "ovos-media-audio-plugin-vlc",
-
-            // friendly names a user may use to refer to this playback handler
-            // those will be parsed by OCP and used to initiate
-            // playback in the request playback handler
-            "aliases": ["VLC"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        },
-        // command line player uses configurable shell commands with file uris as arguments
-        "cli": {
-            // the plugin name
-            "module": "ovos-media-audio-plugin-cli",
-
-            // friendly names a user may use to refer to this playback handler
-            // those will be parsed by OCP and used to initiate
-            // playback in the request playback handler
-            "aliases": ["Command Line"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        },
-        // gui uses mycroft-gui natively to handle uris
-        "gui": {
-            // the plugin name
-            "module": "ovos-media-audio-plugin-gui",
-
-            // friendly names a user may use to refer to this playback handler
-            // those will be parsed by OCP and used to initiate
-            // playback in the request playback handler
-            "aliases": ["GUI", "Graphical User Interface"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        }
-    },
-
-    // PlaybackType.VIDEO handlers
-    "video_players": {
-        // vlc player uses a headless vlc instance to handle uris
-        "vlc": {
-            // the plugin name
-            "module": "ovos-media-video-plugin-vlc",
-
-            // friendly names a user may use to refer to this playback handler
-            // those will be parsed by OCP and used to initiate
-            // playback in the request playback handler
-            "aliases": ["VLC"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        },
-        // gui uses mycroft-gui natively to handle uris
-        "gui": {
-            // the plugin name
-            "module": "ovos-media-video-plugin-gui",
-
-            // friendly names a user may use to refer to this playback handler
-            // those will be parsed by OCP and used to initiate
-            // playback in the request playback handler
-            "aliases": ["GUI", "Graphical User Interface"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        }
-    },
-
-    // PlaybackType.WEBVIEW handlers
-    "web_players": {
-        // open url in the native browser
-        "browser": {
-            // the plugin name
-            "module": "ovos-media-web-plugin-browser",
-
-            // friendly names a user may use to refer to this playback handler
-            // those will be parsed by OCP and used to initiate
-            // playback in the request playback handler
-            "aliases": ["Browser", "Local Browser", "Default Browser"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        },
-        // gui uses mycroft-gui natively to handle uris
-        "gui": {
-            // the plugin name
-            "module": "ovos-media-web-plugin-gui",
-
-            // friendly names a user may use to refer to this playback handler
-            // those will be parsed by OCP and used to initiate
-            // playback in the request playback handler
-            "aliases": ["GUI", "Graphical User Interface"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        }
-    }
+    "preferred_audio_services": ["ovos-media-audio-plugin-vlc"],
+    "enable_mpris": true
   }
 }
 ```
+
+[Configuration](docs/configuration.md) lists every key and default.
+
+## Documentation
+
+Start at [docs/index.md](docs/index.md).
+
+| Page | Content |
+| :--- | :--- |
+| [The media system](docs/ecosystem.md) | Each repository from the utterance to sound |
+| [Getting started](docs/getting-started.md) | Install, enable, first playback |
+| [Configuration](docs/configuration.md) | Every key and default |
+| [Backends](docs/backends.md), [Backend events](docs/backend-events.md) | Write and load a playback plugin |
+| [Media providers](docs/media-providers.md), [OCP skills](docs/ocp-skills.md) | Catalogs and search |
+| [Queue](docs/queue.md) | Tree, shuffle, repeat, preview |
+| [Architecture](docs/architecture.md), [Bus API](docs/bus-api.md) | Layers and every topic |
+| [Sessions](docs/sessions.md), [MPRIS](docs/mpris.md) | Session gate and desktop control |
+| [Migration guide](docs/migration-guide.md), [FAQ](docs/faq.md) | Move from the legacy service, quick answers |
+
+## Credits
+
+The original [OCP dataset](https://github.com/NeonGeckoCom/OCP-dataset) used to train the media classifiers was sponsored by [@NeonGeckoCom](https://github.com/NeonGeckoCom/) as part of [The OCP Sprint](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/issues/74). Media-metadata datasets are maintained by TigreGotico and published in the [Media Metadata collection on Hugging Face](https://huggingface.co/collections/TigreGotico/media-metadata).

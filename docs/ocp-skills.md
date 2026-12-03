@@ -1,0 +1,128 @@
+# OCP skills
+<!-- agent-hint
+covers: which OCP skills stay supported (game skills) and which are superseded (search skills), with the legacy query flow
+source: ovos_media/player/adapters.py:SkillPlayerAdapter, ovos_media/catalog/catalog.py, ovos-workshop ovos_workshop/skills/game_skill.py, ovos-workshop ovos_workshop/skills/common_play.py
+generated: no
+verify: grep -q 'class SkillPlayerAdapter' ovos_media/player/adapters.py && grep -q 'ovos.common_play.announce' ovos_media/bus/api.py && grep -q 'PLAYING_SKILL' ovos_media/player/adapters.py
+see: queue.md
+-->
+
+OCP skills are the older way to give OVOS media. Two kinds exist, and only one is superseded. This page shows the legacy search-skill flow and the supported game-skill path.
+
+| Kind | Base class | Status |
+| :--- | :--- | :--- |
+| Search skill: returns catalog results for "play X" | `OVOSCommonPlaybackSkill` ([`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop)) with `@ocp_search` | Superseded. Write a [MediaProvider](media-providers.md). The skill path still works. |
+| Game or interactive skill: is the experience (game, quiz, story) | `OVOSGameSkill` or `ConversationalGameSkill` | Supported. A game stays a skill. |
+
+A search skill is a catalog. An in-process provider does that job without a bus round trip and returns typed `Release` results. A game skill owns an interactive session, so no catalog exists to extract.
+
+## The legacy query flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant O as OCP pipeline
+    participant K as OCP skills
+    participant M as ovos-media
+    U->>O: recognizer_loop:utterance "play jazz"
+    O->>K: ovos.common_play.query
+    K-->>O: ovos.common_play.query.response (MediaEntry list)
+    O->>M: ovos.common_play.play (winning entry)
+    M->>M: set_now_playing, play
+```
+
+The pipeline classifies the utterance, emits `ovos.common_play.search.start`, asks every announced skill, picks the best result by `match_confidence` (0 to 100), and emits `ovos.common_play.play`. `OCPMediaPlayer.set_now_playing` then stores the entry, adds it to the queue and refreshes MPRIS metadata. A skill announces itself with `ovos.common_play.announce` when it loads. The player keeps the announced skills in `MediaCatalog` (`ovos_media/catalog/catalog.py`) and forgets a skill on `ovos.common_play.skills.detach`.
+
+### MediaEntry fields
+
+`MediaEntry` is defined in `ovos_utils.ocp`.
+
+| Field | Type | Meaning |
+| :--- | :--- | :--- |
+| `uri` | `str` | Stream URL, deferred identifier or file path |
+| `title`, `artist` | `str` | Metadata |
+| `image` | `str` | Cover URL |
+| `media_type` | `MediaType` | `MUSIC`, `VIDEO`, `AUDIOBOOK`, `PODCAST`, `RADIO` and others |
+| `playback` | `PlaybackType` | `AUDIO`, `VIDEO`, `WEBVIEW`, `SKILL`, `MPRIS` |
+| `skill_id` | `str` | The skill that supplied the entry |
+| `match_confidence` | `int` | From 0 to 100 |
+| `length` | `int` | This daemon reads it as milliseconds. The upstream comment says seconds. |
+
+`NowPlaying` is a `MediaEntry` subclass that tracks live state. Its `as_dict` is a property, not a method. It reads the seek position from `ovos.common_play.playback_time`, and MPRIS shows it as `Position`.
+
+## Write a search skill
+
+To add media, write a [MediaProvider](media-providers.md). The skill path stays for compatibility.
+
+```python
+from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill, MediaType, PlaybackType
+from ovos_workshop.decorators.ocp import ocp_search
+from ovos_utils.ocp import MediaEntry
+
+
+class MyMusicSkill(OVOSCommonPlaybackSkill):
+    @ocp_search()
+    def search(self, phrase: str, media_type: MediaType):
+        if media_type not in (MediaType.MUSIC, MediaType.GENERIC):
+            return
+        for item in self._my_search(phrase):
+            yield MediaEntry(uri=item["stream_url"], title=item["title"],
+                             artist=item["artist"], image=item["thumbnail"],
+                             media_type=MediaType.MUSIC,
+                             playback=PlaybackType.AUDIO,
+                             skill_id=self.skill_id,
+                             match_confidence=item["score"])
+```
+
+## Game and interactive skills
+
+A game skill subclasses `OVOSGameSkill`, or `ConversationalGameSkill` for turn-by-turn voice games (`ovos_workshop.skills.game_skill`). OCP routes the session to the skill with `PlaybackType.SKILL`. The daemon then hands control to the skill and streams no URI through a backend.
+
+`SkillPlayerAdapter` (`ovos_media/player/adapters.py`) drives the skill with `ovos.common_play.<skill_id>.<verb>` messages: `play`, `pause`, `resume`, `stop`, `next`, `previous` and `seek`. It emits `ovos.common_play.track.state` with `PLAYING_SKILL` after `play`. A skill reports no position, so `NowPlaying` supplies position and length.
+
+A skill can declare `can_seek: true` in its `ovos.common_play.announce` message. The player routes a seek to the skill only then. Otherwise it drops the seek, and speaks `cannot_seek` once per track.
+
+`ConversationalGameSkill` adds a managed lifecycle (start, stop, pause, resume, idle timeout) and intent layers, sets of intents that the skill enables and disables as the game advances. The constructor requires `skill_voc_filename`.
+
+```python
+from ovos_workshop.skills.game_skill import ConversationalGameSkill
+from ovos_workshop.decorators import layer_intent
+
+
+class MyGameSkill(ConversationalGameSkill):
+    def __init__(self, *args, **kwargs):
+        super().__init__(skill_voc_filename="MyGameKeyword", *args, **kwargs)
+
+    def on_play_game(self):
+        self.speak_dialog("intro")
+        self.intent_layers.activate_layer("main")
+
+    def on_stop_game(self):
+        ...
+
+    def on_game_command(self, utterance: str, lang: str):
+        ...
+
+    @layer_intent("guess.intent", layer_name="main")
+    def handle_guess(self, message):
+        ...
+```
+
+`ConversationalGameSkill` requires `on_play_game`, `on_stop_game` and `on_game_command`. Game skills register under the `ovos.plugin.skill` entry-point group, not under an `opm.media.*` group.
+
+## Test a skill
+
+[`ovoscope`](https://github.com/OpenVoiceOS/ovoscope) tests OCP skills. `OCPTest` fires an utterance on a `FakeBus` and checks that the `media_list` of the query response holds the expected entries. See `docs/ocp.md` in the `ovoscope` repository. `OCPPlayerHarness` in `ovoscope.media` drives the player state machine. For a provider, use `MediaProviderHarness`.
+
+```python
+from ovoscope.ocp import OCPTest
+
+OCPTest(skill_ids=["my-music-skill.openvoiceos"],
+        utterance="play jazz",
+        expected_media=[{"title": "Jazz Radio"}]).execute()
+```
+
+A skill that uses `PlaybackType.SKILL` is not covered by this flow. Test it with `FakeBus` unit tests.
+
+---
+[← Media providers](media-providers.md) · [Home](index.md) · [Queue →](queue.md)
