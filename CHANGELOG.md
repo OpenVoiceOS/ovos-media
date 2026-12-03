@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.2a6](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a6) (2026-12-03)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a5...4.2.2a6)
+
+**Merged pull requests:**
+
+- refactor: move queue selection to player/policy.py [\#280](https://github.com/OpenVoiceOS/ovos-media/pull/280) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.2a5](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a5) (2026-12-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a4...4.2.2a5)
@@ -369,10 +377,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a2...2.0.0a3)
 
-**Merged pull requests:**
-
-- refactor: single bus-edge registration layer [\#160](https://github.com/OpenVoiceOS/ovos-media/pull/160) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.0a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a2) (2026-08-17)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a1...2.0.0a2)
@@ -503,27 +507,27 @@
 
 ## [0.4.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.4.0a1) (2026-08-13)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a5...0.4.0a1)
-
-## [0.3.3a5](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a5) (2026-08-13)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.4a1...0.3.3a5)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.4a1...0.4.0a1)
 
 ## [0.3.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.4a1) (2026-08-13)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a4...0.3.4a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a5...0.3.4a1)
+
+## [0.3.3a5](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a5) (2026-08-13)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a4...0.3.3a5)
 
 ## [0.3.3a4](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a4) (2026-08-02)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a2...0.3.3a4)
-
-## [0.3.3a2](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a2) (2026-08-02)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a3...0.3.3a2)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a3...0.3.3a4)
 
 ## [0.3.3a3](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a3) (2026-08-02)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a1...0.3.3a3)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a2...0.3.3a3)
+
+## [0.3.3a2](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a2) (2026-08-02)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a1...0.3.3a2)
 
 ## [0.3.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a1) (2026-08-02)
 
