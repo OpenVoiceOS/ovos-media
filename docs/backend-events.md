@@ -1,9 +1,9 @@
 # Backend events (MediaBackend v2)
 <!-- agent-hint
 covers: the MediaBackend v2 event contract and the message sequence for play, pause, stop, natural end and error
-source: ovos_media/media_backends/base.py:_play, ovos_media/media_backends/base.py:_handle_backend_event, ovos_media/media_backends/base.py:_perform_stop, ovos_media/player/__init__.py:handle_player_media_update, ovos-plugin-manager ovos_plugin_manager/templates/media.py
+source: ovos_media/media_backends/base.py:_play, ovos_media/media_backends/base.py:_handle_backend_event, ovos_media/media_backends/base.py:_perform_stop, ovos_media/player/events.py:handle_player_media_update, ovos-plugin-manager ovos_plugin_manager/templates/media.py
 generated: no
-verify: grep -q 'def _handle_backend_event' ovos_media/media_backends/base.py && grep -q 'PlaybackEvent.TRACK_START' ovos_media/media_backends/base.py && grep -q 'invalid_stream_delay: float = 3.0' ovos_media/player/__init__.py && grep -q 'def handle_playback_ended' ovos_media/player/__init__.py
+verify: grep -q 'def _handle_backend_event' ovos_media/media_backends/base.py && grep -q 'PlaybackEvent.TRACK_START' ovos_media/media_backends/base.py && grep -q 'invalid_stream_delay: float = 3.0' ovos_media/player/__init__.py && grep -q 'def handle_playback_ended' ovos_media/player/events.py
 see: media-providers.md
 -->
 
