@@ -445,7 +445,11 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             self.media.notify_dialog("no_playback_backend")
 
         if disambiguation:
-            valid_disambiguation = validated_entries(disambiguation)
+            # the search playlist is not a PlayQueue: convert here as the
+            # queue does, because merged() and index() read .uri
+            valid_disambiguation = [
+                e.as_media_entry if isinstance(e, PluginStream) else e
+                for e in validated_entries(disambiguation)]
             if valid_disambiguation:
                 # the payload is the complete candidate set
                 self.media.search_playlist.replace(valid_disambiguation)

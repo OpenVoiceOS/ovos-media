@@ -46,7 +46,7 @@ The nested playlist `Album` is an internal node. Its two tracks appear in the fl
 
 ## Structure
 
-A `PlayNode` is a leaf or an internal node. A leaf holds one entry: a `MediaEntry` or a `PluginStream` in the player queue, and any dict in a bare `PlayTree`. An internal node holds an ordered list of children and no entry. A dict with a non-empty `playlist` list becomes an internal node. `PlayTree` adds a cursor that points at the active leaf. `PlayQueue` (`ovos_media/player/queue.py`) wraps one tree for the player.
+A `PlayNode` is a leaf or an internal node. A leaf holds one entry: a `MediaEntry` in the player queue, and any dict in a bare `PlayTree`. When a `PluginStream` enters the player queue, also inside a nested playlist, the queue changes it to a `MediaEntry` with the uri `{extractor_id}//{stream}`. The stream extractor resolves that uri when the track plays. The player changes a `PluginStream` in the search results in the same way. An internal node holds an ordered list of children and no entry. A dict with a non-empty `playlist` list becomes an internal node. `PlayTree` adds a cursor that points at the active leaf. `PlayQueue` (`ovos_media/player/queue.py`) wraps one tree for the player.
 
 | Concept | Meaning |
 | :--- | :--- |
