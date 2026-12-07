@@ -477,9 +477,13 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
 
         self.media.likes.increment_play_count(self.now_playing.uri)
 
+        invalid_media = self._play_msg_or_default("ovos.common_play.media.state",
+                                                  {"state": MediaState.INVALID_MEDIA})
         if not self.validate_stream():
             LOG.warning("Stream Validation Failed")
-            self.on_invalid_stream()
+            # handle_player_media_update speaks track_failed, stops, and
+            # retries only with autoplay on
+            self.bus.emit(invalid_media)
             return
 
         # only a valid track goes into the history
@@ -496,8 +500,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             # demoted to audio because no video/web backend claimed the uri
             self.now_playing.playback = playback_type
         if adapter is None:
-            self.bus.emit(self._play_msg_or_default("ovos.common_play.media.state",
-                                                     {"state": MediaState.INVALID_MEDIA}))
+            self.bus.emit(invalid_media)
         else:
             adapter.play(self.now_playing.uri)
 

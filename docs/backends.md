@@ -112,7 +112,7 @@ A plugin can also serve the legacy [`ovos-audio`](https://github.com/OpenVoiceOS
 
 A video or web track that no loaded backend claims plays on an audio backend, so a headless install still plays the sound. An `MPRIS` track never starts a backend. The player only reflects it through `set_external_now_playing` (see [MPRIS](mpris.md)).
 
-Before the manager runs, `OCPMediaPlayer.validate_stream` resolves a deferred URI (`{sei}//{uri}`) through the stream extractors. It skips this step for `SKILL`, `MPRIS` and `UNDEFINED`. It then refuses a stream that does not start with `http`, `file` or `/`, unless a loaded backend claims the scheme. A refused stream plays the error sound and moves on to the next track after 3 seconds, even when `autoplay` is `false`. With `playback_mode` set to `FORCE_AUDIO`, the player sets the playback type to `AUDIO` after extraction.
+Before the manager runs, `OCPMediaPlayer.validate_stream` resolves a deferred URI (`{sei}//{uri}`) through the stream extractors. It skips this step for `SKILL`, `MPRIS` and `UNDEFINED`. It then refuses a stream that does not start with `http`, `file` or `/`, unless a loaded backend claims the scheme. For a refused stream the player emits `INVALID_MEDIA`, and the [backend failure steps](backend-events.md#error) apply. With `playback_mode` set to `FORCE_AUDIO`, the player sets the playback type to `AUDIO` after extraction.
 
 `BaseMediaService._select_service` picks the backend for a URI in this order:
 
