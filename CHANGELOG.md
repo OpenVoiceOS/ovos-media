@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.2.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.3a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a7...4.2.3a1)
+
+**Closed issues:**
+
+- A late STOPPED of a track that is no longer loaded stops the player [\#286](https://github.com/OpenVoiceOS/ovos-media/issues/286)
+- vlc plugin: stop\(\) does nothing while the track is paused [\#273](https://github.com/OpenVoiceOS/ovos-media/issues/273)
+
+**Merged pull requests:**
+
+- fix: drop a STOPPED event of a track that is no longer loaded [\#287](https://github.com/OpenVoiceOS/ovos-media/pull/287) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.2a7](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.2a7) (2026-12-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a6...4.2.2a7)
@@ -361,17 +374,9 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a5...2.0.0a6)
 
-**Merged pull requests:**
-
-- refactor: single-threaded player dispatcher [\#166](https://github.com/OpenVoiceOS/ovos-media/pull/166) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.0a5](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a5) (2026-08-17)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a4...2.0.0a5)
-
-**Merged pull requests:**
-
-- refactor: player adapter roster over backend services [\#164](https://github.com/OpenVoiceOS/ovos-media/pull/164) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.0a4](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a4) (2026-08-17)
 
