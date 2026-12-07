@@ -103,6 +103,9 @@ class PlayQueue:
         # stop LoopState.REPEAT from restarting a queue in which every track
         # is broken (unbounded hot loop).
         self.failed: set = set()
+        # the shuffle round: root children that a root shuffle picked, by
+        # id, so that a uri queued two times plays two times
+        self.played: dict = {}
         for entry in entries or []:
             self.add_entry(entry)
 
@@ -217,6 +220,7 @@ class PlayQueue:
         self.root.children.clear()
         self.root.reshuffle()
         self.position = 0
+        self.played.clear()
 
     def goto_track(self, track: Union[dict, MediaEntry, PluginStream]) -> None:
         """Move the position pointer to *track*, matched by uri."""
@@ -397,13 +401,16 @@ class PlayQueue:
         return QUEUE_END
 
     def select_shuffle(self, queue: List[MediaEntry], current_uri: str = None,
-                       repeat: bool = None) -> Selection:
+                       repeat: bool = None, record: bool = True) -> Selection:
         """Pick a random track from *queue*, excluding the current one and
         every uri already known to be broken.
 
         Root shuffle picks whole root children: a nested node is entered at
         its first leaf and played through in its own order before the next
-        pick. *repeat* defaults to the root node's repeat policy.
+        pick. A pick takes only a root child that the current round has not
+        played; when none is left, *repeat* starts a new round. *repeat*
+        defaults to the root node's repeat policy. With *record* False the
+        round is not changed.
 
         Returns the MediaEntry to play, ``KEEP_CURRENT`` when there is nothing
         meaningful to shuffle to and the current track should keep playing, or
@@ -433,9 +440,20 @@ class PlayQueue:
                 inner = []
                 _walk(node, inner)
                 skip.update(id(l.entry) for l in inner[1:])
-        candidates = [e for e in queue
-                      if e.uri != current_uri and e.uri not in self.failed
-                      and id(e) not in skip]
+        tops = {id(l.entry): self._top_node(l) for l in self.leaves()}
+        played = dict(self.played)
+        if self.current is not None:
+            top = tops.get(id(self.current), self.current)
+            played[id(top)] = top
+        viable = [e for e in queue
+                  if e.uri != current_uri and e.uri not in self.failed
+                  and id(e) not in skip]
+        candidates = [e for e in viable
+                      if id(tops.get(id(e), e)) not in played]
+        if not candidates and repeat and viable:
+            LOG.debug("Shuffle: round complete, repeat is on - new round")
+            played = {}
+            candidates = viable
         if not candidates:
             if repeat and current is not None and current.parent is not self.root:
                 inner = []
@@ -451,6 +469,11 @@ class PlayQueue:
                 return KEEP_CURRENT
             return QUEUE_END
 
+        if not record:
+            return candidates[0]
         pick = random.choice(candidates)
+        top = tops.get(id(pick), pick)
+        played[id(top)] = top
+        self.played = played
         LOG.debug(f"Shuffle pick: {pick.title!r}")
         return pick

@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.2.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.4a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.3a1...4.2.4a1)
+
+**Closed issues:**
+
+- A STOPPED of an earlier track is read as a stop of the current track [\#284](https://github.com/OpenVoiceOS/ovos-media/issues/284)
+- Shuffle with repeat off never reaches the end of the queue [\#266](https://github.com/OpenVoiceOS/ovos-media/issues/266)
+
+**Merged pull requests:**
+
+- fix: shuffle plays each queue entry one time, then the queue ends [\#289](https://github.com/OpenVoiceOS/ovos-media/pull/289) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.3a1) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.2a7...4.2.3a1)
@@ -311,19 +324,19 @@
 
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.1.1a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
 
 **Merged pull requests:**
 
 - fix: emit the previous-track verb the workshop base class listens on [\#182](https://github.com/OpenVoiceOS/ovos-media/pull/182) ([JarbasAl](https://github.com/JarbasAl))
 
-## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.0a1)
-
 ## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.0.2a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.0.2a1)
+
+## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
 
 **Merged pull requests:**
 
@@ -358,17 +371,9 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a7...2.0.0a8)
 
-**Merged pull requests:**
-
-- refactor: split mpris into loop, exporter and external-player manager [\#170](https://github.com/OpenVoiceOS/ovos-media/pull/170) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.0a7](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a7) (2026-08-18)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a6...2.0.0a7)
-
-**Merged pull requests:**
-
-- refactor: decompose media catalog and extract voice skill [\#168](https://github.com/OpenVoiceOS/ovos-media/pull/168) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.0a6](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a6) (2026-08-18)
 
