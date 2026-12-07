@@ -23,6 +23,7 @@ Test groups:
     TestDuckUnduck          -- volume ducking on TTS speech
     TestStateMessages       -- bus message emission assertions via OCPCaptureSession
 """
+import threading
 import time
 import unittest
 from ovos_bus_client.message import Message
@@ -34,6 +35,7 @@ from ovos_utils.ocp import (
     PlayerState,
 )
 
+from ovos_plugin_manager.templates.media import AudioPlayerBackend, PlaybackEvent
 from ovoscope.media import OCPCaptureSession, OCPPlayerHarness
 
 
@@ -704,6 +706,90 @@ class TestBackendClaimedSchemes(unittest.TestCase):
             h.play(_audio_entry("library://radio/1", "Radio"))
 
             self.assertNotEqual(h.player.state, PlayerState.PLAYING)
+
+
+# ---------------------------------------------------------------------------
+# TestLateStoppedEvent
+# ---------------------------------------------------------------------------
+
+_TRACK_A = "http://example.com/a.mp3"
+_TRACK_C = "http://example.com/c.mp3"
+
+
+class _OneTrackBackend(AudioPlayerBackend):
+    """A v2 player that loads one uri at a time and reports nothing itself."""
+
+    def __init__(self, bus):
+        super().__init__(config={}, bus=bus)
+        self.loaded_uri = None
+        self.is_playing = False
+
+    def supported_uris(self):
+        return ["http"]
+
+    def load_track(self, uri, metadata=None):
+        self.loaded_uri = uri
+        return True
+
+    def play(self):
+        self.is_playing = True
+
+    def pause(self):
+        self.is_playing = False
+
+    def resume(self):
+        self.is_playing = True
+
+    def _stop(self):
+        self.is_playing = False
+        return True
+
+
+class TestLateStoppedEvent(unittest.TestCase):
+    """A STOPPED event of a track that is no longer loaded (issue #286).
+
+    The host stops track a and plays track c on the same backend, and the
+    backend reports the end of a after c loaded. The report comes from a
+    plugin thread, as it does for a real player.
+    """
+
+    def _report_stopped(self, h: OCPPlayerHarness, **data) -> None:
+        reporter = threading.Thread(
+            target=h.backend.report, args=(PlaybackEvent.STOPPED,),
+            kwargs=data)
+        reporter.start()
+        reporter.join()
+        h.player.dispatcher.settle(timeout=10)
+
+    def _play_a_stop_play_c(self, h: OCPPlayerHarness) -> None:
+        h.play(_audio_entry(_TRACK_A, "A"))
+        h.stop()
+        h.play(_audio_entry(_TRACK_C, "C"))
+        h.assert_now_playing_uri(_TRACK_C)
+        h.assert_player_state(PlayerState.PLAYING)
+        self.assertEqual(h.player.audio_service._current_uri, _TRACK_C)
+
+    def test_late_stopped_of_previous_track_keeps_playing(self) -> None:
+        with OCPPlayerHarness(backend_factory=_OneTrackBackend) as h:
+            self._play_a_stop_play_c(h)
+            self._report_stopped(h, uri=_TRACK_A)
+            self.assertEqual(h.player.state, PlayerState.PLAYING)
+            self.assertEqual(h.player.now_playing.uri, _TRACK_C)
+            self.assertEqual(h.player.audio_service._current_uri, _TRACK_C)
+            self.assertTrue(h.backend.is_playing)
+            self.assertEqual(h.backend.loaded_uri, _TRACK_C)
+
+    def test_stopped_of_loaded_track_stops_player(self) -> None:
+        with OCPPlayerHarness(backend_factory=_OneTrackBackend) as h:
+            self._play_a_stop_play_c(h)
+            self._report_stopped(h, uri=_TRACK_C)
+            h.assert_player_state(PlayerState.STOPPED)
+
+    def test_stopped_without_uri_stops_player(self) -> None:
+        with OCPPlayerHarness(backend_factory=_OneTrackBackend) as h:
+            self._play_a_stop_play_c(h)
+            self._report_stopped(h)
+            h.assert_player_state(PlayerState.STOPPED)
 
 
 if __name__ == "__main__":

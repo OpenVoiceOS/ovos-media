@@ -404,14 +404,15 @@ class BaseMediaService:
         superseded entirely by a different one - but does NOT, on its own,
         distinguish two tracks played back-to-back on the SAME backend
         instance (eg. a persistent vlc/mpv process reused across tracks).
-        For that, END_OF_MEDIA/ERROR specifically are also checked against
+        For that, END_OF_MEDIA/ERROR/STOPPED are also checked against
         ``self._current_uri`` (the uri _play() last loaded onto this
         backend): an event carrying a ``uri`` kwarg that disagrees with it
         is stale and dropped. This is best-effort - a plugin that does not
         attach ``uri=`` to its report() call gives this nothing to compare
         against, and the event passes through un-filtered. The OPM
         template's docs say plugins SHOULD attach
-        ``uri=<the uri that ended/errored>`` to these two events.
+        ``uri=<the uri that ended/errored>`` to these events. A late STOPPED
+        of a stopped track must not stop the track loaded after it.
 
         Only self.current/self._current_uri are read here, under
         service_lock - no plugin verb is ever called while holding it (see
@@ -422,7 +423,8 @@ class BaseMediaService:
                 LOG.debug(f"Ignoring {event} from an inactive {self.namespace} "
                           f"backend ({backend.__class__.__name__})")
                 return
-            if event in (PlaybackEvent.ERROR, PlaybackEvent.END_OF_MEDIA):
+            if event in (PlaybackEvent.ERROR, PlaybackEvent.END_OF_MEDIA,
+                         PlaybackEvent.STOPPED):
                 event_uri = data.get("uri")
                 if event_uri is not None and event_uri != self._current_uri:
                     LOG.debug(f"Ignoring stale {event} from "
