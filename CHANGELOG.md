@@ -1,8 +1,8 @@
 # Changelog
 
-## [4.2.5a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.5a1) (2026-12-07)
+## [4.2.6a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.6a1) (2026-12-07)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.4a1...4.2.5a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.4a1...4.2.6a1)
 
 **Closed issues:**
 
