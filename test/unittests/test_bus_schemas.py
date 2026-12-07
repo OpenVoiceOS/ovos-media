@@ -21,6 +21,7 @@ import unittest
 from ovos_utils.ocp import MediaEntry, MediaType, PlaybackType, Playlist
 
 from ovos_media.bus.schemas import (decode_media, decode_playback_time,
+                                    decode_search_playlist,
                                     flatten_media_types, is_injection_char,
                                     is_real_number, sanitize_nested_playlist,
                                     sanitize_raw_playlist_dicts,
@@ -233,6 +234,21 @@ class TestValidatedEntries(unittest.TestCase):
             {"uri": "file:///a.mp3", "title": "a"}]}])
         self.assertEqual(len(entries), 1)
         self.assertIsInstance(entries[0], Playlist)
+
+
+class TestDecodeSearchPlaylist(unittest.TestCase):
+
+    def test_list_is_returned(self):
+        a = _entry("http://a")
+        self.assertEqual(decode_search_playlist({"playlist": [a]}), [a])
+
+    def test_empty_list_is_kept(self):
+        self.assertEqual(decode_search_playlist({"playlist": []}), [])
+
+    def test_absent_or_non_list_playlist_is_refused(self):
+        for data in ({}, {"playlist": None}, {"playlist": "http://a"},
+                     {"playlist": {"uri": "http://a"}}):
+            self.assertIsNone(decode_search_playlist(data), data)
 
 
 class TestDecodeMedia(unittest.TestCase):

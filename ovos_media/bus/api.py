@@ -36,6 +36,7 @@ from ovos_utils.log import LOG
 
 from ovos_media.bus.schemas import (decode_media, decode_media_state,
                                     decode_playlist_tracks,
+                                    decode_search_playlist,
                                     decode_seek, decode_skill_id,
                                     decode_track_position, decode_track_state)
 from ovos_media.utils import is_default_session
@@ -218,6 +219,11 @@ class OCPBusApi:
             BusHandler("ovos.common_play.play", player.handle_play_request,
                        decoder=decode_media, gated=True,
                        reject_dialog="invalid_request"),
+            # a legacy topic that OCP-1 does not name; the spec carries the
+            # search results in the 'disambiguation' field of the play request
+            BusHandler("ovos.common_play.search.populate",
+                       player.handle_search_populate,
+                       decoder=decode_search_playlist, gated=True),
             BusHandler("ovos.common_play.pause", player.handle_pause_request,
                        gated=True),
             BusHandler("ovos.common_play.play_pause",
