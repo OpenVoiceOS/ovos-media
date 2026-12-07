@@ -696,7 +696,10 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
                 self.mpris.pause()
         else:
             for adapter in self.roster.route("stop", self.playback_type):
-                adapter.stop()
+                try:
+                    adapter.stop()
+                except Exception:
+                    LOG.exception(f"Failed to stop player {adapter.id}")
         self.set_player_state(PlayerState.STOPPED)
         if self._paused_on_duck:
             # restore_volume() does nothing when the volume is not low
