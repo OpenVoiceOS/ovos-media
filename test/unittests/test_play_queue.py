@@ -6,7 +6,7 @@ the QueueEnd / AllFailed / KeepCurrent results the player branches on.
 """
 import random
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from ovos_bus_client.message import Message
 from ovos_utils.fakebus import FakeBus
@@ -470,6 +470,39 @@ class TestShuffleRound(unittest.TestCase):
                 picks.append(pick)
                 q.current = pick
             self.assertEqual({id(p) for p in picks}, {id(first), id(dup)})
+
+    def _assert_peek_keeps_record(self, q, repeat, expect=None):
+        before = dict(q.played)
+        for _ in range(2):
+            result = q.select_shuffle(q.entries, current_uri=q.current.uri,
+                                      repeat=repeat, record=False)
+            if expect is not None:
+                self.assertIsInstance(result, expect)
+        self.assertEqual(q.played, before)
+        self.assertEqual(len(q.played), len(before))
+
+    def test_record_false_keeps_the_record_at_the_start_of_a_round(self):
+        q = PlayQueue([A, B, C])
+        q.current = q.entries[0]
+        self._assert_peek_keeps_record(q, repeat=False)
+        self.assertEqual(q.played, {})
+
+    def test_record_false_keeps_the_record_in_a_round(self):
+        q = PlayQueue([A, B, C])
+        self._round(q, q.entries[0], 1)
+        self.assertEqual(len(q.played), 2)
+        self._assert_peek_keeps_record(q, repeat=False)
+
+    def test_record_false_keeps_the_record_at_a_new_round(self):
+        q = PlayQueue([A, B, C])
+        self._round(q, q.entries[0], 2, repeat=True)
+        self.assertEqual(len(q.played), 3)
+        self._assert_peek_keeps_record(q, repeat=True, expect=MediaEntry)
+
+    def test_record_false_keeps_the_record_at_the_end(self):
+        q = PlayQueue([A, B, C])
+        self._round(q, q.entries[0], 2)
+        self._assert_peek_keeps_record(q, repeat=False, expect=QueueEnd)
 
     def test_clear_starts_a_new_round(self):
         q = PlayQueue([A, B, C])

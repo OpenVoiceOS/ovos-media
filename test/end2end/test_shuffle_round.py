@@ -157,6 +157,57 @@ class TestRepeatOff(_ShuffleRound):
                 self.assertEqual(set(h.backend.loads[1:]), {A, B, C})
                 self.assertEqual(h.player.state, PlayerState.PLAYING)
 
+    def _restart_after_end(self, topic):
+        """After the queue ends, *topic* starts a new round. The last track
+        of the old round is the current track, so it counts as played and
+        the new round plays the two other uris."""
+        for run in range(RUNS):
+            with self.subTest(run=run), \
+                    OCPPlayerHarness(backend_factory=_RecordingBackend) as h:
+                self._start(h, [_track(A), _track(B), _track(C)])
+                self._play_round(h, 3)
+                self.assertEqual(h.player.state, PlayerState.STOPPED)
+                last = h.backend.loads[-1]
+                h.bus.emit(Message(topic))
+                self.assertEqual(len(h.backend.loads), 4)
+                self.assertEqual(h.player.state, PlayerState.PLAYING)
+                self._play_round(h, 2)
+                new_round = h.backend.loads[3:]
+                self.assertEqual(len(new_round), 2)
+                self.assertEqual(set(new_round) | {last}, {A, B, C})
+                self.assertEqual(h.player.state, PlayerState.STOPPED)
+
+    def test_next_after_queue_end_starts_a_new_round(self):
+        self._restart_after_end("ovos.common_play.next")
+
+    def test_previous_after_queue_end_starts_a_new_round(self):
+        self._restart_after_end("ovos.common_play.previous")
+
+    def test_shuffle_set_when_already_on_keeps_the_round(self):
+        for run in range(RUNS):
+            with self.subTest(run=run), \
+                    OCPPlayerHarness(backend_factory=_RecordingBackend) as h:
+                self._start(h, [_track(A), _track(B), _track(C)])
+                self._end(h)
+                h.bus.emit(Message("ovos.common_play.shuffle.set"))
+                self._play_round(h, 2)
+                self.assertEqual(set(h.backend.loads), {A, B, C})
+                self.assertEqual(len(h.backend.loads), 3)
+                self.assertEqual(h.player.state, PlayerState.STOPPED)
+
+    def test_reading_can_next_does_not_change_the_round(self):
+        for run in range(RUNS):
+            with self.subTest(run=run), \
+                    OCPPlayerHarness(backend_factory=_RecordingBackend) as h:
+                self._start(h, [_track(A), _track(B), _track(C)])
+                for _ in range(3):
+                    for _ in range(5):
+                        h.player.can_next
+                    self._end(h)
+                self.assertEqual(len(h.backend.loads), 3)
+                self.assertEqual(set(h.backend.loads), {A, B, C})
+                self.assertEqual(h.player.state, PlayerState.STOPPED)
+
     def test_can_next_false_at_end_of_round(self):
         with OCPPlayerHarness(backend_factory=_RecordingBackend) as h:
             self._start(h, [_track(A), _track(B), _track(C)])
