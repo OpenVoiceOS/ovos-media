@@ -62,11 +62,10 @@ class TestContainer(unittest.TestCase):
         self.assertEqual((ps in q, ps.as_media_entry in q, other in q),
                          (True, True, False))
 
-    def test_dict_in_queue_is_deserialized(self):
-        q = PlayQueue([A])
-        self.assertEqual(({"uri": A.uri, "title": A.title,
-                           "playback": PlaybackType.AUDIO} in q,
-                          {"uri": B.uri} in q), (True, False))
+    def test_non_entry_is_not_in_queue_and_does_not_raise(self):
+        q = PlayQueue([B, A])
+        self.assertEqual(({} in q, {"title": "A"} in q, "some string" in q),
+                         (False, False, False))
 
     def test_index_beyond_the_end_is_refused(self):
         q = PlayQueue([A])
