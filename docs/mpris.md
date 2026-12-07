@@ -102,7 +102,7 @@ With `manage_external_players: true`, `ExternalPlayerManager` scans the session 
 - **Roster.** Each external player joins the player roster as an `MprisPlayerAdapter`. `handle_MPRIS_takeover` skips these adapters, because stopping the player that triggered the takeover would end its playback.
 - **Control.** For an `MPRIS` track while `manage_external_players` is on, `next`, `previous` and `resume` go to the main external player. `pause` goes to every external player that is playing.
 - **Polling.** One cycle scans for players, waits `mpris_poll_interval` seconds, queries each known player (some browsers send no event on autoplay), and waits again.
-- **Failures.** After three failed queries, the manager stops querying a player. The manager does not remove a failing player.
+- **Failures.** After three failed queries in a row, the manager removes the player: the player leaves the roster and stops being the main player. The manager does not query that name again until it leaves the session bus. A player that starts again with the same name is queried again.
 
 ## Configuration
 
