@@ -6,7 +6,7 @@ through the bus.
 """
 import unittest
 from functools import partial
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from ovos_bus_client.message import Message
 from ovos_plugin_manager.templates.media import PlaybackEvent
@@ -339,3 +339,30 @@ class TestSkillVerbsNeedASkill(unittest.TestCase):
         self.assertIn("ovos.common_play.skill-a.openvoiceos.stop",
                       self._skill_types())
         self.assertEqual(self.player.state, PlayerState.STOPPED)
+
+
+class TestStopSurvivesARaisingAdapter(unittest.TestCase):
+    def setUp(self):
+        from ovos_media.player import OCPMediaPlayer
+        self.bus = FakeBus()
+        self.emitted = []
+        self.bus.on("message", lambda m: self.emitted.append(Message.deserialize(m)))
+        self.player = OCPMediaPlayer(self.bus, config={})
+        self.addCleanup(self.player.shutdown)
+
+    def test_stop_reaches_stopped_and_stops_the_other_players(self):
+        self.player.now_playing.playback = PlaybackType.UNDEFINED
+        self.player.set_player_state(PlayerState.PLAYING)
+        skill = self.player.roster.get("skill")
+        audio_stop, video_stop = MagicMock(), MagicMock()
+        with patch.object(skill, "stop", side_effect=RuntimeError("boom")), \
+                patch.object(self.player.audio_service, "stop", audio_stop), \
+                patch.object(self.player.video_service, "stop", video_stop):
+            self.emitted.clear()
+            self.player.stop()
+        audio_stop.assert_called_once_with()
+        video_stop.assert_called_once_with()
+        self.assertEqual(self.player.state, PlayerState.STOPPED)
+        states = [m.data["state"] for m in self.emitted
+                  if m.msg_type == "ovos.common_play.player.state"]
+        self.assertEqual(states, [PlayerState.STOPPED])
