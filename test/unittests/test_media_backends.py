@@ -1286,29 +1286,9 @@ class TestThreadingSingleRead(unittest.TestCase):
 
 
 class TestUriProvenanceGuardsStaleEvents(unittest.TestCase):
-    """Design decision (round 3, replacing an earlier generation-counter
-    attempt): two consecutive tracks on the SAME backend instance are
-    indistinguishable by identity alone. A late END_OF_MEDIA/ERROR from
-    track 1, arriving after track 2's _play() has already (re)started on
-    that same backend, is otherwise indistinguishable from one genuinely
-    about track 2.
-
-    A bind-time "generation" baked into a fresh partial rebound on every
-    _play() does NOT work: the OPM template's report() always dereferences
-    self._event_reporter fresh, at CALL time - never a stale closure a
-    caller happened to save earlier - so no in-flight physical event can
-    ever actually be carrying an old generation by the time it reaches
-    _handle_backend_event (confirmed by an executed repro: a watcher-thread
-    END_OF_MEDIA for track 1 sailed straight through while track 2 was
-    already playing, because report() looked up the ALREADY-rebound,
-    current-generation reporter). Every test below drives events through
-    backend.report(...) - the real path a plugin uses - never a saved
-    reporter reference directly, so this class cannot repeat that mistake.
-
-    The actual mechanism: self._current_uri, the uri _play() last loaded
-    onto the backend. END_OF_MEDIA/ERROR carrying a uri that disagrees with
-    it is dropped. An event with no uri passes through un-filtered - a
-    documented limitation, no worse than v1 (no detection at all)."""
+    """The uri check of _handle_backend_event: an end event of a uri that is
+    not loaded is dropped; a start, pause or resume event is dropped only
+    for an earlier loaded uri. Events go through backend.report()."""
 
     def test_late_end_of_media_with_track1_uri_after_track2_loaded_is_dropped(self):
         svc, bus = _make_base_svc(namespace="audio")
@@ -1467,6 +1447,53 @@ class TestUriProvenanceGuardsStaleEvents(unittest.TestCase):
 
                 b.report(event, uri="http://example.com/track2.mp3")
                 self.assertEqual(received, [event])
+
+
+    def test_late_track_start_of_track1_after_stop_and_track2_is_dropped(self):
+        svc, bus = _make_base_svc(namespace="audio")
+        b = _FullFakeBackend(uris=["http"], name="vlc")
+        svc.services = [b]
+        svc.play("http://example.com/track1.mp3")
+        svc.play_start_time = 0.0  # clear stop()'s <1s guard window
+        svc.stop()
+        svc.play("http://example.com/track2.mp3")
+        emitted = []
+        bus.on("ovos.common_play.track.state",
+               lambda m: emitted.append(m.data["state"]))
+
+        b.report(PlaybackEvent.TRACK_START, uri="http://example.com/track1.mp3")
+        self.assertEqual(emitted, [])
+
+    def test_events_of_a_track_inside_a_loaded_album_pass(self):
+        svc, bus = _make_base_svc(namespace="audio")
+        b = _FullFakeBackend(uris=["spotify"], name="spotify")
+        svc.services = [b]
+        svc.play("spotify:album:x")
+        self.assertIs(svc.current, b)
+        emitted = []
+        bus.on("ovos.common_play.track.state",
+               lambda m: emitted.append(m.data["state"]))
+        received = []
+        svc.on_external_event = received.append
+
+        b.report(PlaybackEvent.TRACK_START, uri="spotify:track:y")
+        b.report(PlaybackEvent.PAUSED, uri="spotify:track:y")
+        b.report(PlaybackEvent.RESUMED, uri="spotify:track:y")
+
+        self.assertEqual(emitted, [TrackState.PLAYING_AUDIO])
+        self.assertEqual(received, [PlaybackEvent.PAUSED,
+                                    PlaybackEvent.RESUMED])
+
+    def test_end_of_media_of_a_never_loaded_uri_is_dropped(self):
+        svc, bus = _make_base_svc(namespace="audio")
+        b = _FullFakeBackend(uris=["spotify"], name="spotify")
+        svc.services = [b]
+        svc.play("spotify:album:x")
+        emitted = []
+        bus.on("ovos.common_play.media.state", lambda m: emitted.append(m))
+
+        b.report(PlaybackEvent.END_OF_MEDIA, uri="spotify:track:y")
+        self.assertEqual(emitted, [])
 
 
 class TestNoDeadlockOnSynchronousReport(unittest.TestCase):

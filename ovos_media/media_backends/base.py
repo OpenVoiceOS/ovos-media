@@ -1,6 +1,7 @@
 import abc
 import threading
 import time
+from collections import deque
 from functools import partial
 from threading import Lock
 from typing import Callable, Optional
@@ -154,6 +155,8 @@ class BaseMediaService:
         # — an orphaned timer used to survive a stop and fire into an
         # already shut-down service.
         self._deferred_stop_timer: Optional[threading.Timer] = None
+        # The last uris that _play() loaded, kept across stops.
+        self._loaded_uris: deque = deque(maxlen=8)
 
     def _emit(self, topic: str, data: Optional[dict] = None) -> None:
         """Emit *topic*/*data*, carrying the session of the play request
@@ -399,9 +402,11 @@ class BaseMediaService:
         ovos.common_play.* wire messages.
 
         The backend identity check does not tell apart two tracks played on
-        the same backend instance, so an event whose ``uri`` is not the
-        loaded uri is also dropped. An event with no ``uri`` passes. No
-        plugin verb is called under service_lock.
+        the same backend instance, so the ``uri`` of the event is also
+        checked. ERROR, END_OF_MEDIA and STOPPED are dropped when the uri is
+        not the loaded uri. TRACK_START, PAUSED and RESUMED are dropped only
+        when the uri is an earlier loaded uri. An event with no ``uri``
+        passes. No plugin verb is called under service_lock.
         """
         with self.service_lock:
             if backend is not self.current:
@@ -409,7 +414,13 @@ class BaseMediaService:
                           f"backend ({backend.__class__.__name__})")
                 return
             event_uri = data.get("uri")
-            if event_uri is not None and event_uri != self._current_uri:
+            if event in (PlaybackEvent.ERROR, PlaybackEvent.END_OF_MEDIA,
+                         PlaybackEvent.STOPPED):
+                stale = event_uri is not None
+            else:
+                # one loaded uri can play several tracks, eg. an album
+                stale = event_uri in self._loaded_uris
+            if stale and event_uri != self._current_uri:
                 LOG.debug(f"Ignoring stale {event} from "
                           f"{backend.__class__.__name__}: reported uri "
                           f"{event_uri!r} does not match the currently "
@@ -676,6 +687,7 @@ class BaseMediaService:
         with self.service_lock:
             self.current = selected_service
             self._current_uri = uri
+            self._loaded_uris.append(uri)
             self.play_start_time = time.monotonic()
 
         # bind_event_reporter is a plugin verb - never called while holding
