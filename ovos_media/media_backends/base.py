@@ -14,6 +14,11 @@ from ovos_config.config import Configuration
 from ovos_utils.log import LOG
 from ovos_utils.process_utils import MonotonicEvent
 
+# Marks the END_OF_MEDIA that a stop causes. The bus round trip loses the
+# identity of the message, and a later play() clears the player's stop flag,
+# so only the message itself can say that a stop caused it.
+STOP_END_CONTEXT_KEY = "_ocp_stop_end"
+
 _REMOTE_BASES = (RemoteAudioPlayerBackend, RemoteVideoPlayerBackend,
                  RemoteWebPlayerBackend)
 
@@ -155,15 +160,20 @@ class BaseMediaService:
         # already shut-down service.
         self._deferred_stop_timer: Optional[threading.Timer] = None
 
-    def _emit(self, topic: str, data: Optional[dict] = None) -> None:
+    def _emit(self, topic: str, data: Optional[dict] = None,
+              context: Optional[dict] = None) -> None:
         """Emit *topic*/*data*, carrying the session of the play request
         currently driving this service (see play_message_provider) when one
-        is known, else a bare, default-session Message (OCP-1 §4/§4.4)."""
+        is known, else a bare, default-session Message (OCP-1 §4/§4.4).
+        *context* keys are added to a copy of the context."""
         play_message = self.play_message_provider() if self.play_message_provider else None
         if play_message is not None:
-            self.bus.emit(play_message.forward(topic, data))
+            msg = play_message.forward(topic, data)
         else:
-            self.bus.emit(Message(topic, data))
+            msg = Message(topic, data)
+        if context:
+            msg.context = {**msg.context, **context}
+        self.bus.emit(msg)
 
     def available_backends(self):
         """Return available media backends.
@@ -556,7 +566,8 @@ class BaseMediaService:
             # correctly forward-derived acknowledgement for a stop that came
             # in over the bus.
             self._emit("ovos.common_play.media.state",
-                       {"state": MediaState.END_OF_MEDIA})
+                       {"state": MediaState.END_OF_MEDIA},
+                       context={STOP_END_CONTEXT_KEY: True})
             self.bus.emit(Message("mycroft.stop.handled", {"by": "OCP"}))
 
     def stop(self):

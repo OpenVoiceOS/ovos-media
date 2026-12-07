@@ -5,6 +5,7 @@ from ovos_utils.log import LOG
 from ovos_utils.ocp import MediaState, PlaybackType, PlayerState
 
 from ovos_media.bus.schemas import decode_media_state
+from ovos_media.media_backends.base import STOP_END_CONTEXT_KEY
 
 
 class BackendEventsMixin:
@@ -56,6 +57,11 @@ class BackendEventsMixin:
                                    self.dispatcher.epoch)
 
     def handle_player_media_update(self, message):
+        stop_end = message.context.pop(STOP_END_CONTEXT_KEY, False)
+        if stop_end and not self._stop_requested:
+            # a later play() replaced the stop that caused this end
+            LOG.debug("Ignoring the end of a stop that a later play replaced")
+            return
         state = decode_media_state(message.data)
         # a second END_OF_MEDIA stops here, so the queue advances once
         if state == self.media_state:

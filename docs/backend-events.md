@@ -113,7 +113,7 @@ sequenceDiagram
     P-->>C: media.state NO_MEDIA
 ```
 
-1. `OCPMediaPlayer.stop` flags the stop request before it asks the backend, because the backend causes an `END_OF_MEDIA` message. The flag stops the queue from advancing when that message arrives (`handle_playback_ended`).
+1. `OCPMediaPlayer.stop` flags the stop request before it asks the backend, because the backend causes an `END_OF_MEDIA` message. The flag stops the queue from advancing when that message arrives (`handle_playback_ended`). When a play command runs before that message arrives, the message does not change the track that the play started.
 2. `BaseMediaService.stop` clears `self.current` before it calls the plugin. A `STOPPED` report from inside `stop()` therefore finds no active backend and is dropped.
 3. The service emits `END_OF_MEDIA` and `mycroft.stop.handled` only when `_stop()` returns `True`.
 4. A stop within one second of the start of the track runs when that second ends.
