@@ -19,6 +19,8 @@ class QueuePolicyMixin:
 
     @shuffle.setter
     def shuffle(self, value: bool):
+        if value != self.shuffle:
+            self._queue.played.clear()
         self._queue.root.order = Order.SHUFFLED if value else Order.SEQUENTIAL
 
     @property
@@ -95,9 +97,14 @@ class QueuePolicyMixin:
     @property
     def can_next(self) -> bool:
         if self.loop_state != LoopState.NONE or \
-                self.shuffle or \
                 self.playback_type == PlaybackType.MPRIS:
             return True
+        if self.shuffle:
+            return not isinstance(
+                self._queue.select_shuffle(self._merged_queue(),
+                                           current_uri=self.now_playing.uri,
+                                           record=False),
+                QueueEnd)
         return self._queue.has_next(self._merged_queue(),
                                     uri=self._locator_uri(),
                                     position=self._locator_position())

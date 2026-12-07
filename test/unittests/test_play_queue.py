@@ -6,7 +6,7 @@ the QueueEnd / AllFailed / KeepCurrent results the player branches on.
 """
 import random
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from ovos_bus_client.message import Message
 from ovos_utils.fakebus import FakeBus
@@ -381,14 +381,14 @@ class TestSelectPrev(unittest.TestCase):
 class TestSelectShuffle(unittest.TestCase):
 
     def test_the_current_track_is_never_picked(self):
-        q = PlayQueue()
         for _ in range(20):
+            q = PlayQueue()
             self.assertIs(q.select_shuffle([A, B], current_uri=A.uri), B)
 
     def test_a_failed_track_is_never_picked(self):
-        q = PlayQueue()
-        q.mark_failed(C.uri)
         for _ in range(20):
+            q = PlayQueue()
+            q.mark_failed(C.uri)
             self.assertIs(q.select_shuffle([A, B, C], current_uri=A.uri), B)
 
     def test_the_pick_comes_from_random_choice_over_the_candidates(self):
@@ -424,6 +424,91 @@ class TestSelectShuffle(unittest.TestCase):
         q.mark_failed(A.uri)
         self.assertIsInstance(q.select_shuffle([A], current_uri=A.uri,
                                                repeat=True), QueueEnd)
+
+
+class TestShuffleRound(unittest.TestCase):
+    """The shuffle round: each root child plays one time per round."""
+
+    def _round(self, q, current, steps, repeat=False):
+        """Step like the player: each pick becomes the current track."""
+        q.current = current
+        picks = []
+        for _ in range(steps):
+            pick = q.select_shuffle(q.entries, current_uri=q.current.uri,
+                                    repeat=repeat)
+            picks.append(pick)
+            if isinstance(pick, MediaEntry):
+                q.current = pick
+        return picks
+
+    def test_a_played_child_is_not_picked_again(self):
+        for _ in range(20):
+            q = PlayQueue([A, B, C])
+            picks = self._round(q, q.entries[0], 2)
+            self.assertEqual({p.uri for p in picks}, {B.uri, C.uri})
+
+    def test_the_end_of_the_round_with_repeat_off_is_the_end(self):
+        q = PlayQueue([A, B, C])
+        self.assertIsInstance(self._round(q, q.entries[0], 3)[2], QueueEnd)
+
+    def test_repeat_on_starts_a_new_round(self):
+        for _ in range(20):
+            q = PlayQueue([A, B, C])
+            picks = self._round(q, q.entries[0], 5, repeat=True)
+            self.assertEqual(sorted(p.uri for p in picks[2:]),
+                             [A.uri, B.uri, C.uri])
+            self.assertIsNot(picks[2], picks[1])
+
+    def test_a_uri_queued_two_times_plays_two_times(self):
+        for _ in range(20):
+            q = PlayQueue([A, B, _entry(A.uri)])
+            first, second, dup = q.entries
+            q.current = second
+            picks = []
+            for _ in range(2):
+                pick = q.select_shuffle(q.entries, current_uri=None)
+                picks.append(pick)
+                q.current = pick
+            self.assertEqual({id(p) for p in picks}, {id(first), id(dup)})
+
+    def _assert_peek_keeps_record(self, q, repeat, expect=None):
+        before = dict(q.played)
+        for _ in range(2):
+            result = q.select_shuffle(q.entries, current_uri=q.current.uri,
+                                      repeat=repeat, record=False)
+            if expect is not None:
+                self.assertIsInstance(result, expect)
+        self.assertEqual(q.played, before)
+        self.assertEqual(len(q.played), len(before))
+
+    def test_record_false_keeps_the_record_at_the_start_of_a_round(self):
+        q = PlayQueue([A, B, C])
+        q.current = q.entries[0]
+        self._assert_peek_keeps_record(q, repeat=False)
+        self.assertEqual(q.played, {})
+
+    def test_record_false_keeps_the_record_in_a_round(self):
+        q = PlayQueue([A, B, C])
+        self._round(q, q.entries[0], 1)
+        self.assertEqual(len(q.played), 2)
+        self._assert_peek_keeps_record(q, repeat=False)
+
+    def test_record_false_keeps_the_record_at_a_new_round(self):
+        q = PlayQueue([A, B, C])
+        self._round(q, q.entries[0], 2, repeat=True)
+        self.assertEqual(len(q.played), 3)
+        self._assert_peek_keeps_record(q, repeat=True, expect=MediaEntry)
+
+    def test_record_false_keeps_the_record_at_the_end(self):
+        q = PlayQueue([A, B, C])
+        self._round(q, q.entries[0], 2)
+        self._assert_peek_keeps_record(q, repeat=False, expect=QueueEnd)
+
+    def test_clear_starts_a_new_round(self):
+        q = PlayQueue([A, B, C])
+        self._round(q, q.entries[0], 2)
+        q.replace([A, B, C])
+        self.assertEqual(q.played, {})
 
 
 class TestFailedBookkeeping(unittest.TestCase):
