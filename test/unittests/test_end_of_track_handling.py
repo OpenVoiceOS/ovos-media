@@ -23,6 +23,7 @@ pins one invariant that coordination must hold:
 Every test drives the scenario through the real objects (FakeBus + a stub
 backend), never by hand-calling the handler under test in isolation.
 """
+import collections
 import threading
 import time
 import unittest
@@ -468,6 +469,7 @@ def _make_service(bus=None, backends=None):
     svc.on_external_event = None
     svc.play_message_provider = None
     svc._deferred_stop_timer = None
+    svc._loaded_uris = collections.deque(maxlen=2)
     svc.bus = bus
     svc.namespace = "audio"
     svc.config = {}

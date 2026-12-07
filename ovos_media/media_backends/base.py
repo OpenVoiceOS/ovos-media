@@ -1,6 +1,6 @@
-import abc
 import threading
 import time
+from collections import deque
 from functools import partial
 from threading import Lock
 from typing import Callable, Optional
@@ -159,6 +159,8 @@ class BaseMediaService:
         # — an orphaned timer used to survive a stop and fire into an
         # already shut-down service.
         self._deferred_stop_timer: Optional[threading.Timer] = None
+        # The current load and the load just before it, kept across stops.
+        self._loaded_uris: deque = deque(maxlen=2)
 
     def _emit(self, topic: str, data: Optional[dict] = None,
               context: Optional[dict] = None) -> None:
@@ -405,43 +407,34 @@ class BaseMediaService:
 
     def _handle_backend_event(self, backend: MediaBackend,
                               event: PlaybackEvent, **data) -> None:
-        """Translate a physical PlaybackEvent reported by *backend* into the
-        ovos.common_play.* wire messages for this service (bound as each
-        backend's event reporter - see load_services()/bind_event_reporter).
+        """Translate a PlaybackEvent reported by *backend* into the
+        ovos.common_play.* wire messages.
 
-        A backend identity mismatch (``backend is not self.current``) drops
-        an event from a backend deactivated by a playback-type switch or
-        superseded entirely by a different one - but does NOT, on its own,
-        distinguish two tracks played back-to-back on the SAME backend
-        instance (eg. a persistent vlc/mpv process reused across tracks).
-        For that, END_OF_MEDIA/ERROR/STOPPED are also checked against
-        ``self._current_uri`` (the uri _play() last loaded onto this
-        backend): an event carrying a ``uri`` kwarg that disagrees with it
-        is stale and dropped. This is best-effort - a plugin that does not
-        attach ``uri=`` to its report() call gives this nothing to compare
-        against, and the event passes through un-filtered. The OPM
-        template's docs say plugins SHOULD attach
-        ``uri=<the uri that ended/errored>`` to these events. A late STOPPED
-        of a stopped track must not stop the track loaded after it.
-
-        Only self.current/self._current_uri are read here, under
-        service_lock - no plugin verb is ever called while holding it (see
-        the invariant comment on service_lock's definition).
+        The backend identity check does not tell apart two tracks played on
+        the same backend instance, so the ``uri`` of the event is also
+        checked. ERROR, END_OF_MEDIA and STOPPED are dropped when the uri is
+        not the loaded uri. TRACK_START, PAUSED and RESUMED are dropped only
+        when the uri is the uri loaded just before. An event with no ``uri``
+        passes. No plugin verb is called under service_lock.
         """
         with self.service_lock:
             if backend is not self.current:
                 LOG.debug(f"Ignoring {event} from an inactive {self.namespace} "
                           f"backend ({backend.__class__.__name__})")
                 return
+            event_uri = data.get("uri")
             if event in (PlaybackEvent.ERROR, PlaybackEvent.END_OF_MEDIA,
                          PlaybackEvent.STOPPED):
-                event_uri = data.get("uri")
-                if event_uri is not None and event_uri != self._current_uri:
-                    LOG.debug(f"Ignoring stale {event} from "
-                              f"{backend.__class__.__name__}: reported uri "
-                              f"{event_uri!r} does not match the currently "
-                              f"loaded {self._current_uri!r}")
-                    return
+                stale = event_uri is not None
+            else:
+                # one loaded uri can play several tracks, eg. an album
+                stale = event_uri in self._loaded_uris
+            if stale and event_uri != self._current_uri:
+                LOG.debug(f"Ignoring stale {event} from "
+                          f"{backend.__class__.__name__}: reported uri "
+                          f"{event_uri!r} does not match the currently "
+                          f"loaded {self._current_uri!r}")
+                return
 
         if event == PlaybackEvent.TRACK_START:
             # mirrors what the old handle_media_state_change emitted right
@@ -704,6 +697,7 @@ class BaseMediaService:
         with self.service_lock:
             self.current = selected_service
             self._current_uri = uri
+            self._loaded_uris.append(uri)
             self.play_start_time = time.monotonic()
 
         # bind_event_reporter is a plugin verb - never called while holding
