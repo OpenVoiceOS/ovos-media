@@ -349,13 +349,8 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             return None
         for name in preferred_names:
             for backend in media_service.services:
-                try:
-                    if backend.name == name or name in getattr(backend, "aliases", []):
-                        return backend
-                except Exception as e:
-                    LOG.exception(f"Failed to check backend {backend} against "
-                                  f"preferred name {name!r}: {e}")
-                    continue
+                if backend.name == name or name in backend.aliases:
+                    return backend
         return None
 
     def _playback_mode(self) -> Optional[PlaybackMode]:
