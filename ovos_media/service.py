@@ -60,8 +60,7 @@ class MediaService(Thread):
         # ``media.validate_source: true`` on disk must never override that.
         # ``None`` (the default) is passed through unresolved: OCPMediaPlayer
         # and OCPVoiceSkill each read `media.validate_source` live from
-        # config themselves, so a satellite that is not getting
-        # default-NAT'd sessions can flip it at runtime without a restart.
+        # config themselves, so a config change applies without a restart.
         self.validate_source = validate_source
 
         if not bus:
