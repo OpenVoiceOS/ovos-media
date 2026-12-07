@@ -18,7 +18,7 @@ The template is `ovos_plugin_manager.templates.media.MediaBackend` in [`ovos-plu
 | `load_track(uri, metadata=None)` returns `True` or `False` | It reports nothing. The daemon emits `LOADED_MEDIA` on `True` and `INVALID_MEDIA` on `False`, on `None` and on an exception. |
 | The plugin reports events with `self.report(event, **data)` | `report` calls the reporter that the daemon bound through `bind_event_reporter`. The reporter runs on the thread of the caller. |
 | The plugin never emits `ovos.common_play.*` state messages | The daemon owns that wire. `self.bus` is for plugin-private traffic. |
-| The plugin attaches `uri=` to `END_OF_MEDIA` and `ERROR` | The daemon drops an event whose `uri` differs from the loaded URI. Without `uri`, the daemon cannot detect a stale event. |
+| The plugin attaches `uri=` to `END_OF_MEDIA`, `ERROR` and `STOPPED` | The daemon drops an event whose `uri` differs from the loaded URI. Without `uri`, the daemon cannot detect a stale event. |
 | `stop()` is a template method | It sets a stop flag and calls `_stop()`. Plugins implement `_stop()`. |
 | `report_track_end(uri, error)` picks the event | `ERROR` when `error` is set, `STOPPED` when `stop()` ran since the last report, else `END_OF_MEDIA`. |
 | A subprocess backend reports a non-zero exit as `ERROR` | A failed process must never count as a natural end. |
@@ -176,7 +176,7 @@ A stream that fails validation before any backend runs calls `on_invalid_stream`
 ## Limits
 
 - `PAUSED` and `RESUMED` are observation-only. A plugin without an external observer never reports them.
-- A plugin that reports `END_OF_MEDIA` without `uri` gets no stale-event protection.
+- A plugin that reports `END_OF_MEDIA`, `ERROR` or `STOPPED` without `uri` gets no stale-event protection.
 - The daemon plays one track at a time. It does not preload the next track on a second backend instance. [Queue](queue.md#known-limits) links the issue.
 
 ---
