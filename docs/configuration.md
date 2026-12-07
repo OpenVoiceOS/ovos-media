@@ -43,7 +43,7 @@ When a track starts, the daemon picks the first loaded backend whose `name` or a
 
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |
-| `preferred_audio_services` | list of strings | none | Ordered backend names for audio. A name is the key of an `audio_players` entry, one of its `aliases`, or the entry-point name. For a plugin with no `aliases` of its own, the short name after `-plugin-` also matches (`mpv` for `ovos-media-audio-plugin-mpv`). The match is case-sensitive. When two plugins have the same short name, the first loaded plugin wins. A name that matches no loaded backend gives one warning at start. With no value, the list is every loaded audio backend in load order. |
+| `preferred_audio_services` | list of strings | none | Ordered backend names for audio. A name is the key of an `audio_players` entry or one of its `aliases`. For an entry with no `aliases` of its own, and for a plugin with no entry, the entry-point name and the short name after `-plugin-` also match (`mpv` for `ovos-media-audio-plugin-mpv`). The match is case-sensitive. When two plugins have the same short name, the first loaded plugin wins. A name that matches no loaded backend gives one warning at start. With no value, the list is every loaded audio backend in load order. |
 | `preferred_video_services` | list of strings | none | The same for video. |
 | `preferred_web_services` | list of strings | none | The same for web views. |
 
