@@ -1,6 +1,6 @@
-import abc
 import threading
 import time
+from collections import deque
 from functools import partial
 from threading import Lock
 from typing import Callable, Optional
@@ -13,6 +13,11 @@ from ovos_bus_client.message import Message
 from ovos_config.config import Configuration
 from ovos_utils.log import LOG
 from ovos_utils.process_utils import MonotonicEvent
+
+# Marks the END_OF_MEDIA that a stop causes. The bus round trip loses the
+# identity of the message, and a later play() clears the player's stop flag,
+# so only the message itself can say that a stop caused it.
+STOP_END_CONTEXT_KEY = "_ocp_stop_end"
 
 _REMOTE_BASES = (RemoteAudioPlayerBackend, RemoteVideoPlayerBackend,
                  RemoteWebPlayerBackend)
@@ -154,16 +159,23 @@ class BaseMediaService:
         # — an orphaned timer used to survive a stop and fire into an
         # already shut-down service.
         self._deferred_stop_timer: Optional[threading.Timer] = None
+        # The current load and the load just before it, kept across stops.
+        self._loaded_uris: deque = deque(maxlen=2)
 
-    def _emit(self, topic: str, data: Optional[dict] = None) -> None:
+    def _emit(self, topic: str, data: Optional[dict] = None,
+              context: Optional[dict] = None) -> None:
         """Emit *topic*/*data*, carrying the session of the play request
         currently driving this service (see play_message_provider) when one
-        is known, else a bare, default-session Message (OCP-1 §4/§4.4)."""
+        is known, else a bare, default-session Message (OCP-1 §4/§4.4).
+        *context* keys are added to a copy of the context."""
         play_message = self.play_message_provider() if self.play_message_provider else None
         if play_message is not None:
-            self.bus.emit(play_message.forward(topic, data))
+            msg = play_message.forward(topic, data)
         else:
-            self.bus.emit(Message(topic, data))
+            msg = Message(topic, data)
+        if context:
+            msg.context = {**msg.context, **context}
+        self.bus.emit(msg)
 
     def available_backends(self):
         """Return available media backends.
@@ -241,6 +253,10 @@ class BaseMediaService:
 
         try:
             fallback = [player_name] if player_name == plug_name else [player_name, plug_name]
+            if "-plugin-" in plug_name:
+                short_name = plug_name.split("-plugin-", 1)[1]
+                if short_name and short_name not in fallback:
+                    fallback.append(short_name)
             service.aliases = plug_cfg.get("aliases", []) or fallback
             service.name = player_name
             if _is_remote(service):
@@ -318,6 +334,7 @@ class BaseMediaService:
 
         # Sort services so local services are checked first
         self.services = local + remote
+        self._warn_unknown_preferred()
 
         if not self.services:
             LOG.error(
@@ -346,6 +363,19 @@ class BaseMediaService:
 
         self._loaded.set()  # Report services loaded
         return self.services
+
+    def _warn_unknown_preferred(self) -> None:
+        """Log one warning for each name of the preferred list, as read at
+        load, that no loaded backend has as its name or alias."""
+        key = f"preferred_{self.namespace}_services"
+        known = []
+        for s in self.services:
+            known += [s.name] + [a for a in s.aliases if a != s.name]
+        for name in self.config.get(key) or []:
+            if name not in known:
+                LOG.warning(f"{key}: {name!r} "
+                            f"matches no loaded backend - loaded names and "
+                            f"aliases: {known}")
 
     def get_preferred_players(self):
         """Return the ordered list of preferred backend names for this service.
@@ -395,43 +425,34 @@ class BaseMediaService:
 
     def _handle_backend_event(self, backend: MediaBackend,
                               event: PlaybackEvent, **data) -> None:
-        """Translate a physical PlaybackEvent reported by *backend* into the
-        ovos.common_play.* wire messages for this service (bound as each
-        backend's event reporter - see load_services()/bind_event_reporter).
+        """Translate a PlaybackEvent reported by *backend* into the
+        ovos.common_play.* wire messages.
 
-        A backend identity mismatch (``backend is not self.current``) drops
-        an event from a backend deactivated by a playback-type switch or
-        superseded entirely by a different one - but does NOT, on its own,
-        distinguish two tracks played back-to-back on the SAME backend
-        instance (eg. a persistent vlc/mpv process reused across tracks).
-        For that, END_OF_MEDIA/ERROR/STOPPED are also checked against
-        ``self._current_uri`` (the uri _play() last loaded onto this
-        backend): an event carrying a ``uri`` kwarg that disagrees with it
-        is stale and dropped. This is best-effort - a plugin that does not
-        attach ``uri=`` to its report() call gives this nothing to compare
-        against, and the event passes through un-filtered. The OPM
-        template's docs say plugins SHOULD attach
-        ``uri=<the uri that ended/errored>`` to these events. A late STOPPED
-        of a stopped track must not stop the track loaded after it.
-
-        Only self.current/self._current_uri are read here, under
-        service_lock - no plugin verb is ever called while holding it (see
-        the invariant comment on service_lock's definition).
+        The backend identity check does not tell apart two tracks played on
+        the same backend instance, so the ``uri`` of the event is also
+        checked. ERROR, END_OF_MEDIA and STOPPED are dropped when the uri is
+        not the loaded uri. TRACK_START, PAUSED and RESUMED are dropped only
+        when the uri is the uri loaded just before. An event with no ``uri``
+        passes. No plugin verb is called under service_lock.
         """
         with self.service_lock:
             if backend is not self.current:
                 LOG.debug(f"Ignoring {event} from an inactive {self.namespace} "
                           f"backend ({backend.__class__.__name__})")
                 return
+            event_uri = data.get("uri")
             if event in (PlaybackEvent.ERROR, PlaybackEvent.END_OF_MEDIA,
                          PlaybackEvent.STOPPED):
-                event_uri = data.get("uri")
-                if event_uri is not None and event_uri != self._current_uri:
-                    LOG.debug(f"Ignoring stale {event} from "
-                              f"{backend.__class__.__name__}: reported uri "
-                              f"{event_uri!r} does not match the currently "
-                              f"loaded {self._current_uri!r}")
-                    return
+                stale = event_uri is not None
+            else:
+                # one loaded uri can play several tracks, eg. an album
+                stale = event_uri in self._loaded_uris
+            if stale and event_uri != self._current_uri:
+                LOG.debug(f"Ignoring stale {event} from "
+                          f"{backend.__class__.__name__}: reported uri "
+                          f"{event_uri!r} does not match the currently "
+                          f"loaded {self._current_uri!r}")
+                return
 
         if event == PlaybackEvent.TRACK_START:
             # mirrors what the old handle_media_state_change emitted right
@@ -556,7 +577,8 @@ class BaseMediaService:
             # correctly forward-derived acknowledgement for a stop that came
             # in over the bus.
             self._emit("ovos.common_play.media.state",
-                       {"state": MediaState.END_OF_MEDIA})
+                       {"state": MediaState.END_OF_MEDIA},
+                       context={STOP_END_CONTEXT_KEY: True})
             self.bus.emit(Message("mycroft.stop.handled", {"by": "OCP"}))
 
     def stop(self):
@@ -693,6 +715,7 @@ class BaseMediaService:
         with self.service_lock:
             self.current = selected_service
             self._current_uri = uri
+            self._loaded_uris.append(uri)
             self.play_start_time = time.monotonic()
 
         # bind_event_reporter is a plugin verb - never called while holding

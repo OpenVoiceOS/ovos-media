@@ -615,3 +615,28 @@ class TestLeafListCache(unittest.TestCase):
         self.assertEqual(len(q), 3)
         q.clear()
         self.assertEqual(len(q), 0)
+
+
+class TestPluginStreamLeaves(unittest.TestCase):
+    """The queue converts a PluginStream to a MediaEntry when it enters."""
+
+    def setUp(self):
+        from ovos_utils.ocp import PluginStream
+        self.stream = PluginStream(stream="xyz", extractor_id="fake",
+                                   title="p", playback=PlaybackType.AUDIO)
+
+    def test_every_leaf_is_a_media_entry(self):
+        nested = Playlist(title="inner")
+        nested.append(self.stream)
+        q = PlayQueue([A, self.stream, nested])
+        q.add_entry(self.stream.as_dict, 0)
+        q.replace(list(q) + [{"title": "n", "playlist": [self.stream.as_dict]}])
+        self.assertEqual([type(e) for e in q], [MediaEntry] * 5)
+        self.assertEqual([e.uri for e in q],
+                         ["fake//xyz", A.uri, "fake//xyz", "fake//xyz",
+                          "fake//xyz"])
+
+    def test_goto_track_finds_the_converted_leaf(self):
+        q = PlayQueue([A, B, self.stream])
+        q.goto_track(self.stream)
+        self.assertEqual(q.position, 2)

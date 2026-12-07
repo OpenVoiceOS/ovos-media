@@ -49,11 +49,14 @@ def _node_of(entry, depth: int = 0, path: frozenset = frozenset()) -> Optional[P
 
     A non-empty Playlist becomes an internal node with fresh child nodes, so
     the queue never shares structure with the caller's Playlist. Any other
-    member, an empty Playlist included, becomes a leaf. Returns None for a
+    member, an empty Playlist included, becomes a leaf; a PluginStream
+    leaf becomes a MediaEntry. Returns None for a
     playlist nested past ``DEFAULT_MAX_DEPTH`` or one that contains itself.
     """
     if isinstance(entry, dict):
         entry = dict2entry(entry)
+    if isinstance(entry, PluginStream):
+        entry = entry.as_media_entry
     if not isinstance(entry, Playlist) or not len(entry):
         return PlayNode(entry=entry)
     if id(entry) in path:
@@ -141,7 +144,7 @@ class PlayQueue:
         return f"PlayQueue({self._members()!r})"
 
     @property
-    def entries(self) -> List[Union[MediaEntry, PluginStream]]:
+    def entries(self) -> List[MediaEntry]:
         """The playable members of the queue.
 
         An empty playlist is a leaf with no uri of its own, so every
@@ -149,7 +152,7 @@ class PlayQueue:
         advancing — reads this view instead of the leaves.
         """
         return [e for e in self._members()
-                if isinstance(e, (MediaEntry, PluginStream))]
+                if isinstance(e, MediaEntry)]
 
     @property
     def length(self) -> int:
@@ -223,7 +226,9 @@ class PlayQueue:
         """Move the position pointer to *track*, matched by uri."""
         if isinstance(track, dict):
             track = dict2entry(track)
-        assert isinstance(track, (MediaEntry, Playlist, PluginStream))
+        if isinstance(track, PluginStream):
+            track = track.as_media_entry
+        assert isinstance(track, (MediaEntry, Playlist))
         requested_uri = self._uri_of(track)
         for idx, entry in enumerate(self._members()):
             if self._uri_of(entry) == requested_uri:
@@ -234,12 +239,10 @@ class PlayQueue:
 
     @staticmethod
     def _uri_of(track) -> str:
-        """What a track is matched on: its uri, the stream of a plugin
-        entry, or the title of an empty playlist, which has neither."""
+        """What a track is matched on: its uri, or the title of an empty
+        playlist, which has no uri."""
         if isinstance(track, MediaEntry):
             return track.uri
-        if isinstance(track, PluginStream):
-            return track.stream
         return track.title
 
     def _leaf_of(self, entry) -> Optional[PlayNode]:

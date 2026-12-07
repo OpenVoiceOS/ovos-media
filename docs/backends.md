@@ -120,7 +120,7 @@ Before the manager runs, `OCPMediaPlayer.validate_stream` resolves a deferred UR
 2. The backend that plays the track, when it supports the scheme.
 3. The first backend in `self.services` that supports the scheme.
 
-With no match, the manager emits `INVALID_MEDIA`. The preferred backend comes from `OCPMediaPlayer._resolve_preferred_service`: the first loaded backend whose `name` or alias appears in the preferred list.
+With no match, the manager emits `INVALID_MEDIA`. The preferred backend comes from `OCPMediaPlayer._resolve_preferred_service`: the first loaded backend whose `name` or alias appears in the preferred list. A backend with no `aliases` in config answers to its local name, its entry-point name, and the short name after `-plugin-` (`mpv` for `ovos-media-audio-plugin-mpv`). When two backends of one service have the same short name, the first loaded backend wins. Each name of the preferred list that matches no loaded backend gives one warning when the backends load.
 
 ## BaseMediaService reference
 

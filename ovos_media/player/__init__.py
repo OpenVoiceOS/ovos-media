@@ -349,13 +349,8 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             return None
         for name in preferred_names:
             for backend in media_service.services:
-                try:
-                    if backend.name == name or name in getattr(backend, "aliases", []):
-                        return backend
-                except Exception as e:
-                    LOG.exception(f"Failed to check backend {backend} against "
-                                  f"preferred name {name!r}: {e}")
-                    continue
+                if backend.name == name or name in backend.aliases:
+                    return backend
         return None
 
     def _playback_mode(self) -> Optional[PlaybackMode]:
@@ -445,7 +440,11 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             self.media.notify_dialog("no_playback_backend")
 
         if disambiguation:
-            valid_disambiguation = validated_entries(disambiguation)
+            # the search playlist is not a PlayQueue: convert here as the
+            # queue does, because merged() and index() read .uri
+            valid_disambiguation = [
+                e.as_media_entry if isinstance(e, PluginStream) else e
+                for e in validated_entries(disambiguation)]
             if valid_disambiguation:
                 # the payload is the complete candidate set
                 self.media.search_playlist.replace(valid_disambiguation)
@@ -697,7 +696,10 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
                 self.mpris.pause()
         else:
             for adapter in self.roster.route("stop", self.playback_type):
-                adapter.stop()
+                try:
+                    adapter.stop()
+                except Exception:
+                    LOG.exception(f"Failed to stop player {adapter.id}")
         self.set_player_state(PlayerState.STOPPED)
         if self._paused_on_duck:
             # restore_volume() does nothing when the volume is not low
