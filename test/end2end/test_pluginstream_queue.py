@@ -35,6 +35,11 @@ def _play(h, media, playlist, disambiguation=None):
     h.bus.emit(Message("ovos.common_play.play", data))
 
 
+def _sent(h):
+    """The uris that the player sent to the audio service, in order."""
+    return [c.args[0] for c in h.player.audio_service.play.call_args_list]
+
+
 def _harness():
     h = OCPPlayerHarness()
     h.__enter__()
@@ -60,10 +65,13 @@ class TestPluginStreamInQueue(unittest.TestCase):
         self.h.assert_now_playing_uri("http://resolved.example/xyz")
         self.assertEqual(self.h.player.now_playing.original_uri, "fake//xyz")
         self.assertEqual(self.h.player.playlist.position, 1)
+        self.assertEqual(_sent(self.h), ["http://example.com/a.mp3",
+                                         "http://resolved.example/xyz"])
 
     def test_track_is_the_plugin_stream(self):
         _play(self.h, STREAM, [ENTRY.as_dict, STREAM.as_dict])
         self.h.assert_now_playing_uri("http://resolved.example/xyz")
+        self.assertEqual(_sent(self.h), ["http://resolved.example/xyz"])
         self.assertEqual(self.h.player.track_history,
                          {"http://resolved.example/xyz": 1})
         self.assertEqual(self.h.player.playlist.position, 1)
@@ -76,11 +84,15 @@ class TestPluginStreamInQueue(unittest.TestCase):
         self.h.simulate_track_end()
         self.h.assert_now_playing_uri("http://resolved.example/xyz")
         self.assertEqual(self.h.player.playlist.position, 1)
+        self.assertEqual(_sent(self.h), ["http://example.com/a.mp3",
+                                         "http://resolved.example/xyz"])
 
     def test_search_result_plays_after_the_playlist(self):
         _play(self.h, ENTRY, [ENTRY.as_dict], disambiguation=[STREAM.as_dict])
         self.h.next_track()
         self.h.assert_now_playing_uri("http://resolved.example/xyz")
+        self.assertEqual(_sent(self.h), ["http://example.com/a.mp3",
+                                         "http://resolved.example/xyz"])
 
     def test_missing_extractor_takes_the_invalid_media_path(self):
         sounds = []
@@ -90,6 +102,7 @@ class TestPluginStreamInQueue(unittest.TestCase):
                                title="m", playback=PlaybackType.AUDIO)
         _play(self.h, missing, [missing.as_dict])
         self.assertEqual(sounds, ["snd/error.mp3"])
+        self.assertEqual(_sent(self.h), [])
         self.assertEqual(self.h.player.track_history, {})
         self.assertEqual([leaf.failed for leaf in self.h.player.playlist.leaves()],
                          [True])
