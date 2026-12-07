@@ -563,6 +563,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             else:
                 LOG.info("Requested next (shuffle), but there are no more "
                          "tracks in the queue")
+                self._queue.played.clear()
                 self.set_player_state(PlayerState.STOPPED)
                 if self._announce_end:
                     self._notify_dialog("queue_finished")
