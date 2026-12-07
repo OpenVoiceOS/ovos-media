@@ -190,6 +190,10 @@ class SkillPlayerAdapter(PlayerAdapter):
         return self.now_playing.skill_id
 
     def _emit(self, verb: str, data: dict = None) -> None:
+        # stop/pause/resume for an undefined playback type reach this
+        # adapter too; with no rendering skill there is no topic to address
+        if not self.skill_id:
+            return
         self.bus.emit(Message(f"ovos.common_play.{self.skill_id}.{verb}",
                               data or {}))
 
@@ -198,6 +202,8 @@ class SkillPlayerAdapter(PlayerAdapter):
         return True
 
     def play(self, uri: str = None) -> None:
+        if not self.skill_id:
+            return
         self._emit("play", self.now_playing.infocard)
         self.bus.emit(Message("ovos.common_play.track.state",
                               {"state": TrackState.PLAYING_SKILL}))
