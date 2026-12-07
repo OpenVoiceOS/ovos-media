@@ -548,7 +548,9 @@ class TestFailingPlayer(unittest.IsolatedAsyncioTestCase):
                 return_value={"xesam:title": MagicMock(value="Song")})
         iface.get_playback_status = AsyncMock(return_value="Playing")
         iface.get_loop_status = AsyncMock(return_value="None")
+        iface.bus_name = name
         self.metadata_calls.setdefault(name, iface.get_metadata)
+        self.ifaces.setdefault(name, []).append(iface)
         proxy = MagicMock()
         proxy.get_interface = MagicMock(return_value=iface)
         return proxy
@@ -557,6 +559,7 @@ class TestFailingPlayer(unittest.IsolatedAsyncioTestCase):
         from ovos_media.player.roster import PlayerRoster
         self.broken = set()
         self.metadata_calls = {}
+        self.ifaces = {}
         self.mgr, player = _make_manager({"manage_external_players": True})
         player.roster = PlayerRoster([])
         self.roster = player.roster
@@ -636,6 +639,74 @@ class TestFailingPlayer(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(self.VLC, self.mgr.players)
         self.assertIn(self.SPOTIFY, self.mgr.players)
         self.assertEqual(self.mgr.main_player, self.SPOTIFY)
+
+
+class TestClosedPlayer(TestFailingPlayer):
+    """A player whose name leaves the bus is lost at the next scan, and the
+    signals of a lost proxy change nothing."""
+
+    def setUp(self):
+        super().setUp()
+        del self.mgr._create_player_handler  # the real signal wiring
+
+    async def signal_playing(self, iface):
+        callback = iface.on_properties_changed.call_args[0][0]
+        await callback("org.mpris.MediaPlayer2.Player",
+                       {"PlaybackStatus": MagicMock(value="Playing")}, [])
+
+    async def test_a_closed_main_player_is_lost_at_the_next_scan(self):
+        await self.mgr.scan_players()
+        self.assertEqual(self.mgr.main_player, self.VLC)
+        self.on_bus([])  # the player exits
+        with patch.object(self.mgr, "handle_lost_player",
+                          wraps=self.mgr.handle_lost_player) as lost:
+            await self.tick()
+            self.assertNotIn(self.VLC, self.mgr.players)
+            self.assertIsNone(self.mgr.main_player)
+            self.assertEqual(self.roster.adapters, [])
+            for _ in range(10):
+                await self.tick()
+            self.assertEqual(lost.await_count, 1)
+        self.assertNotIn(self.VLC, self.mgr.players)
+        self.assertIsNone(self.mgr.main_player)
+        self.assertEqual(self.mgr._player_fails, {})
+
+    async def test_a_closed_player_that_comes_back_is_queried_again(self):
+        await self.mgr.scan_players()
+        self.on_bus([])
+        await self.tick()
+        self.metadata_calls.clear()
+        self.on_bus([self.VLC])
+        await self.tick()
+        self.assertGreater(self.metadata_calls[self.VLC].await_count, 0)
+        self.assertIn(self.VLC, self.mgr.players)
+        self.assertEqual(self.mgr.main_player, self.VLC)
+
+    async def test_a_dropped_player_signal_does_not_make_it_main(self):
+        self.broken.add(self.VLC)
+        await self.mgr.scan_players()
+        await self.tick()
+        await self.tick()
+        self.assertNotIn(self.VLC, self.mgr.players)
+        await self.signal_playing(self.ifaces[self.VLC][0])
+        self.assertIsNone(self.mgr.main_player)
+        self.assertNotIn(self.VLC, self.mgr.player_meta)
+
+    async def test_the_old_proxy_of_a_restarted_player_is_ignored(self):
+        await self.mgr.scan_players()
+        self.on_bus([])
+        await self.tick()
+        self.on_bus([self.VLC])
+        await self.tick()
+        old, new = self.ifaces[self.VLC][0], self.ifaces[self.VLC][-1]
+        self.assertIsNot(old, new)
+        with patch.object(self.mgr, "handle_sync_player",
+                          new=AsyncMock()) as sync:
+            self.mgr.player_meta[self.VLC]["state"] = "Paused"
+            await self.signal_playing(old)
+            self.mgr.player_meta[self.VLC]["state"] = "Paused"
+            await self.signal_playing(new)
+            self.assertEqual(sync.await_count, 1)
 
 
 class TestHandleLostPlayer(unittest.IsolatedAsyncioTestCase):

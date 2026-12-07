@@ -102,7 +102,7 @@ With `manage_external_players: true`, `ExternalPlayerManager` scans the session 
 - **Roster.** Each external player joins the player roster as an `MprisPlayerAdapter`. `handle_MPRIS_takeover` skips these adapters, because stopping the player that triggered the takeover would end its playback.
 - **Control.** For an `MPRIS` track while `manage_external_players` is on, `next`, `previous` and `resume` go to the main external player. `pause` goes to every external player that is playing.
 - **Polling.** One cycle scans for players, waits `mpris_poll_interval` seconds, queries each known player (some browsers send no event on autoplay), and waits again.
-- **Failures.** After three failed queries in a row, the manager removes the player: the player leaves the roster and stops being the main player. The manager does not query that name again until it leaves the session bus. A player that starts again with the same name is queried again.
+- **Lost players.** The manager removes a player when its name is not on the session bus at a scan, or after three failed queries in a row. A removed player leaves the roster, stops being the main player, and its signals have no effect. The manager does not add a name again while that name stays on the bus after three failed queries. When the name leaves the bus, the manager forgets the failures, and a player that starts again with that name is queried again.
 
 ## Configuration
 
@@ -120,6 +120,7 @@ With `manage_external_players: true`, `ExternalPlayerManager` scans the session 
 
 - `CanSeek` and `CanPause` follow the routing table in `ovos_media/player/roster.py`, not a fixed answer.
 - Variable playback speed is not exposed.
+- A player that exits and starts again between two scans keeps its name on the bus. After three failed queries, that name stays out until a scan does not find it.
 - `ovos_media/mpris/loop.py` patches `dbus_next` at import time (`patch_dbus_next`) to ignore malformed introspection XML from some players.
 
 ---

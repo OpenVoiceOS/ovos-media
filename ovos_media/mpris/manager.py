@@ -458,6 +458,9 @@ class ExternalPlayerManager:
             raise Exception(reply.body[0])
 
         names = reply.body[0]
+        for name in list(self.players):
+            if name not in names:
+                await self.handle_lost_player(name)
         for gone in [n for n in self._player_fails if n not in names]:
             del self._player_fails[gone]
 
@@ -498,6 +501,9 @@ class ExternalPlayerManager:
         async def on_properties_changed(interface_name,
                                         changed_properties,
                                         invalidated_properties):
+            # a lost player, or an earlier proxy of a restarted one
+            if self.players.get(name) is not player:
+                return
             for changed, variant in changed_properties.items():
                 player_name = properties.bus_name
                 if player_name in self.ignored_players:
