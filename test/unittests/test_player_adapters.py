@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 from ovos_bus_client.message import Message
 from ovos_plugin_manager.templates.media import PlaybackEvent
 from ovos_utils.fakebus import FakeBus
-from ovos_utils.ocp import MediaState, TrackState
+from ovos_utils.ocp import MediaState, PlaybackType, PlayerState, TrackState
 
 from ovos_media.media_backends.audio import AudioService
 from ovos_media.player.adapters import (OPMBackendAdapter, PlayerAdapter,
@@ -293,3 +293,49 @@ class TestAdapterContract(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSkillVerbsNeedASkill(unittest.TestCase):
+    """A skill verb goes out only when a skill renders the track."""
+
+    def setUp(self):
+        from ovos_media.player import OCPMediaPlayer
+        self.bus = FakeBus()
+        self.emitted = []
+        self.bus.on("message", lambda m: self.emitted.append(Message.deserialize(m)))
+        self.player = OCPMediaPlayer(self.bus, config={})
+        self.addCleanup(self.player.shutdown)
+
+    def _skill_types(self):
+        return [m.msg_type for m in self.emitted
+                if m.msg_type.startswith("ovos.common_play.")
+                and m.msg_type.rsplit(".", 1)[-1] in
+                ("play", "pause", "resume", "stop", "next", "previous", "seek")
+                and m.msg_type != "ovos.common_play.search.stop"]
+
+    def test_stop_without_a_skill_emits_no_skill_verb(self):
+        self.player.now_playing.skill_id = ""
+        self.player.stop()
+        self.assertEqual(self._skill_types(), [])
+        self.assertEqual(self.player.state, PlayerState.STOPPED)
+
+    def test_no_adapter_verb_emits_without_a_skill(self):
+        self.player.now_playing.skill_id = ""
+        adapter = self.player.roster.get("skill")
+        self.emitted.clear()
+        adapter.play()
+        adapter.pause()
+        adapter.resume()
+        adapter.stop()
+        adapter.next()
+        adapter.prev()
+        adapter.seek(1000)
+        self.assertEqual(self.emitted, [])
+
+    def test_stop_with_a_skill_reaches_that_skill(self):
+        self.player.now_playing.skill_id = "skill-a.openvoiceos"
+        self.player.now_playing.playback = PlaybackType.SKILL
+        self.player.stop()
+        self.assertIn("ovos.common_play.skill-a.openvoiceos.stop",
+                      self._skill_types())
+        self.assertEqual(self.player.state, PlayerState.STOPPED)
