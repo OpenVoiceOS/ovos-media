@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.2.5a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.5a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.4a1...4.2.5a1)
+
+**Closed issues:**
+
+- A TRACK\_START, PAUSED or RESUMED of an earlier track is read as an event of the current track [\#290](https://github.com/OpenVoiceOS/ovos-media/issues/290)
+- A play right after a stop makes the stop's END\_OF\_MEDIA call play\_next [\#285](https://github.com/OpenVoiceOS/ovos-media/issues/285)
+- A PluginStream in the queue makes play\_media raise AttributeError [\#267](https://github.com/OpenVoiceOS/ovos-media/issues/267)
+
+**Merged pull requests:**
+
+- fix: the end of a stop does not advance the queue after a later play [\#294](https://github.com/OpenVoiceOS/ovos-media/pull/294) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: a late TRACK\_START, PAUSED or RESUMED of an earlier track is dropped [\#293](https://github.com/OpenVoiceOS/ovos-media/pull/293) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: a PluginStream in the queue plays and raises no AttributeError [\#292](https://github.com/OpenVoiceOS/ovos-media/pull/292) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.4a1) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.3a1...4.2.4a1)
@@ -338,34 +354,17 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
 
-**Merged pull requests:**
-
-- feat: load every installed playback backend unless disabled in config [\#178](https://github.com/OpenVoiceOS/ovos-media/pull/178) ([JarbasAl](https://github.com/JarbasAl))
-- fix: validate ovos.common\_play.play payloads at the bus edge [\#177](https://github.com/OpenVoiceOS/ovos-media/pull/177) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.1a2) (2026-08-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a1...2.0.1a2)
-
-**Merged pull requests:**
-
-- test: follow ovos-utils length sanitisation in the MPRIS exporter [\#176](https://github.com/OpenVoiceOS/ovos-media/pull/176) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.1a1) (2026-08-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a9...2.0.1a1)
 
-**Merged pull requests:**
-
-- fix: refuse non-string uris at the bus edge [\#174](https://github.com/OpenVoiceOS/ovos-media/pull/174) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.0a9](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a9) (2026-08-18)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a8...2.0.0a9)
-
-**Merged pull requests:**
-
-- refactor: consolidate service wiring and reorganize tests by area [\#172](https://github.com/OpenVoiceOS/ovos-media/pull/172) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.0a8](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a8) (2026-08-18)
 
@@ -521,15 +520,15 @@
 
 ## [0.4.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.4.0a1) (2026-08-13)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.4a1...0.4.0a1)
-
-## [0.3.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.4a1) (2026-08-13)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a5...0.3.4a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a5...0.4.0a1)
 
 ## [0.3.3a5](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a5) (2026-08-13)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a4...0.3.3a5)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.4a1...0.3.3a5)
+
+## [0.3.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.4a1) (2026-08-13)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a4...0.3.4a1)
 
 ## [0.3.3a4](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a4) (2026-08-02)
 
