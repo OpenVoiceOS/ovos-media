@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from ovos_bus_client.message import Message
 from ovos_utils.fakebus import FakeBus
-from ovos_utils.ocp import MediaEntry, PlaybackType, Playlist
+from ovos_utils.ocp import MediaEntry, PlaybackType, Playlist, PluginStream
 
 from ovos_media.bus.schemas import validated_entries
 from ovos_media.player.queue import (AllFailed, KeepCurrent, PlayQueue,
@@ -54,6 +54,19 @@ class TestContainer(unittest.TestCase):
         q.add_entry(C, index=0)
         self.assertEqual(q.position, 2)
         self.assertEqual(q[q.position].uri, B.uri)
+
+    def test_plugin_stream_in_queue_matches_goto_track(self):
+        ps = PluginStream(stream="a", extractor_id="yt")
+        q = PlayQueue([ps])
+        other = PluginStream(stream="b", extractor_id="yt")
+        self.assertEqual((ps in q, ps.as_media_entry in q, other in q),
+                         (True, True, False))
+
+    def test_dict_in_queue_is_deserialized(self):
+        q = PlayQueue([A])
+        self.assertEqual(({"uri": A.uri, "title": A.title,
+                           "playback": PlaybackType.AUDIO} in q,
+                          {"uri": B.uri} in q), (True, False))
 
     def test_index_beyond_the_end_is_refused(self):
         q = PlayQueue([A])
