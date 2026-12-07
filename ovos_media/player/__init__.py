@@ -8,7 +8,7 @@ from ovos_media.mpris import OcpMprisExporter
 from ovos_media.bus.api import OCPBusApi
 from ovos_media.catalog import LikedSongsStore, MediaCatalog, PlayHistoryStore
 from ovos_media.bus.schemas import decode_seek, validated_entries
-from ovos_media.player.events import BackendEventsMixin
+from ovos_media.player.events import BackendEventsMixin, PLAY_EPOCH_CONTEXT_KEY
 from ovos_media.player.handlers import BusHandlersMixin
 from ovos_media.player.policy import QueuePolicyMixin
 from ovos_media.player.collection_names import COLLECTION_ALIASES  # noqa: F401 public path
@@ -479,6 +479,8 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
 
         invalid_media = self._play_msg_or_default("ovos.common_play.media.state",
                                                   {"state": MediaState.INVALID_MEDIA})
+        invalid_media.context = {**invalid_media.context,
+                                 PLAY_EPOCH_CONTEXT_KEY: self.dispatcher.epoch}
         if not self.validate_stream():
             LOG.warning("Stream Validation Failed")
             # handle_player_media_update speaks track_failed, stops, and

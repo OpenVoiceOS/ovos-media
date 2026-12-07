@@ -171,7 +171,7 @@ sequenceDiagram
 4. A later play, stop or reset raises the dispatcher epoch, and the retry is dropped.
 5. The player remembers failed URIs until a track plays. Shuffle skips them. When every track failed and shuffle or repeat is on, or when the repeated track failed, the player stops and speaks `playback_failed`.
 
-A stream that fails validation before any backend runs follows the same steps. The player emits `INVALID_MEDIA` itself, and the steps 2 to 5 apply.
+A stream that fails validation before any backend runs follows the same steps. The player emits `INVALID_MEDIA` itself, and the steps 2 to 5 apply. When a later play, stop or reset replaces the play before the player handles its `INVALID_MEDIA`, the failure has no effect.
 
 ## Limits
 

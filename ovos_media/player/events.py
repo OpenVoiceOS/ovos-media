@@ -7,6 +7,11 @@ from ovos_utils.ocp import MediaState, PlaybackType, PlayerState
 from ovos_media.bus.schemas import decode_media_state
 
 
+# the handler runs later on the dispatcher, and a play, stop or reset in
+# between bumps the epoch
+PLAY_EPOCH_CONTEXT_KEY = "_ocp_play_epoch"
+
+
 class BackendEventsMixin:
     """The OCPMediaPlayer methods that react to backend and media-state
     events. It holds no state: OCPMediaPlayer owns every attribute."""
@@ -57,6 +62,10 @@ class BackendEventsMixin:
 
     def handle_player_media_update(self, message):
         state = decode_media_state(message.data)
+        epoch = message.context.pop(PLAY_EPOCH_CONTEXT_KEY, None)
+        if epoch is not None and epoch != self.dispatcher.epoch:
+            LOG.debug("Ignoring INVALID_MEDIA of a play that a later command replaced")
+            return
         # a second END_OF_MEDIA stops here, so the queue advances once
         if state == self.media_state:
             return
