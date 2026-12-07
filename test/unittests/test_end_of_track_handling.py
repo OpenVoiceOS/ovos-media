@@ -469,7 +469,7 @@ def _make_service(bus=None, backends=None):
     svc.on_external_event = None
     svc.play_message_provider = None
     svc._deferred_stop_timer = None
-    svc._loaded_uris = collections.deque(maxlen=8)
+    svc._loaded_uris = collections.deque(maxlen=2)
     svc.bus = bus
     svc.namespace = "audio"
     svc.config = {}

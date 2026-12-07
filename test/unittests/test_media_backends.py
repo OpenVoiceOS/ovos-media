@@ -1484,6 +1484,38 @@ class TestUriProvenanceGuardsStaleEvents(unittest.TestCase):
         self.assertEqual(received, [PlaybackEvent.PAUSED,
                                     PlaybackEvent.RESUMED])
 
+    def _start_pause_resume_of(self, uris, reported):
+        svc, bus = _make_base_svc(namespace="audio")
+        b = _FullFakeBackend(uris=["spotify"], name="spotify")
+        svc.services = [b]
+        for uri in uris:
+            svc.play(uri)
+        emitted = []
+        bus.on("ovos.common_play.track.state",
+               lambda m: emitted.append(m.data["state"]))
+        received = []
+        svc.on_external_event = received.append
+        for event in (PlaybackEvent.TRACK_START, PlaybackEvent.PAUSED,
+                      PlaybackEvent.RESUMED):
+            b.report(event, uri=reported)
+        return emitted, received
+
+    def test_events_of_a_track_loaded_two_loads_back_pass(self):
+        emitted, received = self._start_pause_resume_of(
+            ["spotify:track:t", "spotify:track:x", "spotify:album:a"],
+            "spotify:track:t")
+        self.assertEqual(emitted, [TrackState.PLAYING_AUDIO])
+        self.assertEqual(received, [PlaybackEvent.PAUSED,
+                                    PlaybackEvent.RESUMED])
+
+    def test_known_limit_album_track_that_was_the_load_just_before_is_dropped(self):
+        """Known limit: ovos-media-plugin-spotify #83, the plugin reports a
+        track uri that the daemon did not load."""
+        emitted, received = self._start_pause_resume_of(
+            ["spotify:track:t", "spotify:album:a"], "spotify:track:t")
+        self.assertEqual(emitted, [])
+        self.assertEqual(received, [])
+
     def test_end_of_media_of_a_never_loaded_uri_is_dropped(self):
         svc, bus = _make_base_svc(namespace="audio")
         b = _FullFakeBackend(uris=["spotify"], name="spotify")

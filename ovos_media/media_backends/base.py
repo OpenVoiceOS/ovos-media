@@ -1,4 +1,3 @@
-import abc
 import threading
 import time
 from collections import deque
@@ -155,8 +154,8 @@ class BaseMediaService:
         # — an orphaned timer used to survive a stop and fire into an
         # already shut-down service.
         self._deferred_stop_timer: Optional[threading.Timer] = None
-        # The last uris that _play() loaded, kept across stops.
-        self._loaded_uris: deque = deque(maxlen=8)
+        # The current load and the load just before it, kept across stops.
+        self._loaded_uris: deque = deque(maxlen=2)
 
     def _emit(self, topic: str, data: Optional[dict] = None) -> None:
         """Emit *topic*/*data*, carrying the session of the play request
@@ -405,7 +404,7 @@ class BaseMediaService:
         the same backend instance, so the ``uri`` of the event is also
         checked. ERROR, END_OF_MEDIA and STOPPED are dropped when the uri is
         not the loaded uri. TRACK_START, PAUSED and RESUMED are dropped only
-        when the uri is an earlier loaded uri. An event with no ``uri``
+        when the uri is the uri loaded just before. An event with no ``uri``
         passes. No plugin verb is called under service_lock.
         """
         with self.service_lock:
