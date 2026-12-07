@@ -1431,22 +1431,42 @@ class TestUriProvenanceGuardsStaleEvents(unittest.TestCase):
 
         self.assertEqual(emitted, [])
 
-    def test_track_start_is_not_uri_gated(self):
-        """Only the destructive events (ERROR/END_OF_MEDIA) are uri-gated -
-        a stale TRACK_START/PAUSED/etc is already excluded by the ordinary
-        backend-identity check, and this pins that scope is deliberate, not
-        incidental."""
+    def _two_tracks_loaded(self):
         svc, bus = _make_base_svc(namespace="audio")
         b = _FullFakeBackend(uris=["http"], name="vlc")
         svc.services = [b]
-
         svc.play("http://example.com/track1.mp3")
         svc.play("http://example.com/track2.mp3")
+        return svc, bus, b
 
+    def test_late_track_start_of_track1_after_track2_loaded_is_dropped(self):
+        svc, bus, b = self._two_tracks_loaded()
         emitted = []
-        bus.on("ovos.common_play.track.state", lambda m: emitted.append(m))
+        bus.on("ovos.common_play.track.state",
+               lambda m: emitted.append(m.data["state"]))
+
         b.report(PlaybackEvent.TRACK_START, uri="http://example.com/track1.mp3")
-        self.assertEqual(len(emitted), 1)
+        self.assertEqual(emitted, [])
+
+        b.report(PlaybackEvent.TRACK_START, uri="http://example.com/track2.mp3")
+        self.assertEqual(emitted, [TrackState.PLAYING_AUDIO])
+
+        b.report(PlaybackEvent.TRACK_START)
+        self.assertEqual(emitted, [TrackState.PLAYING_AUDIO,
+                                   TrackState.PLAYING_AUDIO])
+
+    def test_late_paused_and_resumed_of_track1_after_track2_loaded_are_dropped(self):
+        for event in (PlaybackEvent.PAUSED, PlaybackEvent.RESUMED):
+            with self.subTest(event=event):
+                svc, bus, b = self._two_tracks_loaded()
+                received = []
+                svc.on_external_event = received.append
+
+                b.report(event, uri="http://example.com/track1.mp3")
+                self.assertEqual(received, [])
+
+                b.report(event, uri="http://example.com/track2.mp3")
+                self.assertEqual(received, [event])
 
 
 class TestNoDeadlockOnSynchronousReport(unittest.TestCase):
