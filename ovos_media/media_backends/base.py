@@ -241,6 +241,10 @@ class BaseMediaService:
 
         try:
             fallback = [player_name] if player_name == plug_name else [player_name, plug_name]
+            if "-plugin-" in plug_name:
+                short_name = plug_name.split("-plugin-", 1)[1]
+                if short_name and short_name not in fallback:
+                    fallback.append(short_name)
             service.aliases = plug_cfg.get("aliases", []) or fallback
             service.name = player_name
             if _is_remote(service):
@@ -318,6 +322,7 @@ class BaseMediaService:
 
         # Sort services so local services are checked first
         self.services = local + remote
+        self._warn_unknown_preferred()
 
         if not self.services:
             LOG.error(
@@ -346,6 +351,19 @@ class BaseMediaService:
 
         self._loaded.set()  # Report services loaded
         return self.services
+
+    def _warn_unknown_preferred(self) -> None:
+        """Log one warning for each name of the preferred list, as read at
+        load, that no loaded backend has as its name or alias."""
+        key = f"preferred_{self.namespace}_services"
+        known = []
+        for s in self.services:
+            known += [s.name] + [a for a in s.aliases if a != s.name]
+        for name in self.config.get(key) or []:
+            if name not in known:
+                LOG.warning(f"{key}: {name!r} "
+                            f"matches no loaded backend - loaded names and "
+                            f"aliases: {known}")
 
     def get_preferred_players(self):
         """Return the ordered list of preferred backend names for this service.

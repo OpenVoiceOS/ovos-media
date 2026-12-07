@@ -33,7 +33,7 @@ In `~/.config/mycroft/mycroft.conf`, under the `"media"` key. See [Configuration
 
 ## How do I choose a backend?
 
-List names in `preferred_audio_services`, `preferred_video_services` or `preferred_web_services`. The player tries the first loaded plugin that the list names. When it cannot play the URI, the daemon tries the backend that plays the track, then the first backend that can. See [Backends](backends.md#how-the-daemon-picks-a-backend).
+List names in `preferred_audio_services`, `preferred_video_services` or `preferred_web_services`. A name is the key of a `*_players` entry, one of its aliases, the entry-point name, or the short name after `-plugin-` (`mpv`). The player tries the first loaded plugin that the list names. A name that matches no loaded backend gives a warning at start. When it cannot play the URI, the daemon tries the backend that plays the track, then the first backend that can. See [Backends](backends.md#how-the-daemon-picks-a-backend).
 
 ## Which backends exist?
 
