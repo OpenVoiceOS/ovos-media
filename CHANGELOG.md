@@ -1,19 +1,29 @@
 # Changelog
 
-## [4.2.6a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.6a1) (2026-12-07)
+## [4.2.7a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.7a1) (2026-12-07)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.4a1...4.2.6a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.5a1...4.2.7a1)
 
 **Closed issues:**
 
 - A TRACK\_START, PAUSED or RESUMED of an earlier track is read as an event of the current track [\#290](https://github.com/OpenVoiceOS/ovos-media/issues/290)
+
+**Merged pull requests:**
+
+- fix: a late TRACK\_START, PAUSED or RESUMED of an earlier track is dropped [\#293](https://github.com/OpenVoiceOS/ovos-media/pull/293) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.5a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.5a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.4a1...4.2.5a1)
+
+**Closed issues:**
+
 - A play right after a stop makes the stop's END\_OF\_MEDIA call play\_next [\#285](https://github.com/OpenVoiceOS/ovos-media/issues/285)
 - A PluginStream in the queue makes play\_media raise AttributeError [\#267](https://github.com/OpenVoiceOS/ovos-media/issues/267)
 
 **Merged pull requests:**
 
 - fix: the end of a stop does not advance the queue after a later play [\#294](https://github.com/OpenVoiceOS/ovos-media/pull/294) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: a late TRACK\_START, PAUSED or RESUMED of an earlier track is dropped [\#293](https://github.com/OpenVoiceOS/ovos-media/pull/293) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: a PluginStream in the queue plays and raises no AttributeError [\#292](https://github.com/OpenVoiceOS/ovos-media/pull/292) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [4.2.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.4a1) (2026-12-07)
