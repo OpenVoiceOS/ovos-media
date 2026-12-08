@@ -1,8 +1,24 @@
 # Changelog
 
+## [4.2.8a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.8a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.7a1...4.2.8a1)
+
+**Closed issues:**
+
+- A preferred backend name that matches nothing is ignored without a warning [\#269](https://github.com/OpenVoiceOS/ovos-media/issues/269)
+
+**Merged pull requests:**
+
+- fix: a short plugin name selects a preferred backend, and an unknown name logs a warning [\#296](https://github.com/OpenVoiceOS/ovos-media/pull/296) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.7a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.7a1) (2026-12-07)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.5a1...4.2.7a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.6a1...4.2.7a1)
+
+## [4.2.6a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.6a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.5a1...4.2.6a1)
 
 **Closed issues:**
 
@@ -352,10 +368,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
 
-**Merged pull requests:**
-
-- fix: emit the previous-track verb the workshop base class listens on [\#182](https://github.com/OpenVoiceOS/ovos-media/pull/182) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.0.2a1)
@@ -542,15 +554,15 @@
 
 ## [0.3.3a4](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a4) (2026-08-02)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a3...0.3.3a4)
-
-## [0.3.3a3](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a3) (2026-08-02)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a2...0.3.3a3)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a2...0.3.3a4)
 
 ## [0.3.3a2](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a2) (2026-08-02)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a1...0.3.3a2)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a3...0.3.3a2)
+
+## [0.3.3a3](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a3) (2026-08-02)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a1...0.3.3a3)
 
 ## [0.3.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a1) (2026-08-02)
 
