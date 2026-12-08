@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.9a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.9a1) (2026-12-08)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.8a1...4.2.9a1)
+
+**Merged pull requests:**
+
+- fix: send no skill verb when no skill renders the track, and stop all players when one fails [\#300](https://github.com/OpenVoiceOS/ovos-media/pull/300) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.8a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.8a1) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.7a1...4.2.8a1)
@@ -348,10 +356,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.2a1...2.2.0a1)
 
-**Closed issues:**
-
-- No way to read back the disambiguation candidates or the liked list [\#184](https://github.com/OpenVoiceOS/ovos-media/issues/184)
-
 **Merged pull requests:**
 
 - feat: answer disambiguation and likes queries [\#186](https://github.com/OpenVoiceOS/ovos-media/pull/186) ([JarbasAl](https://github.com/JarbasAl))
@@ -359,10 +363,6 @@
 ## [2.1.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.2a1) (2026-09-02)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.1a1...2.1.2a1)
-
-**Merged pull requests:**
-
-- fix: accept uri schemes that a loaded backend claims [\#185](https://github.com/OpenVoiceOS/ovos-media/pull/185) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
