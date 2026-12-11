@@ -18,7 +18,7 @@ Three invariants hold the representation together:
 import unittest
 from unittest.mock import patch
 
-import orjson
+import meteorjson as orjson
 
 from ovos_utils.fakebus import FakeBus
 from ovos_utils.ocp import MediaEntry, MediaType, PlaybackType
