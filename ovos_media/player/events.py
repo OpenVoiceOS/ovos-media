@@ -8,6 +8,11 @@ from ovos_media.bus.schemas import decode_media_state
 from ovos_media.media_backends.base import STOP_END_CONTEXT_KEY
 
 
+# the handler runs later on the dispatcher, and a play, stop or reset in
+# between bumps the epoch
+PLAY_EPOCH_CONTEXT_KEY = "_ocp_play_epoch"
+
+
 class BackendEventsMixin:
     """The OCPMediaPlayer methods that react to backend and media-state
     events. It holds no state: OCPMediaPlayer owns every attribute."""
@@ -63,6 +68,10 @@ class BackendEventsMixin:
             LOG.debug("Ignoring the end of a stop that a later play replaced")
             return
         state = decode_media_state(message.data)
+        epoch = message.context.pop(PLAY_EPOCH_CONTEXT_KEY, None)
+        if epoch is not None and epoch != self.dispatcher.epoch:
+            LOG.debug("Ignoring INVALID_MEDIA of a play that a later command replaced")
+            return
         # a second END_OF_MEDIA stops here, so the queue advances once
         if state == self.media_state:
             return
