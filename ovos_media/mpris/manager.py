@@ -31,6 +31,11 @@ from ovos_media.mpris.exporter import submit_to_player
 ICON_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "qt5", "images")
 
 
+# a player that fails this many queries in a row is dropped until its name
+# leaves the bus
+MAX_QUERY_FAILS = 3
+
+
 class ExternalPlayerManager:
     """Watches the other MPRIS players and applies the takeover policy."""
 
@@ -191,6 +196,8 @@ class ExternalPlayerManager:
             self.player_meta.pop(name)
         if name in self.players:
             self.players.pop(name)
+        if name == self.main_player:
+            self.main_player = None
         self._unregister_adapter(name)
 
     async def handle_sync_player(self, data):
@@ -450,11 +457,19 @@ class ExternalPlayerManager:
         if reply.message_type == DbusMessageType.ERROR:
             raise Exception(reply.body[0])
 
+        names = reply.body[0]
+        for name in list(self.players):
+            if name not in names:
+                await self.handle_lost_player(name)
+        for gone in [n for n in self._player_fails if n not in names]:
+            del self._player_fails[gone]
+
         players = []
-        for name in reply.body[0]:
+        for name in names:
             if "org.mpris.MediaPlayer2" in name:
                 if name.startswith("org.mpris.MediaPlayer2.kdeconnect.") or \
                         name in self.players or \
+                        self._player_fails.get(name, 0) >= MAX_QUERY_FAILS or \
                         name in self.ignored_players:
                     continue
                 await self.handle_new_player({"name": name})
@@ -486,6 +501,9 @@ class ExternalPlayerManager:
         async def on_properties_changed(interface_name,
                                         changed_properties,
                                         invalidated_properties):
+            # a lost player, or an earlier proxy of a restarted one
+            if self.players.get(name) is not player:
+                return
             for changed, variant in changed_properties.items():
                 player_name = properties.bus_name
                 if player_name in self.ignored_players:
@@ -570,7 +588,7 @@ class ExternalPlayerManager:
         await self.handle_sync_player(ocp_data)
 
     async def query_player(self, name):
-        if self._player_fails.get(name, 0) >= 3:
+        if self._player_fails.get(name, 0) >= MAX_QUERY_FAILS:
             # do not keep querying players that dont expose full mpris functionality
             return
         if name not in self.players:
@@ -601,10 +619,8 @@ class ExternalPlayerManager:
             await self.update_player_meta(name, meta)
             self._player_fails[name] = 0
         except Exception as e:  # chromium / player closed
-            if name not in self._player_fails:
-                self._player_fails[name] = 0
-            self._player_fails[name] += 1
-            if self._player_fails[name] > 3:
+            self._player_fails[name] = self._player_fails.get(name, 0) + 1
+            if self._player_fails[name] == MAX_QUERY_FAILS:
                 LOG.debug(f"failed to query player {name}")
                 await self.handle_lost_player(name)
 
