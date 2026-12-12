@@ -138,6 +138,8 @@ class PlayQueue:
         return self._members()[idx]
 
     def __contains__(self, entry) -> bool:
+        if isinstance(entry, PluginStream):
+            entry = entry.as_media_entry
         return entry in self._members()
 
     def __repr__(self) -> str:
