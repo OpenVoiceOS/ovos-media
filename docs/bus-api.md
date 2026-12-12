@@ -50,6 +50,14 @@ This page lists every topic that the daemon answers, and the messages that it em
 | `recognizer_loop:record_end` | `handle_record_end` | Waits up to 8 seconds for `speak`. With none, it uncorks. It runs at the edge, not on the dispatcher. |
 | `ovos.utterance.handled` | `handle_utterance_handled` | Resumes a corked player, or restores the volume of a ducked one. |
 
+### Legacy topics (gated, run on the dispatcher)
+
+| Topic | Handler | Payload and effect |
+| :--- | :--- | :--- |
+| `ovos.common_play.search.populate` | `handle_search_populate` | `{"playlist": [...], "replace": false, "sort_by_conf": true}` changes the search results that `ovos.common_play.disambiguation` returns. With `replace` true, the list replaces the results, and an empty list clears them. With `replace` false, each entry is added to the end. With `sort_by_conf` true, the results are sorted by `match_confidence`, highest first. An absent or non-list `playlist` keeps the results. |
+
+OCP-1 does not name `ovos.common_play.search.populate`. The OCP pipeline sends it after `ovos.common_play.play` with all the search results. In OCP-1, the `disambiguation` field of `ovos.common_play.play` carries the search results. A play request with an empty or absent `disambiguation` sets the search results to its `playlist`.
+
 ### Not gated
 
 | Topic | Handler | Payload and effect |
