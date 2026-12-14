@@ -6,12 +6,13 @@ and shuffle intents, and the liked-songs search results the OCP pipeline
 asks for.
 """
 import re
+from fractions import Fraction
 from os.path import dirname
 from typing import Optional
 
+from numtag import Kind, tag_numbers
 from ovos_bus_client.message import Message
 from ovos_config import Configuration
-from ovos_number_parser import extract_number
 from ovos_utils.ocp import MediaType, PlaybackType, PlayerState
 from ovos_workshop.decorators.ocp import ocp_search
 from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
@@ -29,6 +30,15 @@ RESOURCES_DIR = dirname(__file__)
 # matches the bare "a minute"/"a second" idiom (understood as 1), not any
 # other "a ..." ("a bit", "a moment") which carries no amount at all
 _A_UNIT = re.compile(r"\ba (minute|second)s?\b")
+
+
+def _first_number(text: str, lang: str) -> Optional[float]:
+    """The value of the first non-ordinal number in *text*, or None."""
+    for mention in tag_numbers(text, lang):
+        if mention.kind is not Kind.ORDINAL:
+            value = Fraction(mention.value)
+            return int(value) if value.denominator == 1 else float(value)
+    return None
 
 
 class OCPVoiceSkill(OVOSCommonPlaybackSkill):
@@ -342,8 +352,8 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         nudge, never a silent near-zero seek.
         """
         utterance = message.data.get("utterance", "")
-        amount = extract_number(utterance, lang=self.lang)
-        if amount is False or amount is None:
+        amount = _first_number(utterance, self.lang)
+        if amount is None:
             match = _A_UNIT.search(utterance)
             if match is None:
                 return 10
