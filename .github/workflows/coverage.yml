@@ -9,4 +9,7 @@ jobs:
     uses: OpenVoiceOS/gh-automations/.github/workflows/coverage.yml@dev
     with:
       test_extras: "test"
+      # Test-extra resolution reverts the harness to 1.6.15a1. Restore the
+      # MediaBackend v2 harness before pytest starts.
+      pre_test_command: "uv pip install --force-reinstall --no-deps 'ovoscope[media]==1.16.4a2'"
     secrets: inherit
