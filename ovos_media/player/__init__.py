@@ -755,6 +755,15 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             self._milliseconds(self.now_playing.position,
                                "now_playing.position"))
         if position is None:
+            if self.playback_type == PlaybackType.SKILL and \
+                    self._resolve_can_seek(self.playback_type):
+                # The skill declared can_seek but reports no position, so
+                # only it can resolve the relative offset; dropping the
+                # request here would lose it silently (OCP-1 §4.2.2, §4.3.1).
+                for adapter in self.roster.route("seek", self.playback_type,
+                                                 can_seek=True):
+                    adapter.seek_relative(seek["seconds"])
+                return
             LOG.debug("no track position is known, ignoring the relative seek")
             return
         self.seek(int(max(0, position + seek["seconds"] * 1000)))

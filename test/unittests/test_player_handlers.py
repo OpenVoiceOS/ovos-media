@@ -343,6 +343,39 @@ class TestHandleSeekRequest(unittest.TestCase):
                                      {"seconds": 5}))
         p.seek.assert_not_called()
 
+    def test_relative_seek_reaches_a_can_seek_skill_with_no_position(self):
+        """OCP-1 §4.3.1/§4.2.2: a skill that declared can_seek but reports
+        no position must receive the relative offset itself - the player
+        has no base to resolve it against, and dropping it loses the
+        user's request silently."""
+        p = make_player(PlaybackType.SKILL)
+        p.media.can_seek.return_value = True
+        p.now_playing.position = None
+        p.seek = MagicMock()
+        emitted = []
+        p.bus.on("ovos.common_play.test.skill.seek",
+                 lambda m: emitted.append(m))
+        p.handle_seek_request(Message("ovos.common_play.seek",
+                                      {"seconds": 30}))
+        p.seek.assert_not_called()
+        self.assertEqual(len(emitted), 1)
+        self.assertEqual(emitted[0].data, {"seconds": 30})
+
+    def test_relative_seek_still_dropped_for_a_skill_without_can_seek(self):
+        """The delegation above must not widen: absent the can_seek
+        declaration the skill's rendering stays non-seekable (§4.3.1)."""
+        p = make_player(PlaybackType.SKILL)
+        p.media.can_seek.return_value = False
+        p.now_playing.position = None
+        p.seek = MagicMock()
+        emitted = []
+        p.bus.on("ovos.common_play.test.skill.seek",
+                 lambda m: emitted.append(m))
+        p.handle_seek_request(Message("ovos.common_play.seek",
+                                      {"seconds": 30}))
+        p.seek.assert_not_called()
+        self.assertEqual(emitted, [])
+
     def test_seek_with_non_numeric_seconds_is_ignored(self):
         """A non-numeric 'seconds' payload must not raise TypeError from the
         `* 1000` multiplication — it should be logged and ignored instead."""

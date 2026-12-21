@@ -360,6 +360,39 @@ class TestRealPlayerStatusResponder(unittest.TestCase):
         self.assertIn("Real Artist", spoken[0])
 
 
+class TestRealPreviewStatusWiring(unittest.TestCase):
+    """What's-next reads the preview a real player publishes, not a canned dict."""
+
+    def _spoken_next(self, player):
+        bus = FakeBus()
+        player.state = PlayerState.PLAYING
+        player.media_state = MediaState.LOADED_MEDIA
+        player.now_playing.title = "Alpha"
+        player.now_playing.artist = "Artist"
+        player.now_playing.image = ""
+        player.now_playing.media_type = MediaType.GENERIC
+        player.now_playing.as_dict = {}
+        player.bus = bus
+        bus.on("ovos.common_play.status", player.handle_status)
+        player.publish_snapshot()
+        skill = _make_skill(bus)
+        spoken = []
+        bus.on("speak", lambda m: spoken.append(m.data["utterance"]))
+        skill.handle_what_next(Message("what_next"))
+        self.assertEqual(len(spoken), 1)
+        return spoken[0]
+
+    def test_next_track_reaches_status_from_the_real_queue(self):
+        p = _make_next_track_player([_entry("Alpha"), _entry("Beta")], position=0)
+        self.assertIn("Beta", self._spoken_next(p))
+
+    def test_shuffle_hint_reaches_status_from_the_real_player(self):
+        p = _make_next_track_player([_entry("Alpha"), _entry("Beta")],
+                                    position=0, shuffle=True)
+        utterance = self._spoken_next(p).lower()
+        self.assertTrue(any(w in utterance for w in ("surprise", "shuffle")))
+
+
 class TestFiveIntentsRegistered(unittest.TestCase):
     """False-green guard: if any of the five .intent files is ever
     removed or renamed, this must fail instead of
