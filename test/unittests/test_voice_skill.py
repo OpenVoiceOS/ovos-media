@@ -911,6 +911,38 @@ class TestSeekIntents(unittest.TestCase):
             self._utterance("seek_forward", "skip forward 2 minutes 30 seconds"))
         self.assertEqual(received, [{"seconds": 120}])
 
+    def test_backward_seek_with_negative_amount_still_moves_backward(self):
+        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
+        received = []
+        bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
+        skill.handle_seek_backward(
+            self._utterance("seek_backward", "go back minus 30 seconds"))
+        self.assertEqual(received, [{"seconds": -30}])
+
+    def test_forward_seek_with_negative_amount_still_moves_forward(self):
+        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
+        received = []
+        bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
+        skill.handle_seek_forward(
+            self._utterance("seek_forward", "skip forward minus 30 seconds"))
+        self.assertEqual(received, [{"seconds": 30}])
+
+    def test_spelled_fraction_does_not_become_a_seek_amount(self):
+        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
+        received = []
+        bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
+        skill.handle_seek_forward(
+            self._utterance("seek_forward", "skip forward the second half"))
+        self.assertEqual(received, [{"seconds": 10}])
+
+    def test_spelled_fraction_with_unit_does_not_become_a_seek_amount(self):
+        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
+        received = []
+        bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
+        skill.handle_seek_forward(
+            self._utterance("seek_forward", "skip forward half a minute"))
+        self.assertEqual(received, [{"seconds": 10}])
+
 
 class TestWhatShuffle(unittest.TestCase):
     def test_speaks_shuffle_on(self):

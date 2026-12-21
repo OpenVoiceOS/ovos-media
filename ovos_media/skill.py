@@ -12,6 +12,7 @@ from typing import Optional
 from ovos_bus_client.message import Message
 from ovos_config import Configuration
 from ovos_number_parser import extract_number
+from ovos_number_parser import is_fractional, is_ordinal
 from ovos_utils.ocp import MediaType, PlaybackType, PlayerState
 from ovos_workshop.decorators.ocp import ocp_search
 from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
@@ -29,6 +30,56 @@ RESOURCES_DIR = dirname(__file__)
 # matches the bare "a minute"/"a second" idiom (understood as 1), not any
 # other "a ..." ("a bit", "a moment") which carries no amount at all
 _A_UNIT = re.compile(r"\ba (minute|second)s?\b")
+
+# word tokens for the spelled-fraction/ordinal guard in _extract_seconds
+_TOKEN = re.compile(r"\d+(?:[.,]\d+)?|[^\W\d_]+", re.UNICODE)
+# articles that turn a following ordinal into a count ("a second" = one
+# second), not a position in a sequence
+_ARTICLES = {"a", "an", "um", "uma", "un", "una", "uno", "une",
+             "een", "ein", "eine", "ett", "en", "et"}
+
+
+def _parser_call(fn, text, lang):
+    """Run an ovos-number-parser predicate on *text*.
+
+    Returns None when the call raises, so an unsupported language never
+    breaks seek parsing.
+    """
+    try:
+        return fn(text, lang)
+    except Exception:
+        return None
+
+
+def _spelled_fraction_or_ordinal(utterance: str, lang: str) -> bool:
+    """True when the utterance's number is a spelled fraction or ordinal.
+
+    extract_number reads "the second half" as 0.5 and "half" as 0.5; a
+    seek distance is never a fraction or a position in a sequence, so
+    such an utterance falls back to the default nudge. An ordinal
+    preceded by a digit, an article or another number word is a count
+    ("1 second", "a second", "trinta segundos") and stays valid.
+    """
+    tokens = _TOKEN.findall(utterance.lower())
+    for i, token in enumerate(tokens):
+        if any(c.isdigit() for c in token):
+            continue
+        if _parser_call(is_fractional, token, lang):
+            return True
+        if i + 1 < len(tokens):
+            bigram = f"{token} {tokens[i + 1]}"
+            if not any(c.isdigit() for c in bigram) \
+                    and _parser_call(is_fractional, bigram, lang):
+                return True
+        if _parser_call(is_ordinal, token, lang):
+            prev = tokens[i - 1] if i else ""
+            if any(c.isdigit() for c in prev) or prev in _ARTICLES:
+                continue
+            prev_number = _parser_call(extract_number, prev, lang)
+            if prev_number is not False and prev_number is not None:
+                continue
+            return True
+    return False
 
 
 class OCPVoiceSkill(OVOSCommonPlaybackSkill):
@@ -349,7 +400,10 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
                 return 10
             amount = 1
             return amount * 60 if match.group(1) == "minute" else amount
-        return amount * 60 if "minute" in utterance else amount
+        if _spelled_fraction_or_ordinal(utterance, self.lang):
+            return 10
+        value = amount * 60 if "minute" in utterance else amount
+        return abs(value)
 
     def handle_seek_forward(self, message):
         if not self._is_default_session(message):
@@ -363,7 +417,7 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
             self.speak_dialog("cannot_control_device")
             return
         seconds = self._extract_seconds(message)
-        self.bus.emit(message.forward("ovos.common_play.seek", {"seconds": -seconds}))
+        self.bus.emit(message.forward("ovos.common_play.seek", {"seconds": -abs(seconds)}))
 
     @ocp_search()
     def search_db(self, phrase, media_type):
