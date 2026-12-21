@@ -21,6 +21,3 @@ jobs:
       # the GUI-removal restructure, and older ovoscope harness builds
       # unconditionally patched it, AttributeError-ing on construction.
       pre_install_pip: "ovoscope[media]>=1.6.11a1"
-      # Test-extra resolution reverts the harness to 1.6.15a1 with the new
-      # number-parser floor. Restore the MediaBackend v2 harness after install.
-      post_install_pip: "ovoscope[media]==1.16.4a2"
