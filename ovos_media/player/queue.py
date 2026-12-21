@@ -87,8 +87,6 @@ class PlayQueue:
 
     def __init__(self, entries: List[MediaEntry] = None, title: str = ""):
         self.title = title
-        # index into the flat leaf view
-        self.position = 0
         self.tree = PlayTree()
         # (root.version, leaves): rebuilt only when the tree changes
         self._leaf_cache = (-1, [])
@@ -160,6 +158,33 @@ class PlayQueue:
         return max(-1, sum(e.length for e in self.entries))
 
     @property
+    def position(self) -> int:
+        """Index of the tree cursor in the flat leaf view.
+
+        The queue keeps its historical empty-queue position of 0. The cursor
+        is the single pointer; reading the position never stores a second one.
+        """
+        cursor = self.tree.cursor
+        if cursor is None:
+            return 0
+        for idx, leaf in enumerate(self.leaves()):
+            if leaf is cursor:
+                return idx
+        return 0
+
+    @position.setter
+    def position(self, idx: int) -> None:
+        leaves = self.leaves()
+        if not leaves:
+            self.tree.cursor = None
+            return
+        if idx < 0 or idx >= len(leaves):
+            LOG.error(f"Queue pointer is in an invalid position "
+                      f"({idx})! Going to start of queue")
+            idx = 0
+        self.tree.cursor = leaves[idx]
+
+    @property
     def is_first_track(self) -> bool:
         if not len(self):
             return True
@@ -174,13 +199,6 @@ class PlayQueue:
 
     def set_position(self, idx: int) -> None:
         self.position = idx
-        self._validate_position()
-
-    def _validate_position(self) -> None:
-        if self.position < 0 or self.position >= len(self):
-            LOG.error(f"Queue pointer is in an invalid position "
-                      f"({self.position})! Going to start of queue")
-            self.position = 0
 
     def add_entry(self, entry: Union[dict, MediaEntry, PluginStream],
                   index: int = -1) -> None:
@@ -191,6 +209,7 @@ class PlayQueue:
         """
         assert isinstance(index, int)
         leaves = self.leaves()
+        position = self.position
         if index > len(leaves):
             raise ValueError(f"Invalid index {index} requested, "
                              f"queue only has {len(leaves)} entries")
@@ -208,8 +227,12 @@ class PlayQueue:
         else:
             anchor = leaves[index]
             anchor.parent.add_child(node, anchor.parent.children.index(anchor))
-        if leaves and index <= self.position:
-            self.set_position(self.position + len(node.leaves()))
+        if leaves and index <= position:
+            self.set_position(position + len(node.leaves()))
+        if self.tree.cursor is None:
+            current_leaves = self.leaves()
+            if current_leaves:
+                self.tree.cursor = current_leaves[0]
 
     def replace(self, new_list: List[Union[dict, MediaEntry]]) -> None:
         self.clear()
