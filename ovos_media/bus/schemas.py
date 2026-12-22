@@ -194,6 +194,18 @@ def decode_playlist_tracks(data: dict) -> Optional[list]:
     return list(tracks)
 
 
+def decode_search_playlist(data: dict) -> Optional[list]:
+    """Decode the 'playlist' list of an ``ovos.common_play.search.populate``
+    payload. An absent or non-list value is refused, so the search playlist
+    is never changed on account of a malformed request."""
+    playlist = data.get("playlist")
+    if not isinstance(playlist, (list, tuple)):
+        LOG.warning(f"ignoring search playlist payload of type "
+                    f"{type(playlist).__name__} - keeping current results")
+        return None
+    return list(playlist)
+
+
 def decode_seek(data: dict) -> Optional[dict]:
     """Decode an ``ovos.common_play.seek`` payload into the one path it
     asks for.
@@ -419,3 +431,11 @@ def validated_entries(tracks) -> list:
         except Exception as e:
             LOG.warning(f"skipping invalid playlist entry: {e}")
     return entries
+
+
+def search_entries(tracks) -> list:
+    """:func:`validated_entries` for the search playlist. The search
+    playlist is not a PlayQueue, so a PluginStream becomes its MediaEntry
+    here, as the queue does, because merged() and index() read .uri."""
+    return [e.as_media_entry if isinstance(e, PluginStream) else e
+            for e in validated_entries(tracks)]

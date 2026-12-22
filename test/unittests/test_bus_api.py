@@ -35,6 +35,7 @@ CATALOG_TOPICS = [
 PLAYER_TOPICS = [
     "ovos.common_play.media.state",
     "ovos.common_play.play",
+    "ovos.common_play.search.populate",
     "ovos.common_play.pause",
     "ovos.common_play.play_pause",
     "ovos.common_play.resume",
@@ -85,6 +86,7 @@ SERVICE_TOPICS = [
 # player, and an added one silently stops a legitimate local command.
 GATED_TOPICS = {
     "ovos.common_play.play",
+    "ovos.common_play.search.populate",
     "ovos.common_play.pause",
     "ovos.common_play.play_pause",
     "ovos.common_play.resume",
