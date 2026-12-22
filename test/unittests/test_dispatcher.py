@@ -220,6 +220,19 @@ class TestShutdown(unittest.TestCase):
         d.shutdown()
         self.assertEqual(ran, [])
 
+    def test_shutdown_stops_the_background_worker(self):
+        d = _real()
+        started = threading.Event()
+        release = threading.Event()
+        d.submit_background(
+            lambda: (started.set(), release.wait(5)), lambda _: None)
+        self.assertTrue(started.wait(5))
+        worker = d._background_thread
+        release.set()
+        d.shutdown()
+        self.assertIsNotNone(worker)
+        self.assertFalse(worker.is_alive())
+
     def test_submitting_after_shutdown_is_a_no_op(self):
         d = _real()
         d.shutdown()
