@@ -38,6 +38,7 @@ from ovos_utils.ocp import (
     Playlist,
 )
 
+from ovos_media.player import OCPMediaPlayer
 from player_fixture import make_player
 
 
@@ -343,39 +344,6 @@ class TestHandleSeekRequest(unittest.TestCase):
                                      {"seconds": 5}))
         p.seek.assert_not_called()
 
-    def test_relative_seek_reaches_a_can_seek_skill_with_no_position(self):
-        """OCP-1 §4.3.1/§4.2.2: a skill that declared can_seek but reports
-        no position must receive the relative offset itself - the player
-        has no base to resolve it against, and dropping it loses the
-        user's request silently."""
-        p = make_player(PlaybackType.SKILL)
-        p.media.can_seek.return_value = True
-        p.now_playing.position = None
-        p.seek = MagicMock()
-        emitted = []
-        p.bus.on("ovos.common_play.test.skill.seek",
-                 lambda m: emitted.append(m))
-        p.handle_seek_request(Message("ovos.common_play.seek",
-                                      {"seconds": 30}))
-        p.seek.assert_not_called()
-        self.assertEqual(len(emitted), 1)
-        self.assertEqual(emitted[0].data, {"seconds": 30})
-
-    def test_relative_seek_still_dropped_for_a_skill_without_can_seek(self):
-        """The delegation above must not widen: absent the can_seek
-        declaration the skill's rendering stays non-seekable (§4.3.1)."""
-        p = make_player(PlaybackType.SKILL)
-        p.media.can_seek.return_value = False
-        p.now_playing.position = None
-        p.seek = MagicMock()
-        emitted = []
-        p.bus.on("ovos.common_play.test.skill.seek",
-                 lambda m: emitted.append(m))
-        p.handle_seek_request(Message("ovos.common_play.seek",
-                                      {"seconds": 30}))
-        p.seek.assert_not_called()
-        self.assertEqual(emitted, [])
-
     def test_seek_with_non_numeric_seconds_is_ignored(self):
         """A non-numeric 'seconds' payload must not raise TypeError from the
         `* 1000` multiplication — it should be logged and ignored instead."""
@@ -389,6 +357,97 @@ class TestHandleSeekRequest(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # handle_shuffle_toggle_request / handle_set_shuffle / handle_unset_shuffle
 # ---------------------------------------------------------------------------
+
+
+class TestSkillSeekWithARealPlayer(unittest.TestCase):
+    """OCP-1 §4.3.1/§4.2.2: a skill that declared can_seek but reports no
+    position gets the relative offset itself. The player, its NowPlaying and
+    its catalog are real, and only bus messages drive them."""
+
+    SKILL = "radio.test"
+
+    def setUp(self):
+        self.bus = FakeBus()
+        self.player = OCPMediaPlayer(self.bus, config={})
+        self.addCleanup(self.player.shutdown)
+        self.seeks = []
+        self.bus.on(f"ovos.common_play.{self.SKILL}.seek",
+                    lambda m: self.seeks.append(m.data))
+        self.dialogs = []
+        self.player.media.notify_dialog = \
+            lambda name, *args, **kwargs: self.dialogs.append(name)
+
+    def _announce(self, can_seek):
+        self.bus.emit(Message("ovos.common_play.announce",
+                              {"skill_id": self.SKILL, "can_seek": can_seek}))
+
+    def _play(self, playback=PlaybackType.SKILL, uri="skill://radio"):
+        self.bus.emit(Message("ovos.common_play.play", {"media": {
+            "uri": uri, "title": "Radio", "skill_id": self.SKILL,
+            "playback": playback}}))
+        self.assertEqual(self.player.now_playing.uri, uri)
+
+    def _playback_time(self, position):
+        self.bus.emit(Message("ovos.common_play.playback_time",
+                              {"length": 90000, "position": position}))
+
+    def _seek(self, seconds):
+        self.bus.emit(Message("ovos.common_play.seek", {"seconds": seconds}))
+
+    def test_the_offset_goes_to_a_skill_that_reports_no_position(self):
+        self._announce(can_seek=True)
+        self._play()
+        self._seek(30)
+        self._seek(-30)
+        self.assertEqual(self.seeks, [{"seconds": 30}, {"seconds": -30}])
+
+    def test_an_unusable_position_report_leaves_it_unknown(self):
+        self._announce(can_seek=True)
+        self._play()
+        self._playback_time(-1)
+        self._seek(30)
+        self.assertEqual(self.seeks, [{"seconds": 30}])
+
+    def test_a_reported_position_is_the_base_of_the_seek(self):
+        self._announce(can_seek=True)
+        self._play()
+        self._playback_time(5000)
+        self._seek(30)
+        # 0 is a position, not a missing one
+        self._playback_time(0)
+        self._seek(30)
+        self.assertEqual(self.seeks, [{"seekValue": 35000},
+                                      {"seekValue": 30000}])
+
+    def test_a_new_track_forgets_the_position_of_the_last_one(self):
+        self._announce(can_seek=True)
+        self._play()
+        self._playback_time(5000)
+        self._play(uri="skill://other")
+        self._seek(30)
+        self.assertEqual(self.seeks, [{"seconds": 30}])
+
+    def test_without_can_seek_the_request_is_refused_aloud(self):
+        self._announce(can_seek=False)
+        self._play()
+        self.dialogs.clear()
+        self._seek(30)
+        self.assertEqual(self.seeks, [])
+        self.assertEqual(self.dialogs, ["cannot_seek"])
+
+    def test_an_unknown_position_is_zero_on_the_wire(self):
+        self._announce(can_seek=True)
+        self._play()
+        replies = []
+        self.bus.on("ovos.common_play.get_track_position.response",
+                    lambda m: replies.append(m.data))
+        self.bus.emit(Message("ovos.common_play.get_track_position"))
+        self.assertEqual(replies, [{"position": 0}])
+
+    def test_a_track_no_skill_renders_starts_at_zero(self):
+        self._play()
+        self._play(playback=PlaybackType.AUDIO, uri="http://example.com/a.mp3")
+        self.assertEqual(self.player.now_playing.position, 0)
 
 
 class TestARealNumberIsAPosition(unittest.TestCase):

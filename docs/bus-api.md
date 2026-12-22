@@ -35,7 +35,7 @@ This page lists every topic that the daemon answers, and the messages that it em
 | `ovos.common_play.stop` | `handle_stop_request` | Stops, then resets the queue and the flags. |
 | `ovos.common_play.next` | `handle_next_request` | Runs `play_next`. See [Queue](queue.md#next-track-selection). |
 | `ovos.common_play.previous` | `handle_prev_request` | Plays the previous track. At the first track it does nothing. |
-| `ovos.common_play.seek` | `handle_seek_request` | `{"seekValue": ms}` for an absolute position, or `{"seconds": n}` for an offset. A valid `seekValue` wins. A relative seek that goes before the start lands at 0. |
+| `ovos.common_play.seek` | `handle_seek_request` | `{"seekValue": ms}` for an absolute position, or `{"seconds": n}` for an offset. A valid `seekValue` wins. A relative seek that goes before the start lands at 0. With no known position, a skill that declares `can_seek` gets the `seconds` offset itself. |
 | `ovos.common_play.set_track_position` | `handle_set_track_position_request` | `{"position": ms}`. |
 | `ovos.common_play.playlist.set` | `handle_playlist_set_request` | `{"tracks": [...]}` replaces the queue. A non-list value keeps the old queue. |
 | `ovos.common_play.playlist.queue` | `handle_playlist_queue_request` | `{"tracks": [...]}` appends. |
@@ -71,7 +71,7 @@ This page lists every topic that the daemon answers, and the messages that it em
 | `ovos.common_play.status` | `ovos.common_play.status.response` with `playback_type`, `media_type`, `player_state`, `loop_state`, `media_state`, `shuffle`, `playlist_position`, `playlist_size`, `title`, `artist`, `image`, `next_track`, `next_track_hint`. |
 | `ovos.common_play.track_info` | The `as_dict` of the current track. |
 | `ovos.common_play.get_track_length` | `{"length": ms}`. 0 stands for unknown. |
-| `ovos.common_play.get_track_position` | `{"position": ms}`. |
+| `ovos.common_play.get_track_position` | `{"position": ms}`. An unknown position is 0. |
 | `ovos.common_play.list_backends` | The `available_backends()` dict of the audio manager. |
 | `ovos.common_play.SEI.get` | `{"SEI": [...]}`: the identifiers that the stream extractors support. |
 | `ovos.common_play.disambiguation` | `{"entries": [...]}`: the candidates of the last play request. |

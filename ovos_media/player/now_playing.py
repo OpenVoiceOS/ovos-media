@@ -1,5 +1,6 @@
 """Live tracking of the media the player currently has loaded."""
 import dataclasses
+from typing import Optional
 
 from ovos_plugin_manager.ocp import load_stream_extractors
 from ovos_utils.log import LOG
@@ -18,9 +19,25 @@ class NowPlaying(MediaEntry):
         self.bus = bus
         self._player = player
         self.stream_xtract = load_stream_extractors()
-        self.position = 0
+        self.position = None
         super().__init__(*args, **kwargs)
         self.original_uri = self.uri
+
+    @property
+    def position(self) -> Optional[int]:
+        """Playback position in milliseconds, None when it is unknown.
+
+        A track is at its start until something reports a position. A track
+        that a skill renders is the exception: only the skill knows where it
+        is, and it need not report it.
+        """
+        if self._position is None and self.playback != PlaybackType.SKILL:
+            return 0
+        return self._position
+
+    @position.setter
+    def position(self, milliseconds: Optional[int]):
+        self._position = milliseconds
 
     def as_entry(self) -> MediaEntry:
         """
@@ -56,7 +73,7 @@ class NowPlaying(MediaEntry):
         self.title = ""
         self.artist = ""
         self.skill_id = ""
-        self.position = 0
+        self.position = None
         self.length = 0
         self.javascript = ""
         self.playback = PlaybackType.UNDEFINED
