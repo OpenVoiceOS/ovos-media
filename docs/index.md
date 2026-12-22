@@ -62,4 +62,5 @@ ovos-media
 | [Sessions](sessions.md) | The default-session filter for HiveMind satellites and servers. |
 | [MPRIS](mpris.md) | The D-Bus exporter, the external-player manager and `playerctl`. |
 | [Migration guide](migration-guide.md) | Moving from the legacy audio service, with config and topic mappings. |
+| [Plugin migration](plugin-migration.md) | Port a MediaBackend v1 playback plugin to the v2 event contract. |
 | [FAQ](faq.md) | Short answers with links into the pages above. |

@@ -100,4 +100,4 @@ Open an issue at <https://github.com/OpenVoiceOS/ovos-media/issues>. Branch from
 See the [Migration guide](migration-guide.md).
 
 ---
-[← Migration guide](migration-guide.md) · [Home](index.md)
+[← Plugin migration](plugin-migration.md) · [Home](index.md)
