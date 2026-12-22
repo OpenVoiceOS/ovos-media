@@ -107,9 +107,13 @@ class TestContainer(unittest.TestCase):
         self.assertEqual(q.position, 1)
 
     def test_out_of_range_position_falls_back_to_the_start(self):
-        q = PlayQueue([A, B])
-        q.set_position(7)
-        self.assertEqual(q.position, 0)
+        # start away from 0, so a reset differs from a pointer left in place
+        for invalid in (7, -1):
+            with self.subTest(position=invalid):
+                q = PlayQueue([A, B])
+                q.set_position(1)
+                q.set_position(invalid)
+                self.assertEqual(q.position, 0)
 
     def test_position_is_a_view_of_the_tree_cursor(self):
         q = PlayQueue([A, B, C])
