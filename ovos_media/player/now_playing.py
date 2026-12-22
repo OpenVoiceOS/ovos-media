@@ -19,6 +19,8 @@ class NowPlaying(MediaEntry):
         self._player = player
         self.stream_xtract = load_stream_extractors()
         self.position = 0
+        # not a MediaEntry field: the file tags or an MPRIS player report it
+        self.album = ""
         super().__init__(*args, **kwargs)
         self.original_uri = self.uri
 
@@ -26,12 +28,13 @@ class NowPlaying(MediaEntry):
         """
         Return a MediaEntry representation of this object
         """
-        return MediaEntry(**self.as_dict)
+        return MediaEntry.from_dict(self.as_dict)
 
     @property
     def as_dict(self) -> dict:
         """
-        Return a dict representation of this object's MediaEntry fields.
+        Return a dict representation of this object's MediaEntry fields,
+        plus ``album``.
 
         NowPlaying is not itself decorated with @dataclass and carries plain
         instance attributes (bus, _player, stream_xtract, ...) alongside the
@@ -47,7 +50,7 @@ class NowPlaying(MediaEntry):
         `dataclasses.fields(MediaEntry)` rather than a hand-maintained list.
         """
         fields = {f.name: getattr(self, f.name) for f in dataclasses.fields(MediaEntry)}
-        return MediaEntry(**fields).as_dict
+        return {**MediaEntry(**fields).as_dict, "album": self.album}
 
     def reset(self):
         """
@@ -55,6 +58,7 @@ class NowPlaying(MediaEntry):
         """
         self.title = ""
         self.artist = ""
+        self.album = ""
         self.skill_id = ""
         self.position = 0
         self.length = 0
@@ -77,7 +81,8 @@ class NowPlaying(MediaEntry):
         @param newonly: if True, only adds new keys; existing keys are unchanged
         """
         if isinstance(entry, MediaEntry):
-            entry = entry.as_dict
+            # an entry without an album must clear the one of the last track
+            entry = {"album": "", **entry.as_dict}
         super().update(entry, skipkeys, newonly)
         # uri updates should not be skipped
         if newonly and entry.get("uri"):

@@ -142,8 +142,10 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         not responding), as opposed to an empty dict, which means the player
         answered but nothing is currently playing.
         """
-        response = self.bus.wait_for_response(message.forward("ovos.common_play.status"),
-                                              timeout=3)
+        return self._query_player(message, "ovos.common_play.status")
+
+    def _query_player(self, message: Message, topic: str) -> Optional[dict]:
+        response = self.bus.wait_for_response(message.forward(topic), timeout=3)
         return response.data if response else None
 
     # WhatSong/WhatAlbum/WhatArtist are deliberately UN-gated by session:
@@ -183,15 +185,20 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         if status is None:
             self.speak_dialog("player_not_responding")
             return
-        if not status.get("title"):
-            if status.get("player_state", PlayerState.STOPPED) != PlayerState.STOPPED:
-                self.speak_dialog("no_track_info")
-            else:
-                self.speak_dialog("nothing_playing")
-        else:
-            # NowPlaying/MediaEntry does not track album metadata, so this
-            # always falls back gracefully instead of guessing or crashing.
+        title = status.get("title")
+        if not title and status.get("player_state", PlayerState.STOPPED) == PlayerState.STOPPED:
+            self.speak_dialog("nothing_playing")
+            return
+        # the OCP-1 status reply has no album field, the track entry has one
+        track = self._query_player(message, "ovos.common_play.track_info")
+        if track is None:
+            self.speak_dialog("player_not_responding")
+        elif track.get("album"):
+            self.speak_dialog("now_playing_album", {"album": track["album"]})
+        elif title:
             self.speak_dialog("no_album_info")
+        else:
+            self.speak_dialog("no_track_info")
 
     def handle_what_artist(self, message):
         status = self._get_status(message)

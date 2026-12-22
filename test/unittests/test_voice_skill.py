@@ -70,11 +70,15 @@ def _make_skill(bus, **kwargs):
     return OCPVoiceSkill(bus=bus, skill_id=SKILL_ID, **kwargs)
 
 
-def _make_wired_skill(status: dict, validate_source: bool = True):
+def _make_wired_skill(status: dict, validate_source: bool = True,
+                      track_info: dict = None):
     """Return a real OCPVoiceSkill wired to a FakeBus that answers
-    'ovos.common_play.status' requests with the given canned status dict.
+    'ovos.common_play.status' requests with the given canned status dict and
+    'ovos.common_play.track_info' requests with *track_info*.
     """
     bus = FakeBus()
+    bus.on("ovos.common_play.track_info",
+          lambda m: bus.emit(m.response(dict(track_info or {}))))
     bus.on("ovos.common_play.status",
           lambda m: bus.emit(m.response(dict(status))))
     skill = _make_skill(bus, validate_source=validate_source)
@@ -193,15 +197,32 @@ class TestWhatArtist(unittest.TestCase):
 
 
 class TestWhatAlbum(unittest.TestCase):
-    """NowPlaying/MediaEntry does not track album metadata anywhere in
-    ovos-media, so WhatAlbum always gracefully falls back while a track is
-    playing (see handle_what_album docstring/comment)."""
+    """The album comes from the track_info reply; test_album_metadata.py
+    covers it with a real player."""
 
-    def test_speaks_no_album_info_when_playing(self):
+    def test_speaks_the_album_when_playing(self):
+        skill, bus, spoken = _make_wired_skill(
+            PLAYING_STATUS, track_info={"album": "A Night at the Opera"})
+        skill.handle_what_album(Message("WhatAlbum"))
+        self.assertEqual(len(spoken), 1)
+        self.assertIn("A Night at the Opera", spoken[0])
+
+    def test_speaks_no_album_info_when_the_track_has_none(self):
         skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
         skill.handle_what_album(Message("WhatAlbum"))
         self.assertEqual(len(spoken), 1)
         self.assertIn("album", spoken[0].lower())
+
+    def test_no_track_info_response_speaks_not_responding(self):
+        bus = FakeBus()
+        bus.on("ovos.common_play.status",
+               lambda m: bus.emit(m.response(dict(PLAYING_STATUS))))
+        skill = _make_skill(bus)
+        spoken = []
+        bus.on("speak", lambda m: spoken.append(m.data["utterance"]))
+        skill.handle_what_album(Message("WhatAlbum"))
+        self.assertEqual(len(spoken), 1)
+        self.assertIn(spoken[0].lower(), _NOT_RESPONDING_LINES)
 
     def test_speaks_nothing_playing_dialog_when_idle(self):
         skill, bus, spoken = _make_wired_skill(NOTHING_PLAYING_STATUS)
