@@ -1,3 +1,4 @@
+import copy
 import math
 from typing import List, Optional, Union
 
@@ -464,7 +465,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
         # stops
         self.media_state = MediaState.LOADING_MEDIA
         self._stop_requested = False
-        self.dispatcher.bump_epoch()  # drop a pending invalid-stream retry
+        epoch = self.dispatcher.bump_epoch()  # drop a pending invalid-stream retry
 
         # a stale BaseMediaService.current would let a later LOADED_MEDIA
         # revive the old backend next to the new one
@@ -472,10 +473,44 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
 
         self.media.likes.increment_play_count(self.now_playing.uri)
 
-        if not self.validate_stream():
+        if self.dispatcher.immediate or self.playback_type in [
+                PlaybackType.SKILL, PlaybackType.UNDEFINED, PlaybackType.MPRIS]:
+            # Direct callers and playback types without stream extraction
+            # keep the synchronous contract.
+            self._play_validated(epoch, self.validate_stream(), None)
+            return
+
+        # Capture on the command thread: a later play must not change the
+        # track that this extraction resolves.
+        player = copy.copy(self)
+        player.now_playing = copy.copy(self.now_playing)
+        self.dispatcher.submit_background(
+            player._validate_stream_off_thread,
+            lambda result: self._play_validated(epoch, *result))
+
+    def _validate_stream_off_thread(self):
+        """Validate the track captured by play(), off the command thread."""
+        try:
+            valid = self.validate_stream()
+        except Exception as e:
+            LOG.exception(e)
+            valid = False
+        return valid, self.now_playing
+
+    def _play_validated(self, epoch: int, valid: bool,
+                        extracted: Optional[NowPlaying]) -> None:
+        """Commit an extraction result only while its play is current."""
+        if epoch != self.dispatcher.epoch:
+            LOG.debug("Dropping a stream result from a superseded play")
+            return
+        if not valid:
             LOG.warning("Stream Validation Failed")
             self.on_invalid_stream()
             return
+
+        if extracted is not None:
+            self.now_playing.update(extracted.as_dict)
+            self.now_playing.original_uri = extracted.original_uri
 
         # only a valid track goes into the history
         if self.ocp_config.get("history", {}).get("enabled", True):
