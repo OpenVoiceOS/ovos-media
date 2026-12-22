@@ -428,7 +428,7 @@ class PlayerSnapshot:
             image=now_playing.image,
             track_info=dict(now_playing.as_dict),
             queue=tuple(e.as_dict for e in playlist.entries),
-            candidates=tuple(e.as_dict for e in player.media.search_playlist.entries),
+            candidates=tuple(player.media.search_playlist.candidates),
             next_track=next_entry.as_dict if next_entry is not None else None,
             next_track_hint=next_hint,
         )

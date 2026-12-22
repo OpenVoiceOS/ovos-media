@@ -117,12 +117,15 @@ class PlayNode:
                  repeat: Repeat = Repeat.NONE,
                  title: str = "",
                  unexpanded: bool = False,
-                 handle: str = ""):
+                 handle: str = "",
+                 info: Optional[dict] = None):
         self.entry = entry
         self.children: List["PlayNode"] = children or []
         self._order = order
         self._repeat = repeat
         self.title = title
+        # media-entry fields of the playlist an internal node was built from
+        self.info: dict = info or {}
         # lazy provider handle: no children yet, ``handle`` is the opaque uri
         # a provider callback resolves into children via ``expand``
         self.unexpanded = unexpanded

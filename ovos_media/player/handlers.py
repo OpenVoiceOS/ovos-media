@@ -5,8 +5,7 @@ from ovos_utils.ocp import LoopState, PlaybackType, PlayerState
 
 from ovos_media.bus.schemas import (decode_media, decode_playlist_tracks,
                                     decode_search_playlist,
-                                    decode_track_position, search_entries,
-                                    validated_entries)
+                                    decode_track_position, validated_entries)
 from ovos_media.player.collection_names import _resolve_collection_name
 
 
@@ -99,7 +98,7 @@ class BusHandlersMixin:
         if tracks is None:
             # only a direct caller gets here: OCPBusApi rejects it first
             return
-        entries = search_entries(tracks)
+        entries = validated_entries(tracks)
         search = self.media.search_playlist
         if message.data.get("replace", False):
             search.replace(entries)

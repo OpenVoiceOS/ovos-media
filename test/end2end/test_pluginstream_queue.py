@@ -7,9 +7,11 @@ play time.
 import unittest
 
 from ovos_bus_client.message import Message
-from ovos_utils.ocp import (MediaEntry, PlaybackType, PlayerState, Playlist,
+from ovos_utils.ocp import (MediaEntry, PlaybackType, PlayerState,
                              PluginStream)
 from ovoscope.media import OCPPlayerHarness
+
+from ovos_media.player.queue import PlayQueue
 
 
 class FakeExtractor:
@@ -44,8 +46,8 @@ def _harness():
     h = OCPPlayerHarness()
     h.__enter__()
     h.player.now_playing.stream_xtract = FakeExtractor()
-    # the harness mocks the catalog; search results need a real Playlist
-    h.player.media.search_playlist = Playlist()
+    # the harness mocks the catalog; search results need a real PlayQueue
+    h.player.media.search_playlist = PlayQueue()
     return h
 
 

@@ -15,19 +15,19 @@ driven through a real OCPMediaPlayer on a FakeBus (OCPPlayerHarness).
 
 The OCP pipeline plays the best result, then sends every result in a
 second message. The harness mocks the catalog, so each test gives it an
-empty real Playlist, as a live daemon has.
+empty PlayQueue, as a live daemon has.
 """
 import unittest
 
-import pytest
 from ovos_bus_client.message import Message
 from ovos_bus_client.session import Session
-from ovos_utils.ocp import MediaEntry, PlaybackType, Playlist
+from ovos_utils.ocp import MediaEntry, PlaybackType
 
 from ovos_plugin_manager.templates.media import AudioPlayerBackend
 from ovoscope.media import OCPPlayerHarness
 
 from ovos_media.catalog import MediaCatalog
+from ovos_media.player.queue import PlayQueue
 
 A = "http://example.com/a.mp3"
 B = "http://example.com/b.mp3"
@@ -108,7 +108,7 @@ class _Base(unittest.TestCase):
     def setUp(self):
         self.h = OCPPlayerHarness(backend_factory=_RecordingBackend).__enter__()
         self.addCleanup(self.h.__exit__, None, None, None)
-        self.h.player.media.search_playlist = Playlist()
+        self.h.player.media.search_playlist = PlayQueue()
 
 
 class TestVoiceSearch(_Base):
@@ -195,7 +195,6 @@ class TestPlaylistCandidate(unittest.TestCase):
         best = _entry(A, 90)
         _play(self.h, best, disambiguation=[_entry(D, 70), self.album, best])
 
-    @pytest.mark.xfail(strict=True, reason="ovos-media#355")
     def test_answer_keeps_the_playlist_and_its_match_order(self):
         replies = []
         self.h.bus.on("ovos.common_play.disambiguation.response", replies.append)
@@ -205,7 +204,6 @@ class TestPlaylistCandidate(unittest.TestCase):
         self.assertEqual(entries[1]["artist"], "Band")
         self.assertEqual([e["uri"] for e in entries[1]["playlist"]], [B, C])
 
-    @pytest.mark.xfail(strict=True, reason="ovos-media#355")
     def test_next_plays_the_tracks_of_the_playlist(self):
         for _ in range(3):
             _emit(self.h, "ovos.common_play.next", {})

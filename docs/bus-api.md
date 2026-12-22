@@ -82,7 +82,7 @@ OCP-1 does not name `ovos.common_play.search.populate`. The OCP pipeline sends i
 | `ovos.common_play.get_track_position` | `{"position": ms}`. |
 | `ovos.common_play.list_backends` | The `available_backends()` dict of the audio manager. |
 | `ovos.common_play.SEI.get` | `{"SEI": [...]}`: the identifiers that the stream extractors support. |
-| `ovos.common_play.disambiguation` | `{"entries": [...]}`: the candidates of the last play request. |
+| `ovos.common_play.disambiguation` | `{"entries": [...]}`: the candidates of the last play request, best match first. A candidate that is a playlist is one entry, with its tracks in `playlist`. |
 | `ovos.common_play.likes` | `{"entries": [...]}`: the liked songs. |
 | `ovos.common_play.collection` | `{"name": ..., "entries": [...]}` |
 

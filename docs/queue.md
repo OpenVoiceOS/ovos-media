@@ -46,7 +46,7 @@ The nested playlist `Album` is an internal node. Its two tracks appear in the fl
 
 ## Structure
 
-A `PlayNode` is a leaf or an internal node. A leaf holds one entry: a `MediaEntry` in the player queue, and any dict in a bare `PlayTree`. When a `PluginStream` enters the player queue, also inside a nested playlist, the queue changes it to a `MediaEntry` with the uri `{extractor_id}//{stream}`. The stream extractor resolves that uri when the track plays. The player changes a `PluginStream` in the search results in the same way. An internal node holds an ordered list of children and no entry. A dict with a non-empty `playlist` list becomes an internal node. `PlayTree` adds a cursor that points at the active leaf. `PlayQueue` (`ovos_media/player/queue.py`) wraps one tree for the player.
+A `PlayNode` is a leaf or an internal node. A leaf holds one entry: a `MediaEntry` in the player queue, and any dict in a bare `PlayTree`. When a `PluginStream` enters the player queue, also inside a nested playlist, the queue changes it to a `MediaEntry` with the uri `{extractor_id}//{stream}`. The stream extractor resolves that uri when the track plays. The search results are a second `PlayQueue`, so the same change applies there. An internal node holds an ordered list of children and no entry. A dict with a non-empty `playlist` list becomes an internal node. `PlayTree` adds a cursor that points at the active leaf. `PlayQueue` (`ovos_media/player/queue.py`) wraps one tree for the player.
 
 | Concept | Meaning |
 | :--- | :--- |
@@ -61,7 +61,7 @@ A play request or `ovos.common_play.playlist.set` replaces the queue. `ovos.comm
 
 ### The merged queue
 
-The player does not walk the user queue alone. `OCPMediaPlayer._merged_queue` joins the user queue with the search results of the last play request (the `disambiguation` list). User entries come first. A search result whose URI already appears in the user entries is dropped. With `merge_search` set to `false`, only the user queue counts. [Configuration](configuration.md#playback-behaviour) lists the key.
+The player does not walk the user queue alone. `OCPMediaPlayer._merged_queue` joins the user queue with the search results of the last play request (the `disambiguation` list). User entries come first. A search result whose URI already appears in the user entries is dropped. A search result that is a playlist, for example an album, joins with its tracks in order. With shuffle on, each of those tracks is a separate pick. With `merge_search` set to `false`, only the user queue counts. [Configuration](configuration.md#playback-behaviour) lists the key.
 
 ## Shuffle and repeat
 
