@@ -51,3 +51,66 @@ def test_stop_drops_the_result_of_a_pending_stream_extraction(monkeypatch):
         player.shutdown()
 
     adapter.play.assert_not_called()
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="ovos-media#326")
+def test_a_later_play_drops_the_result_of_a_pending_stream_extraction(monkeypatch):
+    from ovos_media.player import OCPMediaPlayer
+    from ovos_media.player.now_playing import NowPlaying
+
+    player = OCPMediaPlayer(
+        FakeBus(),
+        config={"enable_mpris": False, "history": {"enabled": False}},
+        likes=MagicMock(),
+        history=MagicMock(),
+    )
+    first_started = threading.Event()
+    release_first = threading.Event()
+    second_requested = threading.Event()
+    first_adapter = MagicMock()
+    second_adapter = MagicMock()
+
+    def select(playback_type, uri):
+        adapter = first_adapter if "first" in uri else second_adapter
+        return adapter, PlaybackType.AUDIO
+
+    player.roster.select = MagicMock(side_effect=select)
+    set_now_playing = player.set_now_playing
+
+    def observe_now_playing(track):
+        if track.uri == "slow//second":
+            second_requested.set()
+        return set_now_playing(track)
+
+    player.set_now_playing = observe_now_playing
+
+    def extract(self, allowed_schemes=None):
+        requested_uri = self.uri
+        if requested_uri == "slow//first":
+            first_started.set()
+            release_first.wait(10)
+        self.uri = "http://example.com/" + requested_uri.split("//")[1] + ".mp3"
+        self.original_uri = requested_uri
+
+    monkeypatch.setattr(NowPlaying, "extract_stream", extract)
+
+    def play(uri):
+        track = MediaEntry(
+            uri=uri, title=uri, playback=PlaybackType.AUDIO
+        ).as_dict
+        player.bus.emit(Message("ovos.common_play.play", {"media": track}))
+
+    try:
+        play("slow//first")
+        assert first_started.wait(5), "the first extraction did not start"
+        play("slow//second")
+        second_started = second_requested.wait(2)
+        release_first.set()
+        assert player.dispatcher.settle(timeout=10)
+        assert second_started, "the later play waited for the first extraction"
+        first_adapter.play.assert_not_called()
+        second_adapter.play.assert_called_once()
+    finally:
+        release_first.set()
+        player.dispatcher.settle(timeout=10)
+        player.shutdown()
