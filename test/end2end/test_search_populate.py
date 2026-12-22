@@ -19,12 +19,15 @@ empty real Playlist, as a live daemon has.
 """
 import unittest
 
+import pytest
 from ovos_bus_client.message import Message
 from ovos_bus_client.session import Session
 from ovos_utils.ocp import MediaEntry, PlaybackType, Playlist
 
 from ovos_plugin_manager.templates.media import AudioPlayerBackend
 from ovoscope.media import OCPPlayerHarness
+
+from ovos_media.catalog import MediaCatalog
 
 A = "http://example.com/a.mp3"
 B = "http://example.com/b.mp3"
@@ -175,6 +178,38 @@ class TestEmptyDisambiguation(_Base):
         self.assertEqual(_search_uris(h), [A])
         _populate(h, [_entry(B, 40), _entry(C, 70)], replace=True)
         self.assertEqual(_search_uris(h), [C, B])
+
+
+class TestPlaylistCandidate(unittest.TestCase):
+    """OCP-1 §4.4.2: a candidate that is itself a playlist keeps its nesting
+    in the disambiguation answer. `next` plays its tracks in order."""
+
+    def setUp(self):
+        self.h = OCPPlayerHarness(backend_factory=_RecordingBackend).__enter__()
+        self.addCleanup(self.h.__exit__, None, None, None)
+        self.h.player.media.search_playlist = \
+            MediaCatalog(self.h.bus, likes=None).search_playlist
+        self.album = {"title": "Album", "artist": "Band",
+                      "match_confidence": 80,
+                      "playlist": [_entry(B, 10), _entry(C, 20)]}
+        best = _entry(A, 90)
+        _play(self.h, best, disambiguation=[_entry(D, 70), self.album, best])
+
+    @pytest.mark.xfail(strict=True, reason="ovos-media#355")
+    def test_answer_keeps_the_playlist_and_its_match_order(self):
+        replies = []
+        self.h.bus.on("ovos.common_play.disambiguation.response", replies.append)
+        self.h.bus.emit(Message("ovos.common_play.disambiguation"))
+        entries = replies[0].data["entries"]
+        self.assertEqual([e["title"] for e in entries], [A, "Album", D])
+        self.assertEqual(entries[1]["artist"], "Band")
+        self.assertEqual([e["uri"] for e in entries[1]["playlist"]], [B, C])
+
+    @pytest.mark.xfail(strict=True, reason="ovos-media#355")
+    def test_next_plays_the_tracks_of_the_playlist(self):
+        for _ in range(3):
+            _emit(self.h, "ovos.common_play.next", {})
+        self.assertEqual(self.h.backend.loaded, [A, B, C, D])
 
 
 if __name__ == "__main__":
