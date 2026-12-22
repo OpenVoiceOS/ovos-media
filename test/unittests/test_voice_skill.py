@@ -25,6 +25,7 @@ responder stands in for the player here — no bus messages beyond the ones
 ovos-media already defines are used anywhere in this file.
 """
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from ovos_bus_client.message import Message
@@ -968,13 +969,57 @@ class TestSeekIntents(unittest.TestCase):
             self._utterance("seek_forward", "skip forward the second half"))
         self.assertEqual(received, [{"seconds": 10}])
 
-    def test_spelled_fraction_with_unit_does_not_become_a_seek_amount(self):
-        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
-        received = []
-        bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
-        skill.handle_seek_forward(
-            self._utterance("seek_forward", "skip forward half a minute"))
-        self.assertEqual(received, [{"seconds": 10}])
+    def _seek_seconds(self, lang, utterance):
+        skill = SimpleNamespace(lang=lang)
+        return OCPVoiceSkill._extract_seconds(
+            skill, Message("seek_forward", {"utterance": utterance}))
+
+    def test_a_fraction_of_a_time_unit_is_a_duration(self):
+        for lang, utterance, seconds in (
+                ("en-us", "skip forward half a minute", 30),
+                ("en-us", "go back one and a half minutes", 90),
+                ("en-us", "rewind two and a half minutes", 150),
+                ("en-us", "skip forward a quarter of a minute", 15),
+                ("en-us", "skip forward three quarters of a minute", 45),
+                ("en-us", "skip forward two and a half seconds", 2.5),
+                ("de-de", "spule eine halbe minute vor", 30),
+                ("de-de", "spule zweieinhalb sekunden vor", 2.5),
+                ("fr-fr", "avance d'une demi minute", 30)):
+            with self.subTest(lang=lang, utterance=utterance):
+                self.assertEqual(self._seek_seconds(lang, utterance), seconds)
+
+    def test_a_number_that_is_no_duration_falls_back_to_the_default(self):
+        for lang, utterance in (
+                ("en-us", "skip to the second half"),
+                ("en-us", "skip forward a quarter"),
+                ("en-us", "skip forward two and a half songs"),
+                ("en-us", "skip forward half a second"),
+                ("en-us", "skip forward to the second chorus"),
+                ("en-us", "skip forward to the third chorus"),
+                ("pt-pt", "avança para o segundo refrão"),
+                ("pt-pt", "avança a segunda metade"),
+                ("de-de", "spule zur zweiten strophe"),
+                # only the word "minute" scales the number, so 0.5 stays 0.5
+                ("pt-pt", "avança meio minuto")):
+            with self.subTest(lang=lang, utterance=utterance):
+                self.assertEqual(self._seek_seconds(lang, utterance), 10)
+
+    def test_a_whole_number_needs_no_unit(self):
+        self.assertEqual(self._seek_seconds("en-us", "skip forward 30"), 30)
+
+    def test_a_unit_word_that_is_also_an_ordinal_keeps_the_count(self):
+        """"segundos" and "secondes" are seconds and ordinals."""
+        for lang, utterance, seconds in (
+                ("en-us", "skip forward one second", 1),
+                ("en-us", "skip forward 30 seconds into the second half", 30),
+                ("pt-pt", "avança trinta segundos", 30),
+                ("pt-pt", "avança 30 bons segundos", 30),
+                ("es-es", "adelanta treinta segundos", 30),
+                ("fr-fr", "avance de trente secondes", 30),
+                ("it-it", "avanti trenta secondi", 30),
+                ("ca-es", "avança trenta segons", 30)):
+            with self.subTest(lang=lang, utterance=utterance):
+                self.assertEqual(self._seek_seconds(lang, utterance), seconds)
 
 
 class TestWhatShuffle(unittest.TestCase):

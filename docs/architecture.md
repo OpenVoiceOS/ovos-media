@@ -65,7 +65,7 @@ Every intent that changes player state checks the session first, with the same `
 | Repeat this song | Emits `repeat.set` with `{"mode": "track"}`. |
 | Skip forward, skip back | Parses a number from the utterance and emits `ovos.common_play.seek` with positive or negative `seconds`. |
 
-Seek parsing reads one number. It multiplies by 60 when the utterance contains "minute". "A minute" seeks 60 seconds and "a second" seeks 1 second. An utterance without an amount seeks 10 seconds. [Issue 244](https://github.com/OpenVoiceOS/ovos-media/issues/244) tracks two defects: a negative number reverses the direction, and "the second half" reads as 0.5 seconds.
+Seek parsing reads one number. It multiplies by 60 when the utterance contains "minute". "A minute" seeks 60 seconds and "a second" seeks 1 second. An utterance without an amount seeks 10 seconds. The intent sets the direction, so "go back minus 30 seconds" moves back. A fraction counts only as part of a duration of one second or more. "Half a minute" seeks 30 seconds, and "the second half" seeks the default 10 seconds.
 
 ## Execution model
 
