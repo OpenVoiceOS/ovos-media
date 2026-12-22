@@ -15,12 +15,12 @@ class NowPlaying(MediaEntry):
     """ Live Tracking of currently playing media via bus events """
 
     def __init__(self, bus, player=None, *args, **kwargs):
+        # not a MediaEntry field: the file tags or an MPRIS player report it
+        self.album = ""
         self.bus = bus
         self._player = player
         self.stream_xtract = load_stream_extractors()
         self.position = 0
-        # not a MediaEntry field: the file tags or an MPRIS player report it
-        self.album = ""
         super().__init__(*args, **kwargs)
         self.original_uri = self.uri
 
