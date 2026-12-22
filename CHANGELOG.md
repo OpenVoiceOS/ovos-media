@@ -1,5 +1,24 @@
 # Changelog
 
+## [4.2.11a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.11a1) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.10a1...4.2.11a1)
+
+**Closed issues:**
+
+- Play history stores the extracted stream, not the requested uri [\#328](https://github.com/OpenVoiceOS/ovos-media/issues/328)
+- The other results of a voice search are dropped: no handler for search.populate [\#309](https://github.com/OpenVoiceOS/ovos-media/issues/309)
+- PlayQueue.\_\_contains\_\_ does not find a PluginStream that goto\_track finds [\#301](https://github.com/OpenVoiceOS/ovos-media/issues/301)
+- Session gate text says HiveMind satellites use the default session [\#265](https://github.com/OpenVoiceOS/ovos-media/issues/265)
+- MPRIS: a player that keeps failing is never removed [\#264](https://github.com/OpenVoiceOS/ovos-media/issues/264)
+
+**Merged pull requests:**
+
+- fix: the search results of a voice search reach the player \(search.populate\) [\#312](https://github.com/OpenVoiceOS/ovos-media/pull/312) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: session gate text matches hivemind-core session ids [\#307](https://github.com/OpenVoiceOS/ovos-media/pull/307) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: PlayQueue membership converts a PluginStream like goto\_track [\#305](https://github.com/OpenVoiceOS/ovos-media/pull/305) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: an MPRIS player that fails three queries is dropped until it restarts [\#297](https://github.com/OpenVoiceOS/ovos-media/pull/297) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.10a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.10a1) (2026-12-11)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.9a1...4.2.10a1)
@@ -210,10 +229,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.5a2...3.0.0a1)
 
-**Breaking changes:**
-
-- feat!: port to MediaBackend v2 — the daemon owns all state emission [\#194](https://github.com/OpenVoiceOS/ovos-media/pull/194) ([JarbasAl](https://github.com/JarbasAl))
-
 **Merged pull requests:**
 
 - fix: find an extracted track in the queue by the uri the queue knows it by [\#241](https://github.com/OpenVoiceOS/ovos-media/pull/241) ([andlo](https://github.com/andlo))
@@ -328,37 +343,17 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.3a1...2.2.4a1)
 
-**Merged pull requests:**
-
-- fix: speak on every playback dead end, not just log it [\#198](https://github.com/OpenVoiceOS/ovos-media/pull/198) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.2.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.3a1) (2026-09-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.2a1...2.2.3a1)
-
-**Merged pull requests:**
-
-- test: align session-gate pins with SESSION-1 field vs carrier rules [\#195](https://github.com/OpenVoiceOS/ovos-media/pull/195) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.2.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.2a1) (2026-09-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.1a1...2.2.2a1)
 
-**Merged pull requests:**
-
-- fix: claim the 'media' process-status name instead of squatting ovos-audio's 'audio' [\#192](https://github.com/OpenVoiceOS/ovos-media/pull/192) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.2.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.1a1) (2026-09-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.0a1...2.2.1a1)
-
-**Closed issues:**
-
-- Playing an entry already in the search playlist empties the candidate set [\#189](https://github.com/OpenVoiceOS/ovos-media/issues/189)
-
-**Merged pull requests:**
-
-- fix: keep the candidate set when playing an entry already among the candidates [\#190](https://github.com/OpenVoiceOS/ovos-media/pull/190) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.2.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.0a1) (2026-09-02)
 
