@@ -223,12 +223,12 @@ class PlayNode:
             raise ValueError("refusing to add a node as its own descendant "
                              "or ancestor - would create a cycle")
         node.parent = self
-        self._shuffle_order = None
-        self.changed()
         if index == -1:
             self.children.append(node)
         else:
             self.children.insert(index, node)
+        self._shuffle_order = None
+        self.changed()
 
     def is_ancestor_of(self, node: "PlayNode") -> bool:
         """True if *self* is an ancestor of *node* (or *node* itself)."""

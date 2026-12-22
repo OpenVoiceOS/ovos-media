@@ -34,7 +34,7 @@ The pipeline finds and ranks media. It never plays anything. `ovos-media` is a b
 | Backend managers | `ovos_media/media_backends/` | `AudioService`, `VideoService` and `WebService` load the plugins and select one for a URI. See [Backends](backends.md). |
 | Bus edge | `ovos_media/bus/api.py` | One table of subscriptions for the daemon, the player, `NowPlaying` and the catalog. The same table drives teardown. |
 | Payload schemas | `ovos_media/bus/schemas.py` | One function per rule: finite numbers, no newline characters in a URI, entry-by-entry track coercion, bare integer states. |
-| Queue | `ovos_media/player/queue.py`, `tree.py` | `PlayQueue` owns the user queue as a `PlayTree`. See [Queue](queue.md). |
+| Queue | `ovos_media/player/queue.py`, `tree.py` | `PlayQueue` owns the user queue as a `PlayTree`. A second `PlayQueue` holds the search results. See [Queue](queue.md). |
 | `NowPlaying` | `ovos_media/player/now_playing.py` | The current track and its seek position. |
 | Roster and adapters | `ovos_media/player/roster.py`, `adapters.py` | One interface over the audio, video and web managers, the playing skill and external MPRIS players. |
 | Catalog | `ovos_media/catalog/` | `MediaCatalog` (announced skills and search results), `LikedSongsStore`, `PlayHistoryStore` and `KeywordRegistrar`. |

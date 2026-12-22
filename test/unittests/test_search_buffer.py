@@ -4,11 +4,14 @@ import json
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 from ovos_utils.fakebus import FakeBus
 from ovos_utils.ocp import MediaEntry, PlaybackType, Playlist, PluginStream
 
 from ovos_media.catalog import MediaCatalog
+from ovos_media.player import queue
+from ovos_media.player.tree import PlayNode
 
 
 def _entry(uri, conf=0) -> MediaEntry:
@@ -80,6 +83,37 @@ class TestSortByConf(unittest.TestCase):
         search = _buffer(_entry("a", 5), _entry("b", 5), _entry("c", 9))
         search.sort_by_conf()
         self.assertEqual([e.uri for e in search], ["c", "a", "b"])
+
+
+class TestChangeDuringRead(unittest.TestCase):
+    """MPRIS getters read the flat view outside the dispatcher thread. A
+    change in the middle of a read must not leave the old view cached."""
+
+    def test_replace_during_the_walk(self):
+        search = _buffer(_entry("old"))
+        search.root.changed()  # the next read walks the tree
+        walk, pending = queue._walk, ["new"]
+
+        def replace_after_walk(node, out):
+            walk(node, out)
+            if pending:
+                search.replace([_entry(pending.pop())])
+
+        with patch.object(queue, "_walk", replace_after_walk):
+            search.leaves()
+        self.assertEqual([e.uri for e in search], ["new"])
+
+    def test_read_when_a_new_version_is_announced(self):
+        search = _buffer(_entry("a"))
+        changed = PlayNode.changed
+
+        def read_after_change(node):
+            changed(node)
+            search.leaves()
+
+        with patch.object(PlayNode, "changed", read_after_change):
+            search.add_entry(_entry("b"))
+        self.assertEqual([e.uri for e in search], ["a", "b"])
 
 
 class TestImport(unittest.TestCase):

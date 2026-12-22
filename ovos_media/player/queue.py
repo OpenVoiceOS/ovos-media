@@ -136,12 +136,14 @@ class PlayQueue:
     def leaves(self) -> List[PlayNode]:
         """The leaves in traversal order. The root keeps its structural
         order: root shuffle picks per step and never reorders this view."""
-        version, leaves = self._leaf_cache
-        if version != self.root.version:
+        cached, leaves = self._leaf_cache
+        # read before the walk: a change during the walk makes this stale
+        version = self.root.version
+        if cached != version:
             leaves = []
             for child in self.root.children:
                 _walk(child, leaves)
-            self._leaf_cache = (self.root.version, leaves)
+            self._leaf_cache = (version, leaves)
         return leaves
 
     def _members(self) -> list:
@@ -248,7 +250,8 @@ class PlayQueue:
     def sort_by_conf(self) -> None:
         """Order the top-level members by descending match confidence. A
         nested playlist moves as one unit and keeps its own order."""
-        self.root.children.sort(key=_confidence_of, reverse=True)
+        self.root.children = sorted(self.root.children, key=_confidence_of,
+                                    reverse=True)
         self.root.reshuffle()
 
     def clear(self) -> None:
