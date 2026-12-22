@@ -220,12 +220,60 @@ class TestShutdown(unittest.TestCase):
         d.shutdown()
         self.assertEqual(ran, [])
 
+    def test_shutdown_stops_the_background_worker(self):
+        d = _real()
+        started = threading.Event()
+        release = threading.Event()
+        d.submit_background(
+            lambda: (started.set(), release.wait(5)), lambda _: None)
+        self.assertTrue(started.wait(5))
+        worker = d._background_thread
+        release.set()
+        d.shutdown()
+        self.assertIsNotNone(worker)
+        self.assertFalse(worker.is_alive())
+
     def test_submitting_after_shutdown_is_a_no_op(self):
         d = _real()
         d.shutdown()
         ran = []
         d.submit(lambda: ran.append(1))
         time.sleep(0.1)
+        self.assertEqual(ran, [])
+
+    def test_shutdown_accounts_for_abandoned_background_items(self):
+        d = _real()
+        started = threading.Event()
+        release = threading.Event()
+        ran = []
+        d.submit_background(
+            lambda: (started.set(), release.wait(5)), lambda _: None)
+        self.assertTrue(started.wait(5))
+        d.submit_background(lambda: ran.append("queued"), lambda _: None)
+        shutdown_done = threading.Event()
+
+        def stop():
+            d.shutdown()
+            shutdown_done.set()
+
+        stopper = threading.Thread(target=stop)
+        stopper.start()
+        deadline = time.monotonic() + 5
+        while not d._stopped and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertTrue(d._stopped)
+        release.set()
+        self.assertTrue(shutdown_done.wait(5))
+        stopper.join(timeout=5)
+        self.assertEqual(ran, [])
+        self.assertEqual(d._background_pending, 0)
+
+    def test_immediate_background_submission_after_shutdown_is_a_no_op(self):
+        d = Dispatcher(immediate=True)
+        d.shutdown()
+        ran = []
+        d.submit_background(
+            lambda: ran.append("work"), lambda _: ran.append("callback"))
         self.assertEqual(ran, [])
 
     def test_shutdown_drops_delayed_work(self):
