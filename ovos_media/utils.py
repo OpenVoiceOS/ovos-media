@@ -23,10 +23,9 @@ def is_default_session(message=None, validate_source: bool = True) -> bool:
     the server and forwards playback commands stamped with the *originating*
     session.  A server-side ovos-media must NOT act on a satellite's command
     (``session_id != "default"``): the satellite has its own embedded
-    ovos-media that handles it.  hivemind-core NATs the satellite's session
-    to ``"default"`` for that embedded instance (or the satellite sets
-    ``validate_source: false``), so the satellite's instance sees
-    ``"default"`` and executes.
+    ovos-media that handles it.  hivemind-core gives each non-admin client
+    the session id ``<namespace>:<session_id>``, so an embedded instance
+    sets ``validate_source: false``.
 
     Mirrors :func:`ovos_audio.utils.require_default_session`.
 
