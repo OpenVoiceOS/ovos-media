@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.2.16a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.16a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.15a1...4.2.16a1)
+
+**Closed issues:**
+
+- Voice seek: negative numbers and fractions; next-track preview wiring untested [\#244](https://github.com/OpenVoiceOS/ovos-media/issues/244)
+
+**Merged pull requests:**
+
+- fix\(seek\): preserve direction and delegate relative seeks [\#319](https://github.com/OpenVoiceOS/ovos-media/pull/319) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.15a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.15a1) (2026-12-22)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.14a1...4.2.15a1)
@@ -318,11 +330,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.0a1...2.4.0a2)
 
-**Merged pull requests:**
-
-- docs: point manual links at OpenVoiceOS/beta-technical-manual [\#211](https://github.com/OpenVoiceOS/ovos-media/pull/211) ([JarbasAl](https://github.com/JarbasAl))
-- feat: MPRIS on by default with a Playlists stub and lifecycle logging [\#210](https://github.com/OpenVoiceOS/ovos-media/pull/210) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.4.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.0a1) (2026-09-16)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.3.0a2...2.4.0a1)
@@ -370,15 +377,15 @@
 
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
-
-## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.0.2a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.1.1a1)
 
 ## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.0a1)
+
+## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.0.2a1)
 
 ## [2.0.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.1a2) (2026-08-31)
 
