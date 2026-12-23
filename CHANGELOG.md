@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.2a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.1a3...4.3.2a1)
+
+**Merged pull requests:**
+
+- fix: send the verbs of a skill on the session of its playback [\#365](https://github.com/OpenVoiceOS/ovos-media/pull/365) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.3.1a3](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.1a3) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.1a2...4.3.1a3)
@@ -362,10 +370,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.0a2...2.4.1a1)
 
-**Merged pull requests:**
-
-- fix: lift the ovos-config ~=2.1 cap [\#224](https://github.com/OpenVoiceOS/ovos-media/pull/224) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [2.4.0a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.0a2) (2026-09-16)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.0a1...2.4.0a2)
@@ -412,15 +416,15 @@
 
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
-
-## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.0.2a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.1.1a1)
 
 ## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.0a1)
+
+## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.0.2a1)
 
 ## [2.0.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.1a2) (2026-08-31)
 
