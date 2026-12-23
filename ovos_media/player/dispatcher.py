@@ -59,6 +59,12 @@ class Dispatcher:
         self._lock = threading.Lock()
         self._local = threading.local()
         self._stopped = False
+        # Stream extraction runs on one background worker. Its result returns
+        # to the command queue; settle() waits for both sides of that handoff.
+        self._background_queue: "queue.Queue[Optional[Tuple[Callable, Callable]]]" = queue.Queue()
+        self._background_thread: Optional[threading.Thread] = None
+        self._background_pending = 0
+        self._background_idle = threading.Condition(threading.Lock())
 
     @classmethod
     def immediate_dispatcher(cls, name: str = "ocp-dispatcher-immediate") -> "Dispatcher":
@@ -126,6 +132,57 @@ class Dispatcher:
         self._ensure_worker()
         self._queue.put(fn)
 
+    def submit_background(self, fn: Callable[[], Any],
+                          callback: Callable[[Any], None]) -> None:
+        """Run *fn* on the single background worker, then queue *callback*.
+
+        Stream extraction is the only user of this handoff. The callback
+        returns to the command worker, so it never mutates player state from
+        the extraction thread. Immediate dispatchers run both sides inline.
+        """
+        if self._stopped:
+            LOG.debug("dispatcher is shut down, dropping background command")
+            return
+        if self.immediate:
+            self._execute(lambda: callback(fn()))
+            return
+        with self._background_idle:
+            if self._stopped:
+                LOG.debug("dispatcher is shut down, dropping background command")
+                return
+            self._background_pending += 1
+            with self._lock:
+                if self._background_thread is None:
+                    self._background_thread = threading.Thread(
+                        target=self._background_run,
+                        name=f"{self.name}-background", daemon=True)
+                    self._background_thread.start()
+            self._background_queue.put((fn, callback))
+
+    def _background_run(self) -> None:
+        while True:
+            item = self._background_queue.get()
+            if item is None:  # shutdown sentinel
+                return
+            fn, callback = item
+            try:
+                if self._stopped:
+                    # Shutdown abandons queued extraction work without
+                    # running it; the finally block still balances pending.
+                    continue
+                result = fn()
+            except Exception as e:
+                LOG.exception(f"background command failed: {e}")
+            else:
+                # Capture this iteration's values: the next item must not
+                # change the callback that this result returns to.
+                self.submit(lambda result=result, callback=callback: callback(result))
+            finally:
+                with self._background_idle:
+                    self._background_pending -= 1
+                    if self._background_pending == 0:
+                        self._background_idle.notify_all()
+
     def call(self, fn: Callable[[], Any], timeout: float = 5.0) -> Any:
         """Run *fn* on the worker and return its result.
 
@@ -154,25 +211,30 @@ class Dispatcher:
         return box[0]
 
     def settle(self, timeout: float = 10.0) -> bool:
-        """Wait until the queue has been empty across a full idle pass.
+        """Wait until the command queue and the background worker are idle.
 
         A command can queue more work — most of the player's commands emit
         on the bus, and the edge submits what comes back — so draining
-        what was queued when this was called is not enough. Returns False
-        if the player was still busy when *timeout* ran out.
+        what was queued when this was called is not enough. A background
+        result also returns as a command, so both sides of that handoff
+        must be idle. Returns False if the player was still busy when
+        *timeout* ran out.
         """
         if self.immediate:
             return True
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            if self._queue.empty():
+            with self._background_idle:
+                background_idle = self._background_pending == 0
+            if background_idle and self._queue.empty():
                 try:
                     self.call(lambda: None,
                               timeout=max(deadline - time.monotonic(), 0.01))
                 except TimeoutError:
                     return False
-                if self._queue.empty():
-                    return True
+                with self._background_idle:
+                    if self._background_pending == 0 and self._queue.empty():
+                        return True
             threading.Event().wait(0.005)
         return False
 
@@ -251,7 +313,22 @@ class Dispatcher:
         """
         if self._stopped:
             return
-        self._stopped = True
+        with self._background_idle:
+            self._stopped = True
+            background_thread = self._background_thread
+            if background_thread is not None:
+                abandoned = 0
+                try:
+                    while True:
+                        self._background_queue.get_nowait()
+                        abandoned += 1
+                except queue.Empty:
+                    pass
+                # Items removed here never reach the worker's finally block.
+                self._background_pending -= abandoned
+                if self._background_pending == 0:
+                    self._background_idle.notify_all()
+                self._background_queue.put(None)
         self.bump_epoch()
         with self._timers_lock:
             timers = list(self._timers)
@@ -259,17 +336,20 @@ class Dispatcher:
         for timer in timers:
             timer.cancel()
         thread = self._thread
-        if thread is None:
-            return
-        try:
-            while True:
-                self._queue.get_nowait()
-        except queue.Empty:
-            pass
-        self._queue.put(None)
-        if thread is not threading.current_thread():
-            thread.join(timeout=2)
-        self._thread = None
+        if thread is not None:
+            try:
+                while True:
+                    self._queue.get_nowait()
+            except queue.Empty:
+                pass
+            self._queue.put(None)
+            if thread is not threading.current_thread():
+                thread.join(timeout=2)
+            self._thread = None
+        if background_thread is not None:
+            if background_thread is not threading.current_thread():
+                background_thread.join(timeout=2)
+            self._background_thread = None
 
 
 @dataclass(frozen=True)
@@ -348,7 +428,7 @@ class PlayerSnapshot:
             image=now_playing.image,
             track_info=dict(now_playing.as_dict),
             queue=tuple(e.as_dict for e in playlist.entries),
-            candidates=tuple(e.as_dict for e in player.media.search_playlist.entries),
+            candidates=tuple(player.media.search_playlist.candidates),
             next_track=next_entry.as_dict if next_entry is not None else None,
             next_track_hint=next_hint,
         )

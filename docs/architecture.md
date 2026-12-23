@@ -34,7 +34,7 @@ The pipeline finds and ranks media. It never plays anything. `ovos-media` is a b
 | Backend managers | `ovos_media/media_backends/` | `AudioService`, `VideoService` and `WebService` load the plugins and select one for a URI. See [Backends](backends.md). |
 | Bus edge | `ovos_media/bus/api.py` | One table of subscriptions for the daemon, the player, `NowPlaying` and the catalog. The same table drives teardown. |
 | Payload schemas | `ovos_media/bus/schemas.py` | One function per rule: finite numbers, no newline characters in a URI, entry-by-entry track coercion, bare integer states. |
-| Queue | `ovos_media/player/queue.py`, `tree.py` | `PlayQueue` owns the user queue as a `PlayTree`. See [Queue](queue.md). |
+| Queue | `ovos_media/player/queue.py`, `tree.py` | `PlayQueue` owns the user queue as a `PlayTree`. A second `PlayQueue` holds the search results. See [Queue](queue.md). |
 | `NowPlaying` | `ovos_media/player/now_playing.py` | The current track and its seek position. |
 | Roster and adapters | `ovos_media/player/roster.py`, `adapters.py` | One interface over the audio, video and web managers, the playing skill and external MPRIS players. |
 | Catalog | `ovos_media/catalog/` | `MediaCatalog` (announced skills and search results), `LikedSongsStore`, `PlayHistoryStore` and `KeywordRegistrar`. |
@@ -56,7 +56,7 @@ Every intent that changes player state checks the session first, with the same `
 
 | Intent | Effect |
 | :--- | :--- |
-| What song, album or artist is this | Reads the status reply and speaks the title or the artist. For an album it says that it has no album information. |
+| What song, album or artist is this | Reads the status reply and speaks the title or the artist. The album comes from the `track_info` reply. When the source reports no album, the skill says so. |
 | Shuffle on, shuffle off | Emits `ovos.common_play.shuffle.set` or `.unset`. |
 | Is shuffle on | Reads the `shuffle` flag. It changes nothing. |
 | What is next | Reads `next_track` and `next_track_hint`. See [Queue](queue.md#preview). |
@@ -65,7 +65,7 @@ Every intent that changes player state checks the session first, with the same `
 | Repeat this song | Emits `repeat.set` with `{"mode": "track"}`. |
 | Skip forward, skip back | Parses a number from the utterance and emits `ovos.common_play.seek` with positive or negative `seconds`. |
 
-Seek parsing reads one number. It multiplies by 60 when the utterance contains "minute". "A minute" seeks 60 seconds and "a second" seeks 1 second. An utterance without an amount seeks 10 seconds. [Issue 244](https://github.com/OpenVoiceOS/ovos-media/issues/244) tracks two defects: a negative number reverses the direction, and "the second half" reads as 0.5 seconds.
+Seek parsing reads one number. It multiplies by 60 when the utterance contains "minute". "A minute" seeks 60 seconds and "a second" seeks 1 second. An utterance without an amount seeks 10 seconds. The intent sets the direction, so "go back minus 30 seconds" moves back. A fraction counts only as part of a duration of one second or more. "Half a minute" seeks 30 seconds, and "the second half" seeks the default 10 seconds.
 
 ## Execution model
 
@@ -74,10 +74,11 @@ Commands reach the player from several threads: the bus client pool, the MPRIS t
 - The bus edge submits one command per accepted message, in arrival order.
 - The MPRIS thread submits at its boundary. A `Next` from a desktop widget is a queued command.
 - The retry after `INVALID_MEDIA` carries the dispatcher epoch. `play()`, `stop()` and `reset()` raise the epoch. A retry with an old epoch is dropped when it runs.
+- `play()` captures the current track and resolves its stream on one background worker. The result returns to the command queue with the epoch of that play. A later `play()`, `stop()` or `reset()` raises the epoch, and the player drops the stale result before it reaches a backend.
 
 One writer means the state machine needs no lock. Two `END_OF_MEDIA` events are two commands, and the second sees the state that the first wrote.
 
-Reads are not serialized. `PlayerSnapshot` is an immutable view that the player republishes after every command. The query topics answer from it at the edge, so a status request never waits behind a playback command. The live position and length come straight from the backend, which is the one sanctioned read from another thread. `Dispatcher.settle()` waits until the player is idle, including work that a command queues with a bus emit. Tests use it to read the player state after an emit.
+Reads are not serialized. `PlayerSnapshot` is an immutable view that the player republishes after every command. The query topics answer from it at the edge, so a status request never waits behind a playback command. The live position and length come straight from the backend, which is the one sanctioned read from another thread. `Dispatcher.settle()` waits until the player is idle, including stream extraction and work that a command queues with a bus emit. Tests use it to read the player state after an emit.
 
 No dispatched command may block. `handle_record_end` waits up to 8 seconds for a `speak` message, so it runs at the edge and submits only the resume.
 

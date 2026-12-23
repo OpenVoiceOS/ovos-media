@@ -44,6 +44,10 @@ KEEP_CURRENT = KeepCurrent()
 Selection = Union[MediaEntry, QueueEnd, AllFailed, KeepCurrent]
 
 
+_PLAYLIST_FIELDS = ("title", "artist", "image", "playback", "media_type",
+                    "match_confidence", "skill_id", "skill_icon")
+
+
 def _node_of(entry, depth: int = 0, path: frozenset = frozenset()) -> Optional[PlayNode]:
     """Build a node from a queue member.
 
@@ -66,12 +70,28 @@ def _node_of(entry, depth: int = 0, path: frozenset = frozenset()) -> Optional[P
         LOG.warning(f"Dropping playlist nested past max_depth="
                     f"{DEFAULT_MAX_DEPTH}: {entry.title!r}")
         return None
-    node = PlayNode(title=entry.title)
+    node = PlayNode(title=entry.title,
+                    info={f: getattr(entry, f) for f in _PLAYLIST_FIELDS})
     for member in list.__iter__(entry):
         child = _node_of(member, depth + 1, path | {id(entry)})
         if child is not None:
             node.add_child(child)
     return node
+
+
+def _candidate_of(node: PlayNode) -> Optional[dict]:
+    """The OCP-1 §4.5 media entry of *node*, nesting included, or None when
+    it holds nothing playable."""
+    if node.is_leaf:
+        return node.entry.as_dict if isinstance(node.entry, MediaEntry) else None
+    members = [c for c in map(_candidate_of, node.children) if c is not None]
+    return {**node.info, "playlist": members} if members else None
+
+
+def _confidence_of(node: PlayNode) -> int:
+    if node.is_leaf:
+        return node.entry.match_confidence
+    return node.info["match_confidence"]
 
 
 def _walk(node: PlayNode, out: List[PlayNode]) -> None:
@@ -87,8 +107,6 @@ class PlayQueue:
 
     def __init__(self, entries: List[MediaEntry] = None, title: str = ""):
         self.title = title
-        # index into the flat leaf view
-        self.position = 0
         self.tree = PlayTree()
         # (root.version, leaves): rebuilt only when the tree changes
         self._leaf_cache = (-1, [])
@@ -116,12 +134,14 @@ class PlayQueue:
     def leaves(self) -> List[PlayNode]:
         """The leaves in traversal order. The root keeps its structural
         order: root shuffle picks per step and never reorders this view."""
-        version, leaves = self._leaf_cache
-        if version != self.root.version:
+        cached, leaves = self._leaf_cache
+        # read before the walk: a change during the walk makes this stale
+        version = self.root.version
+        if cached != version:
             leaves = []
             for child in self.root.children:
                 _walk(child, leaves)
-            self._leaf_cache = (self.root.version, leaves)
+            self._leaf_cache = (version, leaves)
         return leaves
 
     def _members(self) -> list:
@@ -138,6 +158,8 @@ class PlayQueue:
         return self._members()[idx]
 
     def __contains__(self, entry) -> bool:
+        if isinstance(entry, PluginStream):
+            entry = entry.as_media_entry
         return entry in self._members()
 
     def __repr__(self) -> str:
@@ -155,9 +177,43 @@ class PlayQueue:
                 if isinstance(e, MediaEntry)]
 
     @property
+    def candidates(self) -> List[dict]:
+        """The top-level members as OCP-1 §4.5 media entries. A nested
+        playlist stays one entry with its tracks in ``playlist``."""
+        return [c for c in map(_candidate_of, self.root.children)
+                if c is not None]
+
+    @property
     def length(self) -> int:
         """Total duration of the queue; -1 stands for a live stream."""
         return max(-1, sum(e.length for e in self.entries))
+
+    @property
+    def position(self) -> int:
+        """Index of the tree cursor in the flat leaf view.
+
+        The queue keeps its historical empty-queue position of 0. The cursor
+        is the single pointer; reading the position never stores a second one.
+        """
+        cursor = self.tree.cursor
+        if cursor is None:
+            return 0
+        for idx, leaf in enumerate(self.leaves()):
+            if leaf is cursor:
+                return idx
+        return 0
+
+    @position.setter
+    def position(self, idx: int) -> None:
+        leaves = self.leaves()
+        if not leaves:
+            self.tree.cursor = None
+            return
+        if idx < 0 or idx >= len(leaves):
+            LOG.error(f"Queue pointer is in an invalid position "
+                      f"({idx})! Going to start of queue")
+            idx = 0
+        self.tree.cursor = leaves[idx]
 
     @property
     def is_first_track(self) -> bool:
@@ -174,13 +230,6 @@ class PlayQueue:
 
     def set_position(self, idx: int) -> None:
         self.position = idx
-        self._validate_position()
-
-    def _validate_position(self) -> None:
-        if self.position < 0 or self.position >= len(self):
-            LOG.error(f"Queue pointer is in an invalid position "
-                      f"({self.position})! Going to start of queue")
-            self.position = 0
 
     def add_entry(self, entry: Union[dict, MediaEntry, PluginStream],
                   index: int = -1) -> None:
@@ -191,6 +240,7 @@ class PlayQueue:
         """
         assert isinstance(index, int)
         leaves = self.leaves()
+        position = self.position
         if index > len(leaves):
             raise ValueError(f"Invalid index {index} requested, "
                              f"queue only has {len(leaves)} entries")
@@ -208,13 +258,24 @@ class PlayQueue:
         else:
             anchor = leaves[index]
             anchor.parent.add_child(node, anchor.parent.children.index(anchor))
-        if leaves and index <= self.position:
-            self.set_position(self.position + len(node.leaves()))
+        if leaves and index <= position:
+            self.set_position(position + len(node.leaves()))
+        if self.tree.cursor is None:
+            current_leaves = self.leaves()
+            if current_leaves:
+                self.tree.cursor = current_leaves[0]
 
     def replace(self, new_list: List[Union[dict, MediaEntry]]) -> None:
         self.clear()
         for entry in new_list:
             self.add_entry(entry)
+
+    def sort_by_conf(self) -> None:
+        """Order the top-level members by descending match confidence. A
+        nested playlist moves as one unit and keeps its own order."""
+        self.root.children = sorted(self.root.children, key=_confidence_of,
+                                    reverse=True)
+        self.root.reshuffle()
 
     def clear(self) -> None:
         self.root.children.clear()

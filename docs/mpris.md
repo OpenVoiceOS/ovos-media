@@ -25,7 +25,7 @@ playerctl --player=OCP position 30
 ## The three parts
 
 1. **OCP as an MPRIS server (Role A, outbound).** The player exports itself on the D-Bus session bus. It runs unless `enable_mpris` is `false`.
-2. **External player as current-track (inbound reflection).** The title, artist, art and state of another MPRIS player appear as the OCP current-track entry. OCP drives no backend for it. Voice queries and bus clients then show what really plays.
+2. **External player as current-track (inbound reflection).** The title, artist, album, art and state of another MPRIS player appear as the OCP current-track entry. OCP drives no backend for it. Voice queries and bus clients then show what really plays.
 3. **OCP managing external players (Role B, opt-in).** With `manage_external_players: true`, OCP scans the session bus, mirrors the active external player, and sends its transport commands to that player.
 
 ## Architecture
@@ -86,7 +86,7 @@ The method reads these keys:
 | Key | Meaning |
 | :--- | :--- |
 | `external_player` or `skill_id` | The MPRIS bus name. Required. |
-| `title`, `artist`, `image`, `length` | Metadata. `length` is in milliseconds. |
+| `title`, `artist`, `album`, `image`, `length` | Metadata. `length` is in milliseconds. |
 | `state` | `"Playing"` (default), `"Paused"` or `"Stopped"`. |
 | `skill_icon` | Optional icon. |
 
@@ -98,11 +98,11 @@ With `manage_external_players: true`, `ExternalPlayerManager` scans the session 
 
 - **Discovery.** `scan_players` calls `org.freedesktop.DBus.ListNames` and keeps names that contain `org.mpris.MediaPlayer2`. It skips known players, KDE Connect proxies (`org.mpris.MediaPlayer2.kdeconnect.*`) and the names in `ignored_players`. Each discovered player gets an introspection and a property-change handler.
 - **Main player.** The first external player that reports `"Playing"` becomes the main player. When another one starts, the manager stops the others.
-- **Takeover.** A `Playing` external state calls `handle_MPRIS_takeover()` and sets `playback_type` to `MPRIS`. The manager mirrors title, artist and art into the current track. Spotify, Firefox, Chromium, VLC, MPV and Audacious get their own icon. Other players get the generic MPRIS icon.
+- **Takeover.** A `Playing` external state calls `handle_MPRIS_takeover()` and sets `playback_type` to `MPRIS`. The manager mirrors title, artist, album and art into the current track. Spotify, Firefox, Chromium, VLC, MPV and Audacious get their own icon. Other players get the generic MPRIS icon.
 - **Roster.** Each external player joins the player roster as an `MprisPlayerAdapter`. `handle_MPRIS_takeover` skips these adapters, because stopping the player that triggered the takeover would end its playback.
 - **Control.** For an `MPRIS` track while `manage_external_players` is on, `next`, `previous` and `resume` go to the main external player. `pause` goes to every external player that is playing.
 - **Polling.** One cycle scans for players, waits `mpris_poll_interval` seconds, queries each known player (some browsers send no event on autoplay), and waits again.
-- **Failures.** After three failed queries, the manager stops querying a player. The manager does not remove a failing player.
+- **Lost players.** The manager removes a player when its name is not on the session bus at a scan, or after three failed queries in a row. A removed player leaves the roster, stops being the main player, and its signals have no effect. The manager does not add a name again while that name stays on the bus after three failed queries. When the name leaves the bus, the manager forgets the failures, and a player that starts again with that name is queried again.
 
 ## Configuration
 
@@ -120,6 +120,7 @@ With `manage_external_players: true`, `ExternalPlayerManager` scans the session 
 
 - `CanSeek` and `CanPause` follow the routing table in `ovos_media/player/roster.py`, not a fixed answer.
 - Variable playback speed is not exposed.
+- A player that exits and starts again between two scans keeps its name on the bus. After three failed queries, that name stays out until a scan does not find it.
 - `ovos_media/mpris/loop.py` patches `dbus_next` at import time (`patch_dbus_next`) to ignore malformed introspection XML from some players.
 
 ---

@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from ovos_bus_client.message import Message
 from ovos_utils.fakebus import FakeBus
-from ovos_utils.ocp import MediaEntry, PlaybackType, Playlist
+from ovos_utils.ocp import MediaEntry, PlaybackType, Playlist, PluginStream
 
 from ovos_media.bus.schemas import validated_entries
 from ovos_media.player.queue import (AllFailed, KeepCurrent, PlayQueue,
@@ -54,6 +54,18 @@ class TestContainer(unittest.TestCase):
         q.add_entry(C, index=0)
         self.assertEqual(q.position, 2)
         self.assertEqual(q[q.position].uri, B.uri)
+
+    def test_plugin_stream_in_queue_matches_goto_track(self):
+        ps = PluginStream(stream="a", extractor_id="yt")
+        q = PlayQueue([ps])
+        other = PluginStream(stream="b", extractor_id="yt")
+        self.assertEqual((ps in q, ps.as_media_entry in q, other in q),
+                         (True, True, False))
+
+    def test_non_entry_is_not_in_queue_and_does_not_raise(self):
+        q = PlayQueue([B, A])
+        self.assertEqual(({} in q, {"title": "A"} in q, "some string" in q),
+                         (False, False, False))
 
     def test_index_beyond_the_end_is_refused(self):
         q = PlayQueue([A])
@@ -107,8 +119,48 @@ class TestContainer(unittest.TestCase):
         self.assertEqual(q.position, 1)
 
     def test_out_of_range_position_falls_back_to_the_start(self):
+        # start away from 0, so a reset differs from a pointer left in place
+        for invalid in (7, -1):
+            with self.subTest(position=invalid):
+                q = PlayQueue([A, B])
+                q.set_position(1)
+                q.set_position(invalid)
+                self.assertEqual(q.position, 0)
+
+    def test_position_is_a_view_of_the_tree_cursor(self):
+        q = PlayQueue([A, B, C])
+        q.set_position(1)
+        self.assertIsNotNone(q.tree.cursor)
+        self.assertIs(q.tree.cursor.entry, B)
+        q.tree.cursor = q.root.children[2]
+        self.assertEqual(q.position, 2)
+
+    def test_first_entry_becomes_the_tree_cursor(self):
         q = PlayQueue([A, B])
-        q.set_position(7)
+        self.assertIs(q.tree.cursor, q.root.children[0])
+        self.assertEqual(q.position, 0)
+
+    def test_cyclic_playlist_drop_leaves_an_empty_queue(self):
+        playlist = Playlist(title="self")
+        playlist.append(playlist)
+        q = PlayQueue()
+        q.add_entry(playlist)
+        self.assertEqual(len(q), 0)
+        self.assertIsNone(q.tree.cursor)
+        self.assertEqual(q.position, 0)
+
+    def test_overdeep_playlist_drop_leaves_an_empty_queue(self):
+        playlist = Playlist(title="L0")
+        current = playlist
+        for depth in range(1, 10):
+            child = Playlist(title=f"L{depth}")
+            current.append(child)
+            current = child
+        current.append(A)
+        q = PlayQueue()
+        q.add_entry(playlist)
+        self.assertEqual(len(q), 0)
+        self.assertIsNone(q.tree.cursor)
         self.assertEqual(q.position, 0)
 
     def test_first_and_last_track_flags_track_the_pointer(self):

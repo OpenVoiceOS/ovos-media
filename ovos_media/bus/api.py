@@ -36,6 +36,7 @@ from ovos_utils.log import LOG
 
 from ovos_media.bus.schemas import (decode_media, decode_media_state,
                                     decode_playlist_tracks,
+                                    decode_search_playlist,
                                     decode_seek, decode_skill_id,
                                     decode_track_position, decode_track_state)
 from ovos_media.utils import is_default_session
@@ -126,8 +127,7 @@ class OCPBusApi:
     def validate_source(self) -> bool:
         """Whether gated topics are filtered by session at all.
 
-        A satellite whose sessions are not NAT'd to "default" sets
-        ``media.validate_source: false`` and acts on every session.
+        ``media.validate_source: false`` acts on every session.
 
         The owner's own ``validate_source`` can be the raw, unresolved
         ``None`` -- ``MediaService`` passes its constructor argument straight
@@ -218,6 +218,11 @@ class OCPBusApi:
             BusHandler("ovos.common_play.play", player.handle_play_request,
                        decoder=decode_media, gated=True,
                        reject_dialog="invalid_request"),
+            # a legacy topic that OCP-1 does not name; the spec carries the
+            # search results in the 'disambiguation' field of the play request
+            BusHandler("ovos.common_play.search.populate",
+                       player.handle_search_populate,
+                       decoder=decode_search_playlist, gated=True),
             BusHandler("ovos.common_play.pause", player.handle_pause_request,
                        gated=True),
             BusHandler("ovos.common_play.play_pause",
@@ -369,10 +374,9 @@ class OCPBusApi:
         if len(self._warned_dropped_sessions) < self._MAX_WARNED_DROPPED_SESSIONS:
             self._warned_dropped_sessions.add(session_id)
         LOG.warning(f"ignoring '{entry.topic}' from session {session_id!r}: "
-                   f"this daemon only serves the default session; a hub "
-                   f"serving satellites directly needs "
-                   f"media.validate_source: false - satellite-embedded "
-                   f"daemons see 'default' after HiveMind NAT")
+                    f"this player acts only on the 'default' session. Set "
+                    f"media.validate_source: false for a player that must "
+                    f"act on other sessions")
 
     def _wrap(self, entry: BusHandler) -> Callable:
         """Build the listener for one table entry.
