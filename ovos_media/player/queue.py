@@ -44,6 +44,10 @@ KEEP_CURRENT = KeepCurrent()
 Selection = Union[MediaEntry, QueueEnd, AllFailed, KeepCurrent]
 
 
+_PLAYLIST_FIELDS = ("title", "artist", "image", "playback", "media_type",
+                    "match_confidence", "skill_id", "skill_icon")
+
+
 def _node_of(entry, depth: int = 0, path: frozenset = frozenset()) -> Optional[PlayNode]:
     """Build a node from a queue member.
 
@@ -66,12 +70,28 @@ def _node_of(entry, depth: int = 0, path: frozenset = frozenset()) -> Optional[P
         LOG.warning(f"Dropping playlist nested past max_depth="
                     f"{DEFAULT_MAX_DEPTH}: {entry.title!r}")
         return None
-    node = PlayNode(title=entry.title)
+    node = PlayNode(title=entry.title,
+                    info={f: getattr(entry, f) for f in _PLAYLIST_FIELDS})
     for member in list.__iter__(entry):
         child = _node_of(member, depth + 1, path | {id(entry)})
         if child is not None:
             node.add_child(child)
     return node
+
+
+def _candidate_of(node: PlayNode) -> Optional[dict]:
+    """The OCP-1 §4.5 media entry of *node*, nesting included, or None when
+    it holds nothing playable."""
+    if node.is_leaf:
+        return node.entry.as_dict if isinstance(node.entry, MediaEntry) else None
+    members = [c for c in map(_candidate_of, node.children) if c is not None]
+    return {**node.info, "playlist": members} if members else None
+
+
+def _confidence_of(node: PlayNode) -> int:
+    if node.is_leaf:
+        return node.entry.match_confidence
+    return node.info["match_confidence"]
 
 
 def _walk(node: PlayNode, out: List[PlayNode]) -> None:
@@ -114,12 +134,14 @@ class PlayQueue:
     def leaves(self) -> List[PlayNode]:
         """The leaves in traversal order. The root keeps its structural
         order: root shuffle picks per step and never reorders this view."""
-        version, leaves = self._leaf_cache
-        if version != self.root.version:
+        cached, leaves = self._leaf_cache
+        # read before the walk: a change during the walk makes this stale
+        version = self.root.version
+        if cached != version:
             leaves = []
             for child in self.root.children:
                 _walk(child, leaves)
-            self._leaf_cache = (self.root.version, leaves)
+            self._leaf_cache = (version, leaves)
         return leaves
 
     def _members(self) -> list:
@@ -153,6 +175,13 @@ class PlayQueue:
         """
         return [e for e in self._members()
                 if isinstance(e, MediaEntry)]
+
+    @property
+    def candidates(self) -> List[dict]:
+        """The top-level members as OCP-1 §4.5 media entries. A nested
+        playlist stays one entry with its tracks in ``playlist``."""
+        return [c for c in map(_candidate_of, self.root.children)
+                if c is not None]
 
     @property
     def length(self) -> int:
@@ -240,6 +269,13 @@ class PlayQueue:
         self.clear()
         for entry in new_list:
             self.add_entry(entry)
+
+    def sort_by_conf(self) -> None:
+        """Order the top-level members by descending match confidence. A
+        nested playlist moves as one unit and keeps its own order."""
+        self.root.children = sorted(self.root.children, key=_confidence_of,
+                                    reverse=True)
+        self.root.reshuffle()
 
     def clear(self) -> None:
         self.root.children.clear()

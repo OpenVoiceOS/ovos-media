@@ -431,11 +431,3 @@ def validated_entries(tracks) -> list:
         except Exception as e:
             LOG.warning(f"skipping invalid playlist entry: {e}")
     return entries
-
-
-def search_entries(tracks) -> list:
-    """:func:`validated_entries` for the search playlist. The search
-    playlist is not a PlayQueue, so a PluginStream becomes its MediaEntry
-    here, as the queue does, because merged() and index() read .uri."""
-    return [e.as_media_entry if isinstance(e, PluginStream) else e
-            for e in validated_entries(tracks)]

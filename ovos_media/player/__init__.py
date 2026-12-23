@@ -8,7 +8,7 @@ from ovos_media.media_backends import AudioService, VideoService, WebService
 from ovos_media.mpris import OcpMprisExporter
 from ovos_media.bus.api import OCPBusApi
 from ovos_media.catalog import LikedSongsStore, MediaCatalog, PlayHistoryStore
-from ovos_media.bus.schemas import decode_seek, search_entries, validated_entries
+from ovos_media.bus.schemas import decode_seek, validated_entries
 from ovos_media.player.events import BackendEventsMixin
 from ovos_media.player.handlers import BusHandlersMixin
 from ovos_media.player.policy import QueuePolicyMixin
@@ -445,7 +445,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             self.media.notify_dialog("no_playback_backend")
 
         if disambiguation:
-            valid_disambiguation = search_entries(disambiguation)
+            valid_disambiguation = validated_entries(disambiguation)
             if valid_disambiguation:
                 # the payload is the complete candidate set
                 self.media.search_playlist.replace(valid_disambiguation)

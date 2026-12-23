@@ -82,11 +82,13 @@ OCP-1 does not name `ovos.common_play.search.populate`. The OCP pipeline sends i
 | `ovos.common_play.get_track_position` | `{"position": ms}`. An unknown position is 0. |
 | `ovos.common_play.list_backends` | The `available_backends()` dict of the audio manager. |
 | `ovos.common_play.SEI.get` | `{"SEI": [...]}`: the identifiers that the stream extractors support. |
-| `ovos.common_play.disambiguation` | `{"entries": [...]}`: the candidates of the last play request. |
+| `ovos.common_play.disambiguation` | `{"entries": [...]}`: the search results of the last play request, in their current order. `ovos.common_play.search.populate` can change them, and a stop empties them. A result that is a playlist is one entry, with its tracks in `playlist` and no `uri`. |
 | `ovos.common_play.likes` | `{"entries": [...]}`: the liked songs. |
 | `ovos.common_play.collection` | `{"name": ..., "entries": [...]}` |
 
-Length and position come live from the backend, because only the plugin knows them.
+Each reply uses the query topic with `.response` at the end. Length and position come live from the backend, because only the plugin knows them.
+
+To play a different search result, send its entry as `media` in `ovos.common_play.play`. To play one track of a playlist result, send the track as `media` and the tracks of that playlist as `playlist`. In both cases, send all the `entries` as `disambiguation`, or the other results are lost. The play request sorts the results by `match_confidence`, highest first, so the order can change.
 
 ### Named collections
 
