@@ -249,7 +249,9 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
 
     def set_now_playing(self, track: Union[dict, MediaEntry, Playlist]):
         """Make *track* now playing and add it to the playlist."""
+        album = ""
         if isinstance(track, dict):
+            album = track.get("album") or ""  # from_dict drops it
             track = MediaEntry.from_dict(track)
         if not isinstance(track, (MediaEntry, Playlist)):
             raise ValueError(f"Expected MediaEntry, but got: {track}")
@@ -264,6 +266,8 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
         self._current_entry = track if isinstance(track, MediaEntry) else None
         if isinstance(track, MediaEntry):
             self.now_playing.update(track)
+            if album:
+                self.now_playing.album = album
             if track not in self.playlist:  # compared by uri
                 self.playlist.add_entry(track)
         elif isinstance(track, Playlist):
@@ -298,7 +302,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
         without a backend.
 
         *data* keys: ``external_player`` (or ``skill_id``), the MPRIS bus
-        name; ``title``, ``artist``, ``image``, ``length`` (ms), optional
+        name; ``title``, ``artist``, ``album``, ``image``, ``length`` (ms), optional
         ``skill_icon``; ``state``: "Playing" (default), "Paused" or
         "Stopped".
         """
