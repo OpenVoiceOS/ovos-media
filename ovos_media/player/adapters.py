@@ -239,6 +239,18 @@ class SkillPlayerAdapter(PlayerAdapter):
             return
         self._emit("seek", {"seekValue": milliseconds})
 
+    def seek_relative(self, seconds) -> None:
+        """Delegate a relative seek the player cannot resolve itself.
+
+        The skill declared ``can_seek`` but reports no position, so the
+        player has no base to compute an absolute target from; the skill
+        applies the offset itself (OCP-1 §4.2.2, §4.3.1).
+        """
+        if not self.player.media.can_seek(self.skill_id):
+            LOG.warning("seek is not supported for skill playback, ignoring")
+            return
+        self._emit("seek", {"seconds": seconds})
+
     def position(self) -> Optional[int]:
         return self.now_playing.position
 

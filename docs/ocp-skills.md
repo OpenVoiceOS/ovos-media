@@ -78,9 +78,9 @@ class MyMusicSkill(OVOSCommonPlaybackSkill):
 
 A game skill subclasses `OVOSGameSkill`, or `ConversationalGameSkill` for turn-by-turn voice games (`ovos_workshop.skills.game_skill`). OCP routes the session to the skill with `PlaybackType.SKILL`. The daemon then hands control to the skill and streams no URI through a backend.
 
-`SkillPlayerAdapter` (`ovos_media/player/adapters.py`) drives the skill with `ovos.common_play.<skill_id>.<verb>` messages: `play`, `pause`, `resume`, `stop`, `next`, `previous` and `seek`. It emits `ovos.common_play.track.state` with `PLAYING_SKILL` after `play`. A skill reports no position, so `NowPlaying` supplies position and length.
+`SkillPlayerAdapter` (`ovos_media/player/adapters.py`) drives the skill with `ovos.common_play.<skill_id>.<verb>` messages: `play`, `pause`, `resume`, `stop`, `next`, `previous` and `seek`. It emits `ovos.common_play.track.state` with `PLAYING_SKILL` after `play`. The skill can report its position and length with `ovos.common_play.playback_time`. `NowPlaying` holds them, and the position is `None` until the first report.
 
-A skill can declare `can_seek: true` in its `ovos.common_play.announce` message. The player routes a seek to the skill only then. Otherwise it drops the seek, and speaks `cannot_seek` once per track.
+A skill can declare `can_seek: true` in its `ovos.common_play.announce` message. The player routes a seek to the skill only then. Otherwise it drops the seek, and speaks `cannot_seek` once per track. The `seek` message carries `seekValue`, an absolute position in milliseconds. When the player gets a relative seek and the position is unknown, the message carries `seconds` instead, and the skill applies the offset itself.
 
 `ConversationalGameSkill` adds a managed lifecycle (start, stop, pause, resume, idle timeout) and intent layers, sets of intents that the skill enables and disables as the game advances. The constructor requires `skill_voc_filename`.
 
