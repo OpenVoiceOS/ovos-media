@@ -11,7 +11,7 @@ from typing import Optional
 
 from ovos_bus_client.message import Message
 from ovos_config import Configuration
-from ovos_number_parser import extract_number
+from ovos_number_parser import extract_number  # TODO numtag NumberMention.number (int/float value)
 from ovos_utils.ocp import MediaType, PlaybackType, PlayerState
 from ovos_workshop.decorators.ocp import ocp_search
 from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill

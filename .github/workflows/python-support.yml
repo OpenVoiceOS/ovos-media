@@ -8,3 +8,5 @@ jobs:
   python_support:
     uses: OpenVoiceOS/gh-automations/.github/workflows/python-support.yml@dev
     secrets: inherit
+    with:
+      python_versions: '["3.11", "3.12", "3.13", "3.14"]'

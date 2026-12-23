@@ -3,7 +3,7 @@
 covers: short answers to common questions about ovos-media, each linked to the page that holds the detail
 source: docs/*.md, pyproject.toml
 generated: no
-verify: grep -q 'requires-python = ">=3.10"' pyproject.toml && test -d test/unittests && test -d test/end2end
+verify: grep -q 'requires-python = ">=3.11"' pyproject.toml && test -d test/unittests && test -d test/end2end
 see: index.md
 -->
 
@@ -73,7 +73,7 @@ See [OCP skills](ocp-skills.md) and [Media providers](media-providers.md).
 
 ## Which Python versions work?
 
-Python 3.10 and later (`requires-python` in `pyproject.toml`).
+Python 3.11 and later (`requires-python` in `pyproject.toml`).
 
 ## How do I run the tests?
 

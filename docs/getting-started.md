@@ -161,7 +161,7 @@ The optional `ner` extra adds `ahocorasick_ner`. It is not a speed-up. Without i
 
 ### Python version
 
-`requires-python = ">=3.10"` in `pyproject.toml`.
+`requires-python = ">=3.11"` in `pyproject.toml`.
 
 ---
 [← The media system](ecosystem.md) · [Home](index.md) · [Configuration →](configuration.md)
