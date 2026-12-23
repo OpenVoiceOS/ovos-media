@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.3.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.0a2...4.3.1a1)
+
+**Closed issues:**
+
+- A playlist in the search results is dropped from the candidates and never plays [\#355](https://github.com/OpenVoiceOS/ovos-media/issues/355)
+
+**Merged pull requests:**
+
+- fix: keep a playlist candidate in the search results [\#356](https://github.com/OpenVoiceOS/ovos-media/pull/356) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.3.0a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.0a2) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.0a1...4.3.0a2)
@@ -349,10 +361,6 @@
 ## [2.3.0a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.3.0a2) (2026-09-10)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.3.0a1...2.3.0a2)
-
-**Merged pull requests:**
-
-- chore: drop the no-op setup\_locale call [\#217](https://github.com/OpenVoiceOS/ovos-media/pull/217) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [2.3.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.3.0a1) (2026-09-09)
 
