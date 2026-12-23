@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.1a2) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.1a1...4.3.1a2)
+
+**Merged pull requests:**
+
+- docs: add a plugin migration guide [\#340](https://github.com/OpenVoiceOS/ovos-media/pull/340) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.3.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.1a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.0a2...4.3.1a1)
