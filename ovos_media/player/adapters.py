@@ -16,7 +16,6 @@ before.
 import abc
 from typing import Optional
 
-from ovos_bus_client.message import Message
 from ovos_plugin_manager.templates.media import MediaBackend
 from ovos_utils.log import LOG
 from ovos_utils.ocp import TrackState
@@ -194,8 +193,10 @@ class SkillPlayerAdapter(PlayerAdapter):
         # adapter too; with no rendering skill there is no topic to address
         if not self.skill_id:
             return
-        self.bus.emit(Message(f"ovos.common_play.{self.skill_id}.{verb}",
-                              data or {}))
+        # a game keeps its state for each session, so the skill needs the
+        # session of this playback
+        self.bus.emit(self.player._play_msg_or_default(
+            f"ovos.common_play.{self.skill_id}.{verb}", data or {}))
 
     def can_play(self, uri: str) -> bool:
         # the skill offered this track in the first place
@@ -205,8 +206,8 @@ class SkillPlayerAdapter(PlayerAdapter):
         if not self.skill_id:
             return
         self._emit("play", self.now_playing.infocard)
-        self.bus.emit(Message("ovos.common_play.track.state",
-                              {"state": TrackState.PLAYING_SKILL}))
+        self.bus.emit(self.player._play_msg_or_default(
+            "ovos.common_play.track.state", {"state": TrackState.PLAYING_SKILL}))
 
     def pause(self) -> None:
         self._emit("pause")
