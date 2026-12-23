@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.0a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.0a2) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.0a1...4.3.0a2)
+
+**Merged pull requests:**
+
+- refactor: back queue position with the tree cursor [\#318](https://github.com/OpenVoiceOS/ovos-media/pull/318) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.3.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.0a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.16a1...4.3.0a1)
@@ -345,7 +353,6 @@
 **Merged pull requests:**
 
 - chore: drop the no-op setup\_locale call [\#217](https://github.com/OpenVoiceOS/ovos-media/pull/217) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- translate\(da-dk\): add full da-dk locale, full parity with en-us [\#216](https://github.com/OpenVoiceOS/ovos-media/pull/216) ([andlo](https://github.com/andlo))
 
 ## [2.3.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.3.0a1) (2026-09-09)
 
@@ -381,15 +388,15 @@
 
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.1.1a1)
-
-## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.0a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
 
 ## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.0.2a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.0.2a1)
+
+## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
 
 ## [2.0.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.1a2) (2026-08-31)
 
