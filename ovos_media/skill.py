@@ -9,9 +9,9 @@ import re
 from os.path import dirname
 from typing import Optional
 
+from numtag import Kind, tag_numbers
 from ovos_bus_client.message import Message
 from ovos_config import Configuration
-from ovos_number_parser import extract_number  # TODO numtag NumberMention.number (int/float value)
 from ovos_utils.ocp import MediaType, PlaybackType, PlayerState
 from ovos_workshop.decorators.ocp import ocp_search
 from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
@@ -355,8 +355,10 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         duration of a second or more ("the second half", "half a second").
         """
         utterance = message.data.get("utterance", "")
-        amount = extract_number(utterance, lang=self.lang)
-        if amount is False or amount is None:
+        # an ordinal ("the first 30 seconds") is no amount
+        amount = next((mention.number for mention in tag_numbers(utterance, self.lang)
+                       if mention.kind is not Kind.ORDINAL), None)
+        if amount is None:
             match = _A_UNIT.search(utterance)
             if match is None:
                 return 10
