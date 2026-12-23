@@ -80,6 +80,16 @@ def test_acknowledgement_replies_to_the_stop_request(playing, topic, deferred):
         == [("ovos", "client-b", "session-of-client-b")]
 
 
+def test_two_stops_in_the_first_second_acknowledge_the_first(playing):
+    player, acks = playing
+    for client in ("client-b", "client-c"):
+        player.bus.emit(Message("ovos.common_play.stop", {}, context(client)))
+        player.dispatcher.settle()
+    time.sleep(1.3)  # the stop runs when the first second of the track ends
+
+    assert [m.context["destination"] for m in acks] == ["client-b"]
+
+
 def test_a_stop_that_no_message_asked_for_is_acknowledged(playing):
     player, acks = playing
     player.audio_service.play_start_time -= 5

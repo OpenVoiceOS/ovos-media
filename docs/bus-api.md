@@ -120,6 +120,8 @@ One `mycroft.stop` can give two `mycroft.stop.handled` messages. Both carry the 
 | `OCP` | A backend stopped a track, for `ovos.common_play.stop` and `mycroft.stop`. A skill or an external MPRIS player that plays the track gives none. | A reply: its `destination` is the `source` of the request. |
 | `ovos-media` | `mycroft.stop` stopped the player. A player that is already stopped sends none. | The `source` and `destination` of the request, not swapped. |
 
+Two stops in the first second of a track give one `OCP` message. It replies to the first request.
+
 A stop that no bus message asked for, such as an MPRIS Stop, gives an `OCP` message with no `destination`.
 
 ## Topics without a subscriber

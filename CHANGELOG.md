@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.2a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.2a2) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.2a1...4.3.2a2)
+
+**Merged pull requests:**
+
+- refactor: read seek amounts with numtag [\#373](https://github.com/OpenVoiceOS/ovos-media/pull/373) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.3.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.2a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.1a3...4.3.2a1)
@@ -357,10 +365,6 @@
 ## [2.4.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.2a1) (2026-09-25)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.1a2...2.4.2a1)
-
-**Merged pull requests:**
-
-- fix\(test\): forward the constructor arguments in the mpris opt-out shim [\#226](https://github.com/OpenVoiceOS/ovos-media/pull/226) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [2.4.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.1a2) (2026-09-25)
 
