@@ -113,7 +113,14 @@ To play a different search result, send its entry as `media` in `ovos.common_pla
 
 A reply keeps the session of the request. A report about a playback keeps the session of the play request that started it.
 
-The `mycroft.stop.handled` of `BaseMediaService` is a reply to the stop request: its `destination` is the `source` of the request. A stop that no bus message asked for, such as an MPRIS Stop, gives a `mycroft.stop.handled` with no `destination`.
+One `mycroft.stop` can give two `mycroft.stop.handled` messages. Both carry the session of the stop request:
+
+| `by` | Sent when | Context |
+| :--- | :--- | :--- |
+| `OCP` | A backend stopped a track, for `ovos.common_play.stop` and `mycroft.stop`. A skill or an external MPRIS player that plays the track gives none. | A reply: its `destination` is the `source` of the request. |
+| `ovos-media` | `mycroft.stop` stopped the player. A player that is already stopped sends none. | The `source` and `destination` of the request, not swapped. |
+
+A stop that no bus message asked for, such as an MPRIS Stop, gives an `OCP` message with no `destination`.
 
 ## Topics without a subscriber
 
