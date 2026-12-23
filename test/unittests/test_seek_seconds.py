@@ -1,4 +1,4 @@
-"""The seek amount of the voice skill reads numbers through numtag."""
+"""The voice skill reads a seek amount with ovos_number_parser."""
 from types import SimpleNamespace
 
 import pytest
