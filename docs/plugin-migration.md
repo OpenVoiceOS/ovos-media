@@ -11,7 +11,7 @@ This page ports a playback plugin from the MediaBackend v1 template to the v2 te
 
 ## Example
 
-This script ports a minimal audio backend and drives it the way the daemon does. Run it with `ovos-plugin-manager>=3.1.0a1` installed:
+This script ports a minimal audio backend without an observer and drives it the way the daemon does. Run it with `ovos-plugin-manager>=3.1.0a1` installed:
 
 ```python
 from ovos_plugin_manager.templates.media import AudioPlayerBackend, PlaybackEvent
@@ -37,10 +37,10 @@ class PortedBackend(AudioPlayerBackend):
         return True
 
     def pause(self):
-        pass  # a daemon pause needs no report
+        pass  # no observer: PAUSED is never reported
 
     def resume(self):
-        pass  # a daemon resume needs no report
+        pass  # no observer: RESUMED is never reported
 
 
 class V1ShapedBackend(AudioPlayerBackend):
@@ -71,11 +71,6 @@ backend.bind_event_reporter(lambda event, **data: events.append((event.value, da
 
 backend.load_track(URI)
 backend.play()
-backend.report(PlaybackEvent.PAUSED, uri=URI)   # an external observer
-backend.report(PlaybackEvent.RESUMED, uri=URI)  # an external observer
-backend.report_track_end(uri=URI)               # a natural end
-backend.load_track(URI)
-backend.play()
 backend.stop()                                  # _stop reports STOPPED
 
 for name, data in events:
@@ -92,13 +87,11 @@ Output of a real run:
 
 ```text
 track_start {'uri': 'https://example.com/track.mp3'}
-paused {'uri': 'https://example.com/track.mp3'}
-resumed {'uri': 'https://example.com/track.mp3'}
-end_of_media {'uri': 'https://example.com/track.mp3'}
-track_start {'uri': 'https://example.com/track.mp3'}
 stopped {'uri': 'https://example.com/track.mp3'}
 v1-shaped plugin raised TypeError
 ```
+
+`PortedBackend` is a backend without an observer: its verbs report. A backend with an observer keeps the same methods, but moves each `report()` call into the observer (step 6).
 
 The last line shows the v1 failure. A plugin that implements `stop()` instead of `_stop()` raises `TypeError` at instantiation. `_stop` is abstract.
 
@@ -109,7 +102,10 @@ The last line shows the v1 failure. A plugin that implements `stop()` instead of
 3. Make `load_track(uri, metadata=None)` return `True` or `False`. Delete its `ovos.common_play.media.state` emission. The daemon emits `LOADED_MEDIA` on `True`. It emits `INVALID_MEDIA` on `False`, on `None` and on an exception. A return of `None` also logs the v1 warning.
 4. Delete the `ocp_*` methods (`ocp_start`, `ocp_stop`, `ocp_pause`, `ocp_resume`, `ocp_error`) and every emission of an `ovos.common_play.*` state message. The daemon owns that wire. `self.bus` is for plugin-private traffic.
 5. Implement `_stop() -> bool` instead of `stop()`. The template `stop()` records the stop request and calls `_stop()`.
-6. Report physical events with `self.report(PlaybackEvent.<event>, **data)`. The daemon binds the reporter with `bind_event_reporter`. Report `TRACK_START` from `play()`, or from `load_track` when the engine starts playback there. Report `PAUSED` and `RESUMED` only from an external observer. Never report them after a daemon-initiated `pause()` or `resume()`.
+6. Report physical events with `self.report(PlaybackEvent.<event>, **data)`. The daemon binds the reporter with `bind_event_reporter`. Where the report goes depends on the kind of backend:
+   - **With an external observer** (an engine callback, a status listener or a poller). Report every event from the observer only, `TRACK_START` included. `play`, `pause`, `resume` and `_stop` make no `report()` call. A request to a remote player does not prove that the player did it.
+   - **Without an observer.** Report `TRACK_START` from `play()`, or from `load_track` when the engine starts playback there. Report `STOPPED` from `_stop()`. Do not report `PAUSED` or `RESUMED`. It cannot report a natural end.
+   - **A player process that signals only its exit.** Report `TRACK_START` from `play()`. Call `report_track_end` from the exit callback (step 7). It reports the stop too, so `_stop` makes no `report()` call.
 7. Attach `uri=` to `END_OF_MEDIA`, `ERROR` and `STOPPED` reports. For these end reports, the daemon drops an event whose `uri` differs from the loaded URI. The template drops an `END_OF_MEDIA` or `ERROR` report without a `uri` from `ovos-plugin-manager>=3.1.1a1`. Attach the `uri` on every v2 version. Use `report_track_end(uri, error)` from an exit or status callback that cannot tell a stop from a natural end. It reports `ERROR` when `error` is set. It reports `STOPPED` when `stop()` requested the end of the current play. It reports `END_OF_MEDIA` otherwise. A subprocess backend reports a non-zero exit as `ERROR`.
 8. Delete `seek_forward`, `seek_backward` and `set_track_start_callback`. The daemon answers `ovos.common_play.seek` and `ovos.common_play.set_track_position` itself. It calls `set_track_position(milliseconds)`. Set `can_seek = True` and implement `get_track_position`, `get_track_length` and `set_track_position` when the player can seek. Positions are milliseconds.
 9. Keep the `opm.media.audio`, `opm.media.video` or `opm.media.web` entry point and the config block unchanged. See [Backends](backends.md).
@@ -142,7 +138,7 @@ The daemon does not emit `ovos.<namespace>.playing_track` and `ovos.<namespace>.
 
 ## Limits
 
-- `PAUSED` and `RESUMED` are observation-only. A plugin without an external observer never reports them.
+- `PAUSED` and `RESUMED` are observation-only. A plugin without an external observer never reports them, and cannot report `END_OF_MEDIA`.
 - The daemon cannot check the staleness of an event without `uri`. [Backend events](backend-events.md) lists the exact filter rules.
 
 ---
