@@ -119,8 +119,48 @@ class TestContainer(unittest.TestCase):
         self.assertEqual(q.position, 1)
 
     def test_out_of_range_position_falls_back_to_the_start(self):
+        # start away from 0, so a reset differs from a pointer left in place
+        for invalid in (7, -1):
+            with self.subTest(position=invalid):
+                q = PlayQueue([A, B])
+                q.set_position(1)
+                q.set_position(invalid)
+                self.assertEqual(q.position, 0)
+
+    def test_position_is_a_view_of_the_tree_cursor(self):
+        q = PlayQueue([A, B, C])
+        q.set_position(1)
+        self.assertIsNotNone(q.tree.cursor)
+        self.assertIs(q.tree.cursor.entry, B)
+        q.tree.cursor = q.root.children[2]
+        self.assertEqual(q.position, 2)
+
+    def test_first_entry_becomes_the_tree_cursor(self):
         q = PlayQueue([A, B])
-        q.set_position(7)
+        self.assertIs(q.tree.cursor, q.root.children[0])
+        self.assertEqual(q.position, 0)
+
+    def test_cyclic_playlist_drop_leaves_an_empty_queue(self):
+        playlist = Playlist(title="self")
+        playlist.append(playlist)
+        q = PlayQueue()
+        q.add_entry(playlist)
+        self.assertEqual(len(q), 0)
+        self.assertIsNone(q.tree.cursor)
+        self.assertEqual(q.position, 0)
+
+    def test_overdeep_playlist_drop_leaves_an_empty_queue(self):
+        playlist = Playlist(title="L0")
+        current = playlist
+        for depth in range(1, 10):
+            child = Playlist(title=f"L{depth}")
+            current.append(child)
+            current = child
+        current.append(A)
+        q = PlayQueue()
+        q.add_entry(playlist)
+        self.assertEqual(len(q), 0)
+        self.assertIsNone(q.tree.cursor)
         self.assertEqual(q.position, 0)
 
     def test_first_and_last_track_flags_track_the_pointer(self):

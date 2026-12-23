@@ -56,7 +56,7 @@ Every intent that changes player state checks the session first, with the same `
 
 | Intent | Effect |
 | :--- | :--- |
-| What song, album or artist is this | Reads the status reply and speaks the title or the artist. For an album it says that it has no album information. |
+| What song, album or artist is this | Reads the status reply and speaks the title or the artist. The album comes from the `track_info` reply. When the source reports no album, the skill says so. |
 | Shuffle on, shuffle off | Emits `ovos.common_play.shuffle.set` or `.unset`. |
 | Is shuffle on | Reads the `shuffle` flag. It changes nothing. |
 | What is next | Reads `next_track` and `next_track_hint`. See [Queue](queue.md#preview). |

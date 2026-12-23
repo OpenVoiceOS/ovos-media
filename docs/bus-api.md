@@ -77,7 +77,7 @@ OCP-1 does not name `ovos.common_play.search.populate`. The OCP pipeline sends i
 | Topic | Reply payload |
 | :--- | :--- |
 | `ovos.common_play.status` | `ovos.common_play.status.response` with `playback_type`, `media_type`, `player_state`, `loop_state`, `media_state`, `shuffle`, `playlist_position`, `playlist_size`, `title`, `artist`, `image`, `next_track`, `next_track_hint`. |
-| `ovos.common_play.track_info` | The `as_dict` of the current track. |
+| `ovos.common_play.track_info` | The `as_dict` of the current track, with `album`. `album` is empty when the source reports none. |
 | `ovos.common_play.get_track_length` | `{"length": ms}`. 0 stands for unknown. |
 | `ovos.common_play.get_track_position` | `{"position": ms}`. An unknown position is 0. |
 | `ovos.common_play.list_backends` | The `available_backends()` dict of the audio manager. |
