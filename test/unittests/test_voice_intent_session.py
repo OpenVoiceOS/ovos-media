@@ -61,7 +61,6 @@ def test_intent_of_the_default_session_sends_the_request(
     assert [m.data for m in sent] == [data]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="ovos-media#370")
 @pytest.mark.parametrize("handler,utterance,topic,data", INTENTS)
 def test_intent_of_a_named_session_sends_the_request(
         start_service, handler, utterance, topic, data):
@@ -72,7 +71,6 @@ def test_intent_of_a_named_session_sends_the_request(
     assert sent[0].context["session"]["session_id"] == SATELLITE
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="ovos-media#370")
 def test_only_the_player_of_the_named_session_changes(start_service):
     server = start_service()
     satellite = start_service(validate_source=False)

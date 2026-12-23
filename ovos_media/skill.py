@@ -20,7 +20,6 @@ from ovos_media.catalog import KeywordRegistrar, LikedSongsStore, MediaCatalog
 from ovos_media.catalog.keywords import (MOST_PLAYED_KEYWORDS,
                                          PLAYLIST_KEYWORDS,
                                          RECENTLY_PLAYED_KEYWORDS)
-from ovos_media.utils import is_default_session
 
 # locale/ and qt5/ live in the ovos_media package, next to this module;
 # the skill reads its dialogs, intents and icons from there
@@ -44,16 +43,6 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
                  validate_source: Optional[bool] = None, **kwargs):
         kwargs.setdefault("resources_dir", RESOURCES_DIR)
         super().__init__(*args, **kwargs)
-        # mirrors the bus edge's session gate: keeps playback-affecting
-        # intent handlers (shuffle on/off) on the local/"default" session,
-        # unless the owning service was configured with
-        # media.validate_source: false (satellite acting on everything).
-        # An explicit constructor argument (or a later direct assignment to
-        # ``self.validate_source``) always wins over config, exactly like
-        # OCPMediaPlayer.validate_source; only ``None`` falls through to a
-        # live read of ``media.validate_source``, so this front-end and the
-        # player it fronts for stay in agreement after a runtime flip
-        # instead of one honoring the change and the other refusing it.
         self._validate_source_override: Optional[bool] = validate_source
         self.skill_icon = f"{RESOURCES_DIR}/qt5/images/liked.svg"
 
@@ -153,17 +142,12 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         response = self.bus.wait_for_response(message.forward(topic), timeout=3)
         return response.data if response else None
 
-    # WhatSong/WhatAlbum/WhatArtist are deliberately UN-gated by session:
-    # they mirror OCPMediaPlayer.handle_status, which itself answers every
-    # session's "ovos.common_play.status" query with the single shared
-    # player's state (its bus topic is not gated).
-    # The consistency rule this repo follows is that each intent front-end
-    # mirrors its backing handler's own gating - handle_status is global
-    # read-only state, so these read handlers stay global too - WhatShuffle
-    # and WhatNext below join them for the same reason. Every handler that
-    # actually changes player state (shuffle, like/unlike, repeat, seek) is
-    # gated instead, because each mirrors a bus handler that is itself
-    # gated at the edge (see ovos_media.bus.api).
+    # No intent checks the session. Each one sends its message with the
+    # context of the utterance, and the session in it selects the player
+    # (OCP-1 §5), which can run on another device. The player of this daemon
+    # drops the control requests of other sessions at the bus edge (see
+    # ovos_media.bus.api), and it answers the read-only queries of every
+    # session.
     def handle_what_song(self, message):
         status = self._get_status(message)
         if status is None:
@@ -223,7 +207,10 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
 
     @property
     def validate_source(self) -> bool:
-        """See ``OCPMediaPlayer.validate_source``: an explicit override
+        """The session gate setting of the player beside this skill. No
+        intent reads it: the player applies the gate.
+
+        See ``OCPMediaPlayer.validate_source``: an explicit override
         (constructor argument or direct assignment) always wins; otherwise
         the live ``media.validate_source`` config value applies, falling
         back to ``True`` if that is unset too. Assigning ``None`` clears the
@@ -236,33 +223,14 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
     def validate_source(self, value: bool) -> None:
         self._validate_source_override = value
 
-    def _is_default_session(self, message: Message) -> bool:
-        """Whether the player will act on a request forwarded from this
-        message, using the same rule the bus edge applies to
-        'ovos.common_play.shuffle.set'/'.unset'. On a non-default (e.g.
-        HiveMind satellite) session with validate_source left True the
-        emitted message is silently dropped by the player - this must not be
-        reported back to the user as a success. When validate_source is
-        False the player WILL act on it, so this front-end must agree."""
-        return is_default_session(message, self.validate_source)
-
     def handle_shuffle_on(self, message):
-        if not self._is_default_session(message):
-            self.speak_dialog("cannot_control_device")
-            return
         self.bus.emit(message.forward("ovos.common_play.shuffle.set"))
         self.speak_dialog("shuffle_on")
 
     def handle_shuffle_off(self, message):
-        if not self._is_default_session(message):
-            self.speak_dialog("cannot_control_device")
-            return
         self.bus.emit(message.forward("ovos.common_play.shuffle.unset"))
         self.speak_dialog("shuffle_off")
 
-    # WhatShuffle is a read query, same rationale as WhatSong/WhatAlbum/
-    # WhatArtist above: it mirrors handle_status, which is global read-only
-    # state, so it stays ungated.
     def handle_what_shuffle(self, message):
         status = self._get_status(message)
         if status is None:
@@ -307,35 +275,20 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
             self.speak_dialog("next_track_no_artist", {"title": title})
 
     def handle_like(self, message):
-        if not self._is_default_session(message):
-            self.speak_dialog("cannot_control_device")
-            return
         self.bus.emit(message.forward("ovos.common_play.like"))
 
     def handle_unlike(self, message):
-        if not self._is_default_session(message):
-            self.speak_dialog("cannot_control_device")
-            return
         self.bus.emit(message.forward("ovos.common_play.unlike"))
 
     def handle_repeat_on(self, message):
-        if not self._is_default_session(message):
-            self.speak_dialog("cannot_control_device")
-            return
         self.bus.emit(message.forward("ovos.common_play.repeat.set"))
         self.speak_dialog("repeat_on")
 
     def handle_repeat_off(self, message):
-        if not self._is_default_session(message):
-            self.speak_dialog("cannot_control_device")
-            return
         self.bus.emit(message.forward("ovos.common_play.repeat.unset"))
         self.speak_dialog("repeat_off")
 
     def handle_repeat_track(self, message):
-        if not self._is_default_session(message):
-            self.speak_dialog("cannot_control_device")
-            return
         self.bus.emit(message.forward("ovos.common_play.repeat.set",
                                       {"mode": "track"}))
         self.speak_dialog("repeat_track_on")
@@ -369,16 +322,10 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         return seconds
 
     def handle_seek_forward(self, message):
-        if not self._is_default_session(message):
-            self.speak_dialog("cannot_control_device")
-            return
         seconds = self._extract_seconds(message)
         self.bus.emit(message.forward("ovos.common_play.seek", {"seconds": seconds}))
 
     def handle_seek_backward(self, message):
-        if not self._is_default_session(message):
-            self.speak_dialog("cannot_control_device")
-            return
         seconds = self._extract_seconds(message)
         self.bus.emit(message.forward("ovos.common_play.seek", {"seconds": -seconds}))
 

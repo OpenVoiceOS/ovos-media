@@ -52,7 +52,7 @@ No `TrackState` value means paused. Pause lives in `PlayerState`.
 
 `MediaService` builds one real skill, `OCPVoiceSkill` (`ovos_media/skill.py`). It is the only part of the daemon that speaks. It owns the media intents, the liked-songs search and every dialog. Playback code never calls `speak_dialog`. When a track fails, a queue ends or no backend exists, the player asks its catalog to announce a dialog, and the skill speaks it. A player without the skill stays silent. Intent and dialog files exist for `en-us` and `da-dk` (`ovos_media/locale/`).
 
-Every intent that changes player state checks the session first, with the same `is_default_session()` call as the bus handlers. On another session, the skill speaks `cannot_control_device`. Read-only queries are not gated.
+No intent checks the session. An intent that changes player state sends its control request with the context of the utterance, so the player of that session acts on it. The gate of the bus handlers keeps the player of this daemon out of other sessions. See [Sessions](sessions.md#voice-intents).
 
 | Intent | Effect |
 | :--- | :--- |

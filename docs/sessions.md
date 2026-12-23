@@ -42,7 +42,11 @@ Not gated:
 - The read-only queries: `status`, `track_info`, `get_track_length`, `get_track_position`, `list_backends`, `SEI.get`, `disambiguation`, `likes` and `collection`. They reply to the asker, so a server-side pipeline can read the state.
 - `mycroft.stop`, backend state messages (`media.state`, `track.state`), `ovos.common_play.mpris.now_playing`, and the skill announcements.
 
-The voice skill applies the same gate to its intents that change the state. See [Architecture](architecture.md#the-voice-front-end).
+### Voice intents
+
+The voice skill does not apply the gate. "Turn on shuffle" from a satellite sends `ovos.common_play.shuffle.set` with the session of the satellite and speaks the confirmation in that session. The server-side player ignores the request, and the player of the satellite acts on it. The skill does not know whether the satellite has a player, so it speaks the confirmation in both cases.
+
+A satellite must receive each intent once. A satellite that runs its own voice skill on the bus of the server receives both the intent and the control request. A relative seek then moves two times.
 
 `ovos-media` does not implement the classic `mycroft.audio.service.*` API. The legacy stack answers it, with its own session gate.
 
