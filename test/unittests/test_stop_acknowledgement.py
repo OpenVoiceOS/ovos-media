@@ -61,7 +61,6 @@ def playing():
     player.shutdown()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="ovos-media#369")
 @pytest.mark.parametrize("deferred", [False, True])
 @pytest.mark.parametrize("topic", ["ovos.common_play.stop", "mycroft.stop"])
 def test_acknowledgement_replies_to_the_stop_request(playing, topic, deferred):

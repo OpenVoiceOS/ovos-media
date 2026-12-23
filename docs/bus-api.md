@@ -113,6 +113,8 @@ To play a different search result, send its entry as `media` in `ovos.common_pla
 
 A reply keeps the session of the request. A report about a playback keeps the session of the play request that started it.
 
+The `mycroft.stop.handled` of `BaseMediaService` is a reply to the stop request: its `destination` is the `source` of the request. A stop that no bus message asked for, such as an MPRIS Stop, gives a `mycroft.stop.handled` with no `destination`.
+
 ## Topics without a subscriber
 
 `ovos.common_play.home`, `.search.start` and `.search.end` are signals from the OCP pipeline for a GUI. This daemon has no GUI and no state to change for them, so it does not subscribe to them. A message with no subscriber is legal.
