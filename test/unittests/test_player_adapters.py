@@ -34,6 +34,9 @@ class _FakePlayer:
         self._preferred = preferred
         self.preferred_calls = []
 
+    def _play_msg_or_default(self, topic, data=None):
+        return Message(topic, data)
+
     def _resolve_preferred_service(self, service):
         self.preferred_calls.append(service)
         return self._preferred
