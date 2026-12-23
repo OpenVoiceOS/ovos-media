@@ -44,9 +44,13 @@ Not gated:
 
 ### Voice intents
 
-The voice skill does not apply the gate. "Turn on shuffle" from a satellite sends `ovos.common_play.shuffle.set` with the session of the satellite and speaks the confirmation in that session. The server-side player ignores the request, and the player of the satellite acts on it. The skill does not know whether the satellite has a player, so it speaks the confirmation in both cases.
+The voice skill does not apply the gate. "Turn on shuffle" from a satellite sends `ovos.common_play.shuffle.set` with the session of the satellite. The server-side player ignores the request, and the player of the satellite acts on it when it accepts that session (see [Configuration](#configuration)).
 
-A satellite must receive each intent once. A satellite that runs its own voice skill on the bus of the server receives both the intent and the control request. A relative seek then moves two times.
+The skill does not know whether the satellite has a player. Without one, nothing changes. The user still hears the confirmation for shuffle and repeat. The like and seek intents speak nothing on success.
+
+Questions such as "is shuffle on" get the state of the player that answers `ovos.common_play.status`. On a server, that is the server-side player.
+
+`MediaService` always starts the voice skill. When the server and the satellite both run it, both can handle one intent, and a relative seek then moves two times. To prevent this, embed `OCPMediaPlayer` on the satellite in place of `MediaService`. That player speaks no dialogs.
 
 `ovos-media` does not implement the classic `mycroft.audio.service.*` API. The legacy stack answers it, with its own session gate.
 

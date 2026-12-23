@@ -13,6 +13,14 @@ from ovos_media.service import MediaService
 
 SATELLITE = "satellite-42"
 
+CONFIRMED = {
+    "handle_shuffle_on": "shuffle_on",
+    "handle_shuffle_off": "shuffle_off",
+    "handle_repeat_on": "repeat_on",
+    "handle_repeat_off": "repeat_off",
+    "handle_repeat_track": "repeat_track_on",
+}
+
 INTENTS = [
     ("handle_shuffle_on", "", "ovos.common_play.shuffle.set", {}),
     ("handle_shuffle_off", "", "ovos.common_play.shuffle.unset", {}),
@@ -67,8 +75,24 @@ def test_intent_of_a_named_session_sends_the_request(
     sent = _ask(start_service(), handler, utterance, topic, SATELLITE)
 
     assert [m.data for m in sent] == [data]
+    assert sent[0].context["source"] == "skills"
     assert sent[0].context["destination"] == SATELLITE
     assert sent[0].context["session"]["session_id"] == SATELLITE
+
+
+@pytest.mark.parametrize("handler,utterance,topic,data", INTENTS)
+def test_intent_of_a_named_session_speaks_only_its_confirmation(
+        start_service, handler, utterance, topic, data):
+    service = start_service()
+    spoken = []
+    service.bus.on("speak", spoken.append)
+
+    _ask(service, handler, utterance, topic, SATELLITE)
+
+    expected = [CONFIRMED[handler]] if handler in CONFIRMED else []
+    assert [m.data["meta"]["dialog"] for m in spoken] == expected
+    assert all(m.context["session"]["session_id"] == SATELLITE
+               for m in spoken)
 
 
 def test_only_the_player_of_the_named_session_changes(start_service):
