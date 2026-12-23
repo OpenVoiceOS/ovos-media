@@ -163,12 +163,15 @@ class BaseMediaService:
         self._loaded_uris: deque = deque(maxlen=2)
 
     def _emit(self, topic: str, data: Optional[dict] = None,
-              context: Optional[dict] = None) -> None:
+              context: Optional[dict] = None,
+              play_message_provider: Callable[[], Optional[Message]] = None) -> None:
         """Emit *topic*/*data*, carrying the session of the play request
         currently driving this service (see play_message_provider) when one
         is known, else a bare, default-session Message (OCP-1 §4/§4.4).
-        *context* keys are added to a copy of the context."""
-        play_message = self.play_message_provider() if self.play_message_provider else None
+        *context* keys are added to a copy of the context.
+        *play_message_provider* replaces the one of the service."""
+        provider = play_message_provider or self.play_message_provider
+        play_message = provider() if provider else None
         if play_message is not None:
             msg = play_message.forward(topic, data)
         else:
@@ -534,8 +537,11 @@ class BaseMediaService:
             self._deferred_stop_timer.cancel()
             self._deferred_stop_timer = None
 
-    def _perform_stop(self):
+    def _perform_stop(self, play_message_provider: Callable[[], Optional[Message]] = None):
         """Stop mediaservice if active.
+
+        *play_message_provider* names the play request of the END_OF_MEDIA
+        report, when it is not the current one.
 
         Owns its own (brief) lock section internally, scoped to ONLY the
         snapshot-and-clear of self.current/self._current_uri - current.stop()
@@ -578,7 +584,8 @@ class BaseMediaService:
             # in over the bus.
             self._emit("ovos.common_play.media.state",
                        {"state": MediaState.END_OF_MEDIA},
-                       context={STOP_END_CONTEXT_KEY: True})
+                       context={STOP_END_CONTEXT_KEY: True},
+                       play_message_provider=play_message_provider)
             self.bus.emit(Message("mycroft.stop.handled", {"by": "OCP"}))
 
     def stop(self):
@@ -622,20 +629,26 @@ class BaseMediaService:
             self._schedule_deferred_stop(1.0 - elapsed + 0.05)
 
     def _schedule_deferred_stop(self, delay: float):
-        """Run _perform_stop once the post-play-start guard window closes."""
+        """Run _perform_stop once the post-play-start guard window closes.
+
+        The player drops its play request when it stops, and a later play
+        replaces it. The timer thus holds the play request of this moment. A
+        second stop keeps the pending timer."""
         if self._deferred_stop_timer is not None:
-            self._deferred_stop_timer.cancel()
-        timer = threading.Timer(max(delay, 0.0), self._deferred_stop)
+            return
+        play_message = self.play_message_provider() if self.play_message_provider else None
+        timer = threading.Timer(max(delay, 0.0), self._deferred_stop,
+                                args=(play_message,))
         timer.daemon = True
         self._deferred_stop_timer = timer
         timer.start()
 
-    def _deferred_stop(self):
+    def _deferred_stop(self, play_message: Optional[Message]):
         self._deferred_stop_timer = None
         # see stop()'s comment: _perform_stop() must not be called from
         # inside a `with self.service_lock:` block
         try:
-            self._perform_stop()
+            self._perform_stop(lambda: play_message)
         except Exception as e:
             LOG.exception(e)
             LOG.error("failed to stop!")
