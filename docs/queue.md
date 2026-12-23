@@ -144,8 +144,7 @@ The voice intent "what's next" reads these two fields. The player republishes th
 ## Known limits
 
 - The player does not load the next track before the current one ends. The tree has the query `needs_expansion_ahead` and the method `PlayNode.expand`, but no player code calls them, and no wire shape carries a lazy handle. [Issue 253](https://github.com/OpenVoiceOS/ovos-media/issues/253) tracks the preload window and the lazy expansion.
-- A voice seek reads "minus 30 seconds" as a forward seek, and "the second half" as 0.5 seconds. [Issue 244](https://github.com/OpenVoiceOS/ovos-media/issues/244) covers both, and the missing test for the preview wiring.
-- A relative seek for a skill that declares `can_seek` but reports no position is dropped. Collection names match English synonyms only. [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246) tracks both.
+- Collection names match English synonyms only. [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246) tracks this.
 
 ---
 [← OCP skills](ocp-skills.md) · [Home](index.md) · [Architecture →](architecture.md)

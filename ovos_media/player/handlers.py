@@ -251,8 +251,9 @@ class BusHandlersMixin:
         if pos is None:
             pos = self._milliseconds(self.now_playing.position,
                                      "now_playing.position")
-        data = {"position": self._roster_milliseconds("position", "position",
-                                                      pos)}
+        pos = self._roster_milliseconds("position", "position", pos)
+        # an unknown position is 0 on the wire
+        data = {"position": pos if pos is not None else 0}
         self.bus.emit(message.response(data))
 
     def handle_set_track_position_request(self, message):

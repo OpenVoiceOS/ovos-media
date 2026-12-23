@@ -701,6 +701,12 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
     def seek(self, position: int):
         """Seek to *position* milliseconds. MPRIS playback, and SKILL
         playback without ``can_seek``, cannot seek."""
+        for adapter in self._seek_adapters():
+            adapter.seek(position)
+
+    def _seek_adapters(self) -> list:
+        """The players a seek reaches. With none, tell the user once per
+        track."""
         # no lock: a skill that detaches after this check can only drop the
         # seek; SkillPlayerAdapter.seek() checks again
         can_seek = self._resolve_can_seek(self.playback_type)
@@ -712,8 +718,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             if not self._cannot_seek_spoken:
                 self._cannot_seek_spoken = True
                 self.media.notify_dialog("cannot_seek")
-        for adapter in adapters:
-            adapter.seek(position)
+        return adapters
 
     def stop(self):
         """Stop playback and any search."""
@@ -786,6 +791,11 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             self._milliseconds(self.now_playing.position,
                                "now_playing.position"))
         if position is None:
+            if self.playback_type == PlaybackType.SKILL:
+                # only the skill can resolve the offset (OCP-1 §4.2.2, §4.3.1)
+                for adapter in self._seek_adapters():
+                    adapter.seek_relative(seek["seconds"])
+                return
             LOG.debug("no track position is known, ignoring the relative seek")
             return
         self.seek(int(max(0, position + seek["seconds"] * 1000)))
