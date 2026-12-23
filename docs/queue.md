@@ -50,7 +50,7 @@ A `PlayNode` is a leaf or an internal node. A leaf holds one entry: a `MediaEntr
 
 | Concept | Meaning |
 | :--- | :--- |
-| Flat view | `len`, iteration, indexing and `position` of the queue read the leaves in traversal order. A queue with no nested playlist behaves like a list. |
+| Flat view | `len`, iteration, indexing and `position` of the queue read the leaves in traversal order. `position` is the index of the tree cursor; the first entry added to an empty queue becomes that cursor. A queue with no nested playlist behaves like a list. |
 | `playlist_position`, `playlist_size` | The index of the current leaf and the number of leaves, as the status reply reports them. |
 | Depth limit | A playlist nested deeper than 8 levels is dropped with a warning. Its siblings stay. A member that is not a dict is skipped. |
 | Copy on add | The tree copies each playlist into its own nodes. A later change to the caller's list does not reach the queue. |
