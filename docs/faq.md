@@ -59,7 +59,7 @@ Set `manage_external_players` to `true`. See [MPRIS](mpris.md#role-b-external-pl
 
 Add its D-Bus name to `ignored_players`. See [MPRIS](mpris.md#configuration).
 
-## Why does a satellite or hub ignore a command?
+## Why does the player ignore a command from a satellite?
 
 The session gate acts only on the `default` session. See [Sessions](sessions.md).
 

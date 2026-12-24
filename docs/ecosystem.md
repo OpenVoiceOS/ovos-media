@@ -85,7 +85,7 @@ The entry-point group and the PyPI name come from the `pyproject.toml` of each r
 | [ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop) | OCP search and game skill base classes | none | `ovos-workshop` |
 | [ovoscope](https://github.com/OpenVoiceOS/ovoscope) | Test harnesses for skills, providers and the player | `pytest11` | `ovoscope` |
 | [mediavocab](https://github.com/TigreGotico/mediavocab) | `Signals` and `Release` types | none | `mediavocab` |
-| [HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core) | Satellite hub and session namespaces | `hivemind.policy` (its own policies) | `hivemind-core` |
+| [HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core) | Server for satellites, and session namespaces | `hivemind.policy` (its own policies) | `hivemind-core` |
 | [hivemind-media-player](https://github.com/JarbasHiveMind/hivemind-media-player) | HiveMind agent that embeds `ovos-media` | `hivemind.agent.protocol` | `hivemind-player-protocol` |
 
 [Media providers](media-providers.md#existing-providers) lists the provider repositories. [Backends](backends.md) lists the entry-point names of each backend.
