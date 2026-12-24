@@ -126,7 +126,7 @@ OCP search skills subclass `OVOSCommonPlaybackSkill` and answer `ovos.common_pla
 | :--- | :--- |
 | No sound, log line "No audio backends loaded" | Install a backend, for example [`ovos-media-plugin-vlc`](https://github.com/OpenVoiceOS/ovos-media-plugin-vlc), and check `autoload_backends` and `active`. |
 | A plugin fails with a `TypeError` or says `load_track() returned None` | The plugin is a MediaBackend v1 plugin. Upgrade it. See [Plugin migration](plugin-migration.md). |
-| A request does nothing on a satellite or hub | The session gate dropped it. See [Sessions](sessions.md). |
+| A request from a satellite does nothing | The session gate dropped it. See [Sessions](sessions.md). |
 | `playerctl` shows no `OCP` player | Set `enable_mpris` to `true`, and confirm that a D-Bus session bus exists. |
 
 Watch the daemon log with `journalctl -u ovos-media -f` when it runs as a systemd unit.

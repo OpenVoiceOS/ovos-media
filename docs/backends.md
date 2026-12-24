@@ -93,7 +93,7 @@ The pip package name and the entry-point name differ. The `module` key in config
 | [`ovos-media-plugin-spotify`](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify) | `ovos-media-audio-plugin-spotify` | yes |
 | [`ovos-media-plugin-chromecast`](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast) | `ovos-media-audio-plugin-chromecast`, `ovos-media-video-plugin-chromecast` | yes |
 
-The names come from the `pyproject.toml` of each plugin. [`ovos-media-plugin-mpv`](https://github.com/OpenVoiceOS/ovos-media-plugin-mpv) also installs with this daemon; its `pyproject.toml` lists the entry-point names. `ovos-media-plugin-mplayer`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-mass` and `ovos-media-plugin-simple` do not install with this daemon: their latest releases need `ovos-plugin-manager<3`. The only release of `ovos-media-plugin-qt5` is older than the MediaBackend v2 contract. A remote plugin needs an explicit `*_players` entry.
+The names come from the `pyproject.toml` of each plugin. [`ovos-media-plugin-mpv`](https://github.com/OpenVoiceOS/ovos-media-plugin-mpv) also installs with this daemon; its `pyproject.toml` lists the entry-point names. `ovos-media-plugin-mplayer`, `ovos-media-plugin-ffplay` and `ovos-media-plugin-mass` do not come with the daemon. Install each one that you need; pip then also selects a compatible `ovos-plugin-manager`. `ovos-media-plugin-simple` cannot be installed together with this daemon, because it needs `ovos-plugin-manager<3`. The only release of `ovos-media-plugin-qt5` is older than the MediaBackend v2 contract. A remote plugin needs an explicit `*_players` entry.
 
 ### Dual-target plugins
 
