@@ -32,6 +32,7 @@ class _FakePlayer:
         self.media = MagicMock()
         self.media.can_seek.return_value = False
         self._preferred = preferred
+        self._play_mark = ["origin", 1]
         self.preferred_calls = []
 
     def _play_msg_or_default(self, topic, data=None):
@@ -110,7 +111,8 @@ class TestOPMBackendAdapter(unittest.TestCase):
     def test_play_passes_the_resolved_preference(self):
         self.adapter.play("file://track.mp3")
         self.service.play.assert_called_once_with(
-            "file://track.mp3", preferred_service="preferred-backend")
+            "file://track.mp3", preferred_service="preferred-backend",
+            play_mark=["origin", 1])
         self.assertEqual(self.player.preferred_calls, [self.service])
 
     def test_can_play_passes_the_resolved_preference(self):

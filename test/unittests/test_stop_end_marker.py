@@ -1,9 +1,8 @@
 """The END_OF_MEDIA that a stop causes must not advance a later play.
 
 A stop emits END_OF_MEDIA. When a play command runs between the stop and
-the handler of that message, the play clears the stop flag. The message
-carries a private context marker, so the handler still reads it as the end
-of the stop and leaves the new track alone (issue #285).
+the handler of that message, the play clears the stop flag. The message carries the
+mark of its own play, so the handler leaves the new track alone (issue #285).
 """
 import threading
 import unittest
@@ -13,7 +12,7 @@ from ovos_utils.fakebus import FakeBus
 from ovos_utils.ocp import MediaEntry, MediaState, PlaybackType, PlayerState
 
 from ovos_media.bus.api import OCPBusApi
-from ovos_media.media_backends.base import STOP_END_CONTEXT_KEY
+from ovos_media.media_backends.base import PLAY_CONTEXT_KEY
 from ovos_media.player import OCPMediaPlayer
 from ovos_media.player.dispatcher import Dispatcher
 
@@ -118,7 +117,7 @@ class _StopEndTest(unittest.TestCase):
         self.drain()
 
     def marked(self):
-        return [m for m in self.sent if STOP_END_CONTEXT_KEY in m.context]
+        return [m for m in self.sent if PLAY_CONTEXT_KEY in m.context]
 
 
 class TestPlayAfterStop(_StopEndTest):
@@ -146,14 +145,16 @@ class TestPlayAfterStop(_StopEndTest):
     def test_marker_does_not_spread_past_the_stop_end(self):
         self.start([self.a, self.b, self.c])
         play_message = self.player._play_message
+        first = self.player._play_mark
         self.stop_then_play(self.b, [self.a, self.b, self.c])
 
         marked = self.marked()
-        self.assertEqual([(m.msg_type, m.data) for m in marked],
-                         [(MEDIA_STATE, {"state": MediaState.END_OF_MEDIA})])
-        self.assertTrue(marked[0].context[STOP_END_CONTEXT_KEY])
-        self.assertNotIn(STOP_END_CONTEXT_KEY, play_message.context)
-        self.assertNotIn(STOP_END_CONTEXT_KEY, self.player._play_message.context)
+        self.assertEqual({m.msg_type for m in marked}, {MEDIA_STATE})
+        ends = [m for m in marked
+                if m.data == {"state": MediaState.END_OF_MEDIA}]
+        self.assertEqual([m.context[PLAY_CONTEXT_KEY] for m in ends], [first])
+        self.assertNotIn(PLAY_CONTEXT_KEY, play_message.context)
+        self.assertNotIn(PLAY_CONTEXT_KEY, self.player._play_message.context)
 
 
 class TestStopAlone(_StopEndTest):
@@ -177,13 +178,14 @@ class TestStopAlone(_StopEndTest):
         self.assertEqual(self.play_next_calls, [])
         marked = self.marked()
         self.assertEqual([(m.msg_type, m.data) for m in marked],
-                         [(MEDIA_STATE, {"state": MediaState.END_OF_MEDIA})])
-        self.assertNotIn(STOP_END_CONTEXT_KEY, play_message.context)
+                         [(MEDIA_STATE, {"state": MediaState.END_OF_MEDIA}),
+                          (MEDIA_STATE, {"state": MediaState.NO_MEDIA})])
+        self.assertNotIn(PLAY_CONTEXT_KEY, play_message.context)
         # the handler pops the key, so a message derived from it is clean
         ends = [m for m in handled
                 if m.data.get("state") == MediaState.END_OF_MEDIA]
         self.assertEqual(len(ends), 1)
-        self.assertNotIn(STOP_END_CONTEXT_KEY, ends[0].context)
+        self.assertNotIn(PLAY_CONTEXT_KEY, ends[0].context)
 
 
 class TestUnmarkedEnd(_StopEndTest):

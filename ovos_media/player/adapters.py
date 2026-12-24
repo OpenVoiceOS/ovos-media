@@ -118,7 +118,8 @@ class OPMBackendAdapter(PlayerAdapter):
         return self.service.can_play(uri, preferred_service=self._preferred())
 
     def play(self, uri: str) -> None:
-        self.service.play(uri, preferred_service=self._preferred())
+        self.service.play(uri, preferred_service=self._preferred(),
+                          play_mark=self.player._play_mark)
 
     def pause(self) -> None:
         self.service.pause()
@@ -160,6 +161,10 @@ class OPMBackendAdapter(PlayerAdapter):
             return
         try:
             current.stop()
+            if self.service.volume_is_low:
+                # no later unduck reaches a backend that is not current
+                self.service.volume_is_low = False
+                current.restore_volume()
         except Exception as e:
             LOG.exception(f"Failed to stop inactive {self.namespace} backend: {e}")
 

@@ -91,7 +91,7 @@ The `module` value is the entry-point name of the plugin, which differs from its
 
 | Key | Type | Default | Kind | Effect |
 | :--- | :--- | :--- | :--- | :--- |
-| `autoplay` | bool | `true` | live | Advance to the next track when a track ends, and after a backend reports `INVALID_MEDIA`. With `false`, the player stops at the end of a track. A stream that fails validation before any backend runs moves on after 3 seconds even with `false`. |
+| `autoplay` | bool | `true` | live | Advance to the next track when a track ends, and after `INVALID_MEDIA`. With `false`, the player stops at the end of a track. A stream that fails validation follows the same rule. |
 | `merge_search` | bool | `true` | start-up | Append the search results of the last request to the user queue (without duplicate URIs) when the player looks for the next track. See [Queue](queue.md#the-merged-queue). |
 | `playback_mode` | string or enum | unset | start-up | `FORCE_AUDIO` (or `PlaybackMode.FORCE_AUDIO`) plays every track on an audio backend. No other value changes routing. An unknown string logs a warning. |
 | `validate_source` | bool | `true` | live | Act only on the `default` session. See [Sessions](sessions.md). |

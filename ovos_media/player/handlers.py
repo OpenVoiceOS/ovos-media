@@ -71,6 +71,7 @@ class BusHandlersMixin:
 
     def handle_MPRIS_takeover(self):
         """An external MPRIS player became active."""
+        self._supersede_playback()
         # owned only: the external player that takes over is in the roster too
         for adapter in self.roster.owned:
             adapter.stop()
