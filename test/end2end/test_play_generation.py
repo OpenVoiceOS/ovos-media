@@ -50,11 +50,14 @@ class Backend(AudioPlayerBackend):
         uri, self.playing = self.playing, None
         self.report(PlaybackEvent.END_OF_MEDIA, uri=uri)
 
+    # the Spotify plugin also changes the volume of a playing device only
     def lower_volume(self):
-        self.volume = "low"
+        if self.playing:
+            self.volume = "low"
 
     def restore_volume(self):
-        self.volume = "normal"
+        if self.playing:
+            self.volume = "normal"
 
     pause = resume = lambda self: None
 
@@ -116,6 +119,21 @@ def rig(request):
     r = Rig(autoplay=request.param)
     yield r
     r.player.shutdown()
+
+
+@pytest.fixture
+def extraction(monkeypatch):
+    """An event. A stream extraction waits while it is cleared."""
+    validate, release = OCPMediaPlayer.validate_stream, threading.Event()
+    release.set()
+
+    def held(self):
+        release.wait(5)
+        return validate(self)
+
+    monkeypatch.setattr(OCPMediaPlayer, "validate_stream", held)
+    yield release
+    release.set()
 
 
 autoplay_on_and_off = pytest.mark.parametrize("rig", [True, False], indirect=True)
@@ -233,11 +251,14 @@ def test_a_play_on_another_backend_stops_the_old_track(rig):
     rig.assert_silent_and_playing("file:///b")
 
 
-def test_a_failed_play_restores_the_volume(rig):
+@pytest.mark.parametrize("uri", [
+    "nope://x/unknown-scheme", "http://x/bad", "file:///bad", "file:///b"])
+def test_a_play_that_ends_a_track_restores_its_volume(rig, uri):
     rig.send(play("a"))
     rig.service.lower_volume()
     assert rig.web.volume == "low"
-    rig.send(play("nope://x/unknown-scheme"))
+    rig.send(play(uri))
+    assert rig.web.playing is None
     assert rig.web.volume == "normal"
 
 
@@ -250,6 +271,41 @@ def test_an_mpris_takeover_keeps_the_external_track(rig):
     assert rig.web.loads == ["http://x/a"]
     assert rig.player.now_playing.title == "external"
     assert rig.player.state == PlayerState.PLAYING
+
+
+@pytest.mark.parametrize("name", ["good", "nope://x/unknown-scheme"])
+def test_an_mpris_takeover_ends_a_running_extraction(rig, extraction, name):
+    extraction.clear()
+    rig.bus.emit(play(name, "other"))
+    rig.bus.emit(Message("ovos.common_play.mpris.now_playing",
+                         {"external_player": "org.mpris.MediaPlayer2.x",
+                          "title": "external"}))
+    extraction.set()
+    rig.settle()
+    rig.wait_for_retry()
+    assert rig.web.loads == []
+    assert rig.dialogs == []
+    assert rig.player.now_playing.title == "external"
+    assert rig.player.state == PlayerState.PLAYING
+
+
+@pytest.mark.parametrize("old_track", [True, False])
+def test_an_mpris_stop_during_an_extraction_leaves_no_media(rig, extraction,
+                                                            old_track):
+    if old_track:
+        rig.send(play("a"))
+    extraction.clear()
+    rig.bus.emit(play("b"))
+    rig.player.dispatcher.submit(rig.player.stop)  # as the MPRIS Stop does
+    rig.player.dispatcher.call(lambda: None)
+    assert rig.player.media_state == MediaState.NO_MEDIA
+    extraction.set()
+    rig.settle()
+    assert rig.web.playing is None
+    assert "http://x/b" not in rig.web.loads
+    assert rig.player.now_playing.title != "b"
+    assert (rig.player.state, rig.player.media_state) \
+        == (PlayerState.STOPPED, MediaState.NO_MEDIA)
 
 
 def test_a_report_of_another_player_is_handled(rig):
@@ -294,23 +350,16 @@ def test_a_late_stop_does_not_stop_a_later_play(rig):
     assert stop_acknowledgements(rig) == []
 
 
-def test_a_late_stop_during_the_extraction_of_a_later_play(rig, monkeypatch):
+def test_a_late_stop_during_the_extraction_of_a_later_play(rig, extraction):
     """It stops the old track, answers its own request, and the new track
     plays."""
     timer = stop_in_the_first_second(rig)
-    release = threading.Event()
-    validate = OCPMediaPlayer.validate_stream
-
-    def slow(self):
-        release.wait(5)
-        return validate(self)
-
-    monkeypatch.setattr(OCPMediaPlayer, "validate_stream", slow)
+    extraction.clear()
     rig.bus.emit(play("good", "other"))
     timer.join(3)
     assert rig.web.playing is None
     assert stop_acknowledgements(rig) == ["client-b"]
-    release.set()
+    extraction.set()
     rig.settle()
     assert rig.web.playing == "http://x/good"
     rig.assert_silent_and_playing("http://x/good")
