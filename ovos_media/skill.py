@@ -9,6 +9,7 @@ import re
 from os.path import dirname
 from typing import Optional
 
+from chronologia import extract_durations
 from numtag import Kind, tag_numbers
 from ovos_bus_client.message import Message
 from ovos_config import Configuration
@@ -26,14 +27,9 @@ from ovos_media.utils import is_default_session
 # the skill reads its dialogs, intents and icons from there
 RESOURCES_DIR = dirname(__file__)
 
-# matches the bare "a minute"/"a second" idiom (understood as 1), not any
-# other "a ..." ("a bit", "a moment") which carries no amount at all
-_A_UNIT = re.compile(r"\ba (minute|second)s?\b")
-
-# the words that make a fraction a duration ("half a minute", "two and a half
-# seconds"). Minutes are listed only as "minute", the one spelling that
-# _extract_seconds scales
-_TIME_UNIT = re.compile(r"\b(minute|second|segund|segon|sekund)", re.IGNORECASE)
+# scales a number when chronologia reads no length ("et par minutter"): the word
+# for minute starts with this in each language that has a seek intent
+_MINUTE = re.compile(r"\bminu", re.IGNORECASE)
 
 
 class OCPVoiceSkill(OVOSCommonPlaybackSkill):
@@ -341,34 +337,30 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         self.speak_dialog("repeat_track_on")
 
     def _extract_seconds(self, message: Message) -> float:
-        """How far to seek, parsed from the utterance that triggered
-        *message*.
+        """How many seconds the utterance of *message* asks to seek.
 
-        Only a single number+unit is understood ("30 seconds", "two
-        minutes"), plus the bare "a minute"/"a second" idiom (worth 1).
-        A composite duration ("2 minutes 30 seconds") keeps only the first
-        number and picks the larger of the two units mentioned (minutes),
-        the same way "2 minutes" alone would. Anything else - no amount at
-        all ("skip forward"), or an "a ..." that isn't immediately followed
-        by a unit ("skip ahead a bit") - falls back to a plain 10 second
-        nudge, never a silent near-zero seek. So does a fraction that is not a
-        duration of a second or more ("the second half", "half a second").
+        The first length of time counts ("a minute and a half", "to minutter").
+        Without one, the first whole number counts, as seconds or minutes ("skip
+        forward 30"). Everything else, a length below one second included, gives
+        10 seconds: never a seek that nobody can hear.
         """
         utterance = message.data.get("utterance", "")
-        # an ordinal ("the first 30 seconds") is no amount
-        amount = next((mention.number for mention in tag_numbers(utterance, self.lang)
-                       if mention.kind is not Kind.ORDINAL), None)
-        if amount is None:
-            match = _A_UNIT.search(utterance)
-            if match is None:
+        lengths = extract_durations(utterance, self.lang)
+        if lengths:
+            seconds = lengths[0].duration.total_seconds()
+        else:
+            # an ordinal ("the third chorus") is no amount
+            seconds = next((mention.number for mention in tag_numbers(utterance, self.lang)
+                            if mention.kind is not Kind.ORDINAL), 0)
+            if seconds % 1:  # "the second half", "two and a half songs"
                 return 10
-            amount = 1
-            return amount * 60 if match.group(1) == "minute" else amount
+            if _MINUTE.search(utterance):
+                seconds *= 60
         # the direction comes from the intent, never from the sign
-        seconds = abs(amount * 60 if "minute" in utterance else amount)
-        if amount % 1 and (seconds < 1 or not _TIME_UNIT.search(utterance)):
+        seconds = abs(seconds)
+        if seconds < 1:
             return 10
-        return seconds
+        return int(seconds) if seconds % 1 == 0 else seconds
 
     def handle_seek_forward(self, message):
         if not self._is_default_session(message):

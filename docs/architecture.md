@@ -63,9 +63,9 @@ Every intent that changes player state checks the session first, with the same `
 | Like, unlike | Emits `ovos.common_play.like` or `.unlike`. The [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) leaves these intents off in favour of this skill. |
 | Repeat on, repeat off | Emits `repeat.set` with no mode (repeat the queue) or `repeat.unset`. |
 | Repeat this song | Emits `repeat.set` with `{"mode": "track"}`. |
-| Skip forward, skip back | Parses a number from the utterance and emits `ovos.common_play.seek` with positive or negative `seconds`. |
+| Skip forward, skip back | Reads a length of time from the utterance and emits `ovos.common_play.seek` with positive or negative `seconds`. |
 
-Seek parsing reads one number. It multiplies by 60 when the utterance contains "minute". "A minute" seeks 60 seconds and "a second" seeks 1 second. An utterance without an amount seeks 10 seconds. The intent sets the direction, so "go back minus 30 seconds" moves back. A fraction counts only as part of a duration of one second or more. "Half a minute" seeks 30 seconds, and "the second half" seeks the default 10 seconds.
+The seek amount is the first length of time in the utterance, which chronologia reads in the language of the session: "a minute and a half" seeks 90 seconds and "to minutter" seeks 120. A whole number without a unit counts seconds. An utterance without an amount seeks 10 seconds, and so does a length below one second. The intent sets the direction, so "go back minus 30 seconds" moves back. A fraction counts only as part of a length: "half a minute" seeks 30 seconds, and "the second half" seeks the default 10 seconds.
 
 ## Execution model
 

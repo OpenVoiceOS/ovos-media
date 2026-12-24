@@ -954,17 +954,13 @@ class TestSeekIntents(unittest.TestCase):
         skill.handle_seek_forward(self._utterance("seek_forward", "fast forward a bit"))
         self.assertEqual(received, [{"seconds": 10}])
 
-    def test_composite_duration_keeps_the_first_number_and_larger_unit(self):
-        # only a single number+unit is supported; "2 minutes 30 seconds"
-        # keeps the leading "2" and resolves to minutes (the larger unit
-        # mentioned), the same as a bare "2 minutes" would - not a NaN/
-        # truncated/garbage result.
+    def test_composite_duration_is_one_amount(self):
         skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
         received = []
         bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
         skill.handle_seek_forward(
             self._utterance("seek_forward", "skip forward 2 minutes 30 seconds"))
-        self.assertEqual(received, [{"seconds": 120}])
+        self.assertEqual(received, [{"seconds": 150}])
 
     def test_backward_seek_with_negative_amount_still_moves_backward(self):
         skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
@@ -1004,6 +1000,7 @@ class TestSeekIntents(unittest.TestCase):
                 ("en-us", "skip forward three quarters of a minute", 45),
                 ("en-us", "skip forward two and a half seconds", 2.5),
                 ("de-de", "spule eine halbe minute vor", 30),
+                ("pt-pt", "avança meio minuto", 30),
                 ("de-de", "spule zweieinhalb sekunden vor", 2.5),
                 ("fr-fr", "avance d'une demi minute", 30)):
             with self.subTest(lang=lang, utterance=utterance):
@@ -1019,9 +1016,7 @@ class TestSeekIntents(unittest.TestCase):
                 ("en-us", "skip forward to the third chorus"),
                 ("pt-pt", "avança para o segundo refrão"),
                 ("pt-pt", "avança a segunda metade"),
-                ("de-de", "spule zur zweiten strophe"),
-                # only the word "minute" scales the number, so 0.5 stays 0.5
-                ("pt-pt", "avança meio minuto")):
+                ("de-de", "spule zur zweiten strophe")):
             with self.subTest(lang=lang, utterance=utterance):
                 self.assertEqual(self._seek_seconds(lang, utterance), 10)
 
