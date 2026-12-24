@@ -90,7 +90,7 @@ The method reads these keys:
 | `state` | `"Playing"` (default), `"Paused"` or `"Stopped"`. |
 | `skill_icon` | Optional icon. |
 
-The reflection sets `playback_type` to `MPRIS` and the track state to `PLAYING_MPRIS`. When a different external player starts, it first calls `OCPMediaPlayer.handle_MPRIS_takeover()`. That stops the audio, video and web backends and the active skill, so the two do not overlap.
+The reflection sets `playback_type` to `MPRIS` and the track state to `PLAYING_MPRIS`. When a different external player starts, it first calls `OCPMediaPlayer.handle_MPRIS_takeover()`. That stops the audio, video and web backends and the active skill, so the two do not overlap. A play request whose stream is still loading is dropped.
 
 ## Role B: external player management
 
