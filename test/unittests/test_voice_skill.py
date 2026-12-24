@@ -32,6 +32,7 @@ from ovos_bus_client.message import Message
 from ovos_bus_client.session import Session, SessionManager
 from ovos_utils.fakebus import FakeBus
 from ovos_utils.ocp import LoopState, MediaEntry, MediaState, MediaType, PlaybackType, PlayerState
+from ovos_workshop.resource_files import SkillResources
 
 from ovos_media.catalog import LikedSongsStore, MediaCatalog, PlayHistoryStore
 
@@ -61,7 +62,7 @@ def _history(entries=None):
 import ahocorasick_ner  # noqa: F401
 
 from ovos_media.player import OCPMediaPlayer
-from ovos_media.skill import OCPVoiceSkill
+from ovos_media.skill import RESOURCES_DIR, OCPVoiceSkill
 
 SKILL_ID = "ovos.common_play.favorites"
 
@@ -987,7 +988,9 @@ class TestSeekIntents(unittest.TestCase):
         self.assertEqual(received, [{"seconds": 10}])
 
     def _seek_seconds(self, lang, utterance):
-        skill = SimpleNamespace(lang=lang)
+        resources = SkillResources(RESOURCES_DIR, lang)
+        skill = SimpleNamespace(lang=lang, voc_list=lambda name: [
+            word for words in resources.load_vocabulary_file(name) for word in words])
         return OCPVoiceSkill._extract_seconds(
             skill, Message("seek_forward", {"utterance": utterance}))
 

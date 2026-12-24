@@ -2,8 +2,9 @@
 from types import SimpleNamespace
 
 import pytest
+from ovos_workshop.resource_files import SkillResources
 
-from ovos_media.skill import OCPVoiceSkill
+from ovos_media.skill import RESOURCES_DIR, OCPVoiceSkill
 
 CASES = [
     ("en-US", "skip forward 30 seconds", 30),
@@ -37,6 +38,28 @@ CASES = [
     ("pt-PT", "avança um minuto e meio", 90),
     ("es-ES", "avanza un minuto", 60),
     ("nl-NL", "anderhalve minuut vooruit", 90),
+    # no seek in days or weeks
+    ("en-US", "skip forward in 7 days", 10),
+    ("en-US", "skip ahead in two weeks notice", 10),
+    ("da-DK", "spol syv dage frem", 10),
+    ("de-DE", "spring sieben tage vor", 10),
+    ("en-US", "skip forward 3 hours", 10800),
+    # only a length after the seek word counts
+    ("en-US", "one second, skip back two minutes", 120),
+    ("en-US", "wait a second skip forward", 10),
+    ("en-US", "give me 5 minutes, fast forward 20 seconds", 20),
+    ("da-DK", "et sekund, hop to minutter tilbage", 120),
+    ("da-DK", "vent et sekund spol frem", 10),
+    ("en-US", "30 seconds back", 30),
+    ("en-US", "forward 15 seconds", 15),
+    ("en-US", "skip the next minute", 60),
+    ("en-US", "rewind the last minute", 60),
+    ("en-US", "skip the next hour", 3600),
+    ("en-US", "rewind the last two minutes", 120),
+    ("en-US", "skip the last 30 seconds", 30),
+    ("en-US", "skip the next song", 10),
+    ("da-DK", "spol det næste minut frem", 60),
+    ("da-DK", "spol det sidste minut tilbage", 60),
 ]
 
 
@@ -53,7 +76,9 @@ CASES += [pytest.param(*row, marks=pytest.mark.xfail(strict=True, reason=issue))
 
 @pytest.mark.parametrize("lang,utterance,seconds", CASES)
 def test_extract_seconds(lang, utterance, seconds):
-    skill = SimpleNamespace(lang=lang)
+    resources = SkillResources(RESOURCES_DIR, lang)
+    skill = SimpleNamespace(lang=lang, voc_list=lambda name: [
+        word for words in resources.load_vocabulary_file(name) for word in words])
     message = SimpleNamespace(data={"utterance": utterance})
     result = OCPVoiceSkill._extract_seconds(skill, message)
     assert result == seconds
