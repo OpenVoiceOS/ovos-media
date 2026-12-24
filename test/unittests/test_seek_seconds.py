@@ -1,4 +1,4 @@
-"""The voice skill reads a seek amount with ovos_number_parser."""
+"""The voice skill reads a seek amount with numtag."""
 from types import SimpleNamespace
 
 import pytest
@@ -15,6 +15,9 @@ CASES = [
     ("pt-PT", "avança trinta segundos", 30),
     ("de-DE", "spring zwei minuten vor", 120),
     ("de-DE", "spring 45 sekunden vor", 45),
+    # an ordinal is no amount
+    ("en-US", "skip the first 30 seconds", 30),
+    ("da-DK", "spol tredive sekunder frem", 30),
 ]
 
 

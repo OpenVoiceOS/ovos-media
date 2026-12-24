@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.3.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.3a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.2a2...4.3.3a1)
+
+**Closed issues:**
+
+- Two state reports lose the context of the play request [\#334](https://github.com/OpenVoiceOS/ovos-media/issues/334)
+
+**Merged pull requests:**
+
+- fix: keep the play request for the end report of a deferred stop [\#375](https://github.com/OpenVoiceOS/ovos-media/pull/375) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.2a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.2a2) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.2a1...4.3.2a2)
+
+**Merged pull requests:**
+
+- refactor: read seek amounts with numtag [\#373](https://github.com/OpenVoiceOS/ovos-media/pull/373) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.3.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.2a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.1a3...4.3.2a1)
@@ -350,17 +370,9 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.2a1...2.4.2a2)
 
-**Merged pull requests:**
-
-- ci\(build\_tests\): run the unit tree on every supported Python [\#229](https://github.com/OpenVoiceOS/ovos-media/pull/229) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [2.4.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.2a1) (2026-09-25)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.1a2...2.4.2a1)
-
-**Merged pull requests:**
-
-- fix\(test\): forward the constructor arguments in the mpris opt-out shim [\#226](https://github.com/OpenVoiceOS/ovos-media/pull/226) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [2.4.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.1a2) (2026-09-25)
 
@@ -416,15 +428,15 @@
 
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.1.1a1)
-
-## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.0a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
 
 ## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.0.2a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.0a1...2.0.2a1)
+
+## [2.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.0a1) (2026-08-31)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
 
 ## [2.0.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.1a2) (2026-08-31)
 
@@ -604,15 +616,15 @@
 
 ## [0.3.3a4](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a4) (2026-08-02)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a2...0.3.3a4)
-
-## [0.3.3a2](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a2) (2026-08-02)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a3...0.3.3a2)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a3...0.3.3a4)
 
 ## [0.3.3a3](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a3) (2026-08-02)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a1...0.3.3a3)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a2...0.3.3a3)
+
+## [0.3.3a2](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a2) (2026-08-02)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a1...0.3.3a2)
 
 ## [0.3.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a1) (2026-08-02)
 
