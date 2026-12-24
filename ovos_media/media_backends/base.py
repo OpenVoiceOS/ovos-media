@@ -540,8 +540,11 @@ class BaseMediaService:
             self._deferred_stop_timer = None
 
     def _perform_stop(self, message: Optional[Message] = None,
-                      play_message_provider: Callable[[], Optional[Message]] = None):
+                      play_message_provider: Callable[[], Optional[Message]] = None,
+                      only_mark: Optional[list] = None):
         """Stop mediaservice if active. *message* is the stop request.
+
+        With *only_mark*, a load with another play_mark goes on.
 
         *play_message_provider* names the play request of the END_OF_MEDIA
         report, when it is not the current one.
@@ -560,10 +563,12 @@ class BaseMediaService:
         _handle_backend_event ERROR/END_OF_MEDIA branch can set it None
         between two reads, so it is never read, checked and read again.
         """
-        self._cancel_deferred_stop()
         with self.service_lock:
             current = self.current
             play_mark = self._current_mark
+            if only_mark is not None and only_mark != play_mark:
+                return
+            self._cancel_deferred_stop()
             self.current = None
             self._current_uri = None
         if current is None:
@@ -641,25 +646,29 @@ class BaseMediaService:
         """Run _perform_stop once the post-play-start guard window closes.
 
         The player drops its play request when it stops, and a later play
-        replaces it. The timer thus holds the play request of this moment. A
-        second stop keeps the pending timer, so the acknowledgement goes to
-        the first request."""
+        replaces it. The timer thus holds the play request and the play_mark
+        of this moment. A second stop keeps the pending timer, so the
+        acknowledgement goes to the first request."""
         if self._deferred_stop_timer is not None:
             return
         play_message = self.play_message_provider() if self.play_message_provider else None
         timer = threading.Timer(max(delay, 0.0), self._deferred_stop,
-                                args=(play_message, message))
+                                args=(play_message, message,
+                                      self._current_mark))
         timer.daemon = True
         self._deferred_stop_timer = timer
         timer.start()
 
     def _deferred_stop(self, play_message: Optional[Message],
-                       message: Optional[Message]):
+                       message: Optional[Message],
+                       play_mark: Optional[list]):
+        # cancel() is too late when the timer already runs, so the mark
+        # decides if the track of this stop is still the current one
         self._deferred_stop_timer = None
         # see stop()'s comment: _perform_stop() must not be called from
         # inside a `with self.service_lock:` block
         try:
-            self._perform_stop(message, lambda: play_message)
+            self._perform_stop(message, lambda: play_message, play_mark)
         except Exception as e:
             LOG.exception(e)
             LOG.error("failed to stop!")
