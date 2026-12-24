@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.3.5a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.5a2) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.5a1...4.3.5a2)
+
+**Merged pull requests:**
+
+- ci: run the push checks only on dev and master [\#383](https://github.com/OpenVoiceOS/ovos-media/pull/383) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.5a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.5a1) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.4a2...4.3.5a1)
+
 ## [4.3.4a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.4a2) (2026-12-24)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.4a1...4.3.4a2)
@@ -325,10 +337,6 @@
 
 - refactor!: remove the unused PlayTree queue model [\#250](https://github.com/OpenVoiceOS/ovos-media/pull/250) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
-**Closed issues:**
-
-- PlayTree has no caller: two queue models on dev [\#242](https://github.com/OpenVoiceOS/ovos-media/issues/242)
-
 ## [3.4.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/3.4.0a1) (2026-11-27)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/3.3.0a1...3.4.0a1)
@@ -348,10 +356,6 @@
 ## [3.0.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/3.0.0a1) (2026-11-27)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.5a2...3.0.0a1)
-
-**Merged pull requests:**
-
-- fix: find an extracted track in the queue by the uri the queue knows it by [\#241](https://github.com/OpenVoiceOS/ovos-media/pull/241) ([andlo](https://github.com/andlo))
 
 ## [2.4.5a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.5a2) (2026-10-28)
 
