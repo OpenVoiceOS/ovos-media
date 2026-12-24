@@ -267,3 +267,51 @@ def test_the_mark_is_only_on_media_states(rig):
     rig.send(Message("ovos.common_play.stop"))
     marked = {m.msg_type for m in rig.sent if "_ocp_play" in m.context}
     assert marked == {MEDIA_STATE}
+
+
+def stop_in_the_first_second(rig):
+    rig.bus.emit(play("a"))
+    rig.settle()
+    rig.bus.emit(Message("ovos.common_play.stop", {}, {"source": "client-b"}))
+    rig.settle()
+    assert rig.web.playing == "http://x/a"  # the stop waits
+    return rig.service._deferred_stop_timer
+
+
+def stop_acknowledgements(rig):
+    return [m.context.get("destination") for m in rig.sent
+            if m.msg_type == "mycroft.stop.handled"]
+
+
+def test_a_late_stop_does_not_stop_a_later_play(rig):
+    """The timer of the stop can run when the new play cancels it."""
+    timer = stop_in_the_first_second(rig)
+    rig.send(play("good", "other"))
+    timer.function(*timer.args)
+    rig.settle()
+    assert rig.web.playing == "http://x/good"
+    rig.assert_silent_and_playing("http://x/good")
+    assert stop_acknowledgements(rig) == []
+
+
+def test_a_late_stop_during_the_extraction_of_a_later_play(rig, monkeypatch):
+    """It stops the old track, answers its own request, and the new track
+    plays."""
+    timer = stop_in_the_first_second(rig)
+    release = threading.Event()
+    validate = OCPMediaPlayer.validate_stream
+
+    def slow(self):
+        release.wait(5)
+        return validate(self)
+
+    monkeypatch.setattr(OCPMediaPlayer, "validate_stream", slow)
+    rig.bus.emit(play("good", "other"))
+    timer.join(3)
+    assert rig.web.playing is None
+    assert stop_acknowledgements(rig) == ["client-b"]
+    release.set()
+    rig.settle()
+    assert rig.web.playing == "http://x/good"
+    rig.assert_silent_and_playing("http://x/good")
+    assert stop_acknowledgements(rig) == ["client-b"]
