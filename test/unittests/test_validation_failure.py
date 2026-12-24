@@ -209,7 +209,8 @@ class TestStaleInvalidMedia(unittest.TestCase):
 
     def test_play_key_stays_on_the_media_states(self):
         from ovos_media.media_backends.base import PLAY_CONTEXT_KEY
-        self.queued(self.play_msg([BAD_A]), self.play_msg([GOOD, OTHER]))
+        self.queued(self.play_msg([BAD_A]))
+        self.queued(self.play_msg([GOOD, OTHER]))
         keyed = [m for m in self.sent if PLAY_CONTEXT_KEY in m.context]
         self.assertEqual([(m.msg_type, m.data) for m in keyed],
                          [("ovos.common_play.media.state",
