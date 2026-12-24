@@ -119,7 +119,8 @@ class OPMBackendAdapter(PlayerAdapter):
         return self.service.can_play(uri, preferred_service=self._preferred())
 
     def play(self, uri: str) -> None:
-        self.service.play(uri, preferred_service=self._preferred())
+        self.service.play(uri, preferred_service=self._preferred(),
+                          play_mark=self.player._play_mark)
 
     def pause(self) -> None:
         self.service.pause()
@@ -157,12 +158,8 @@ class OPMBackendAdapter(PlayerAdapter):
             current = self.service.current
             self.service.current = None
             self.service._current_uri = None
-        if current is None:
-            return
-        try:
-            current.stop()
-        except Exception as e:
-            LOG.exception(f"Failed to stop inactive {self.namespace} backend: {e}")
+        if current is not None:
+            self.service._stop_backend(current)
 
 
 class SkillPlayerAdapter(PlayerAdapter):

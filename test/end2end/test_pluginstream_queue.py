@@ -4,6 +4,7 @@ The queue converts each PluginStream to a MediaEntry whose uri is
 ``{extractor_id}//{stream}``; the stream extractor resolves that uri at
 play time.
 """
+import threading
 import unittest
 
 from ovos_bus_client.message import Message
@@ -96,19 +97,47 @@ class TestPluginStreamInQueue(unittest.TestCase):
         self.assertEqual(_sent(self.h), ["http://example.com/a.mp3",
                                          "http://resolved.example/xyz"])
 
-    def test_missing_extractor_takes_the_invalid_media_path(self):
+    def _play_missing(self):
         sounds = []
         self.h.bus.on("mycroft.audio.play_sound",
                       lambda m: sounds.append(m.data["uri"]))
         missing = PluginStream(stream="xyz", extractor_id="missing",
                                title="m", playback=PlaybackType.AUDIO)
-        _play(self.h, missing, [missing.as_dict])
-        self.assertEqual(sounds, ["snd/error.mp3"])
+        _play(self.h, missing, [missing.as_dict, ENTRY.as_dict])
+        return sounds
+
+    def _dialogs(self):
+        return [c.args[0] for c in self.h.player.media.notify_dialog.call_args_list
+                if c.args[0] == "track_failed"]
+
+    def test_missing_extractor_with_autoplay_off_stops(self):
+        self.h.player.ocp_config["autoplay"] = False
+        sounds = self._play_missing()
+        self.assertTrue(self.h.player.dispatcher.settle(timeout=10))
+        self.assertEqual(self._dialogs(), ["track_failed"])
+        self.h.assert_player_state(PlayerState.STOPPED)
+        self.assertEqual(sounds, [])
         self.assertEqual(_sent(self.h), [])
         self.assertEqual(self.h.player.track_history, {})
         self.assertEqual([leaf.failed for leaf in self.h.player.playlist.leaves()],
-                         [True])
+                         [False, False])
+        self.assertEqual(self.h.player.dispatcher.pending, 0)
 
+    def test_missing_extractor_with_autoplay_on_plays_the_next_track(self):
+        self.h.player.ocp_config["autoplay"] = True
+        self.h.player.invalid_stream_delay = 0.01
+        started = threading.Event()
+        self.h.player.audio_service.play.side_effect = \
+            lambda *a, **k: started.set()
+        sounds = self._play_missing()
+        self.assertTrue(started.wait(10))
+        self.assertTrue(self.h.player.dispatcher.settle(timeout=10))
+        self.assertEqual(sounds, ["snd/error.mp3"])
+        self.assertEqual(self._dialogs(), ["track_failed"])
+        self.assertEqual(_sent(self.h), ["http://example.com/a.mp3"])
+        self.assertEqual([leaf.failed for leaf in self.h.player.playlist.leaves()],
+                         [True, False])
+        self.h.assert_now_playing_uri("http://example.com/a.mp3")
 
 if __name__ == "__main__":
     unittest.main()

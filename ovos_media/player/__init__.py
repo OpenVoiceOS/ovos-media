@@ -1,10 +1,12 @@
 import copy
 import math
+import uuid
 from typing import List, Optional, Union
 
 from ovos_bus_client import MessageBusClient
 from ovos_config import Configuration
 from ovos_media.media_backends import AudioService, VideoService, WebService
+from ovos_media.media_backends.base import PLAY_CONTEXT_KEY
 from ovos_media.mpris import OcpMprisExporter
 from ovos_media.bus.api import OCPBusApi
 from ovos_media.catalog import LikedSongsStore, MediaCatalog, PlayHistoryStore
@@ -130,6 +132,10 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
         # True between a stop and the next play(). OPM backends emit
         # END_OF_MEDIA on stop, and a stop must not advance the queue.
         self._stop_requested: bool = False
+        # [origin, generation] of the current playback. Its media.state
+        # reports carry it, so that a late one does not act on a later
+        # playback. The origin tells two players on one bus apart.
+        self._play_mark: list = [uuid.uuid4().hex, 0]
         self._queue: PlayQueue = PlayQueue(title="Search Results")
         # seconds before the retry after an invalid stream
         self.invalid_stream_delay: float = 3.0
@@ -214,14 +220,24 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             return self._play_message.forward(topic, data)
         return Message(topic, data)
 
+    def _supersede_playback(self) -> None:
+        """Make every media.state report sent so far stale."""
+        origin, generation = self._play_mark
+        self._play_mark = [origin, generation + 1]
+
+    def _emit_media_state(self, state: MediaState) -> None:
+        msg = self._play_msg_or_default("ovos.common_play.media.state",
+                                        {"state": state})
+        msg.context = {**msg.context, PLAY_CONTEXT_KEY: self._play_mark}
+        self.bus.emit(msg)
+
     def set_media_state(self, state: MediaState):
         if not isinstance(state, MediaState):
             raise TypeError(f"Expected MediaState and got: {state}")
         if state == self.media_state:
             return
         self.media_state = state
-        self.bus.emit(self._play_msg_or_default("ovos.common_play.media.state",
-                                                 {"state": state}))
+        self._emit_media_state(state)
 
     def set_player_state(self, state: PlayerState):
         if not isinstance(state, PlayerState):
@@ -469,6 +485,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
         # stops
         self.media_state = MediaState.LOADING_MEDIA
         self._stop_requested = False
+        self._supersede_playback()
         epoch = self.dispatcher.bump_epoch()  # drop a pending invalid-stream retry
 
         # a stale BaseMediaService.current would let a later LOADED_MEDIA
@@ -509,7 +526,9 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             return
         if not valid:
             LOG.warning("Stream Validation Failed")
-            self.on_invalid_stream()
+            # handle_player_media_update speaks track_failed, stops, and
+            # retries only with autoplay on
+            self._emit_media_state(MediaState.INVALID_MEDIA)
             return
 
         if extracted is not None:
@@ -530,8 +549,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             # demoted to audio because no video/web backend claimed the uri
             self.now_playing.playback = playback_type
         if adapter is None:
-            self.bus.emit(self._play_msg_or_default("ovos.common_play.media.state",
-                                                     {"state": MediaState.INVALID_MEDIA}))
+            self._emit_media_state(MediaState.INVALID_MEDIA)
         else:
             adapter.play(self.now_playing.uri)
 
@@ -741,6 +759,12 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
                     adapter.stop(message)
                 except Exception:
                     LOG.exception(f"Failed to stop player {adapter.id}")
+            if self.media_state == MediaState.LOADING_MEDIA \
+                    and self.playback_type != PlaybackType.SKILL:
+                # the stop dropped the stream in extraction, so no backend
+                # reports on it. A skill never reports a media state.
+                self.now_playing.on_end_of_media()
+                self.set_media_state(MediaState.NO_MEDIA)
         self.set_player_state(PlayerState.STOPPED)
         if self._paused_on_duck:
             # restore_volume() does nothing when the volume is not low
@@ -753,6 +777,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
 
     def reset(self):
         """Clear the media, the queue and the settings."""
+        self._supersede_playback()
         self.now_playing.reset()
         self._current_entry = None
         self._failed_uris.clear()

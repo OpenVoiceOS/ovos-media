@@ -14,10 +14,9 @@ from ovos_config.config import Configuration
 from ovos_utils.log import LOG
 from ovos_utils.process_utils import MonotonicEvent
 
-# Marks the END_OF_MEDIA that a stop causes. The bus round trip loses the
-# identity of the message, and a later play() clears the player's stop flag,
-# so only the message itself can say that a stop caused it.
-STOP_END_CONTEXT_KEY = "_ocp_stop_end"
+# The playback that a media.state message is about. The player handles the
+# message later, when another playback can be current.
+PLAY_CONTEXT_KEY = "_ocp_play"
 
 _REMOTE_BASES = (RemoteAudioPlayerBackend, RemoteVideoPlayerBackend,
                  RemoteWebPlayerBackend)
@@ -159,16 +158,18 @@ class BaseMediaService:
         # — an orphaned timer used to survive a stop and fire into an
         # already shut-down service.
         self._deferred_stop_timer: Optional[threading.Timer] = None
+        # The play_mark of the current load, opaque to this service.
+        self._current_mark: Optional[list] = None
         # The current load and the load just before it, kept across stops.
         self._loaded_uris: deque = deque(maxlen=2)
 
     def _emit(self, topic: str, data: Optional[dict] = None,
-              context: Optional[dict] = None,
+              play_mark: Optional[list] = None,
               play_message_provider: Callable[[], Optional[Message]] = None) -> None:
         """Emit *topic*/*data*, carrying the session of the play request
         currently driving this service (see play_message_provider) when one
         is known, else a bare, default-session Message (OCP-1 §4/§4.4).
-        *context* keys are added to a copy of the context.
+        *play_mark* names the load that the message is about.
         *play_message_provider* replaces the one of the service."""
         provider = play_message_provider or self.play_message_provider
         play_message = provider() if provider else None
@@ -176,8 +177,8 @@ class BaseMediaService:
             msg = play_message.forward(topic, data)
         else:
             msg = Message(topic, data)
-        if context:
-            msg.context = {**msg.context, **context}
+        if play_mark:
+            msg.context = {**msg.context, PLAY_CONTEXT_KEY: play_mark}
         self.bus.emit(msg)
 
     def available_backends(self):
@@ -456,6 +457,7 @@ class BaseMediaService:
                           f"{event_uri!r} does not match the currently "
                           f"loaded {self._current_uri!r}")
                 return
+            play_mark = self._current_mark
 
         if event == PlaybackEvent.TRACK_START:
             # mirrors what the old handle_media_state_change emitted right
@@ -473,7 +475,7 @@ class BaseMediaService:
             # advance from it (handle_player_media_update ->
             # handle_playback_ended) - unchanged by this port.
             self._emit("ovos.common_play.media.state",
-                       {"state": MediaState.END_OF_MEDIA})
+                       {"state": MediaState.END_OF_MEDIA}, play_mark)
 
         elif event == PlaybackEvent.ERROR:
             LOG.error(f"{backend.__class__.__name__} reported a playback "
@@ -484,7 +486,7 @@ class BaseMediaService:
             # OCPMediaPlayer.handle_player_media_update) owns the transition
             # away from a failed track, not this layer.
             self._emit("ovos.common_play.media.state",
-                       {"state": MediaState.INVALID_MEDIA})
+                       {"state": MediaState.INVALID_MEDIA}, play_mark)
 
         elif event in (PlaybackEvent.PAUSED, PlaybackEvent.RESUMED,
                       PlaybackEvent.STOPPED):
@@ -538,8 +540,11 @@ class BaseMediaService:
             self._deferred_stop_timer = None
 
     def _perform_stop(self, message: Optional[Message] = None,
-                      play_message_provider: Callable[[], Optional[Message]] = None):
+                      play_message_provider: Callable[[], Optional[Message]] = None,
+                      only_mark: Optional[list] = None):
         """Stop mediaservice if active. *message* is the stop request.
+
+        With *only_mark*, a load with another play_mark goes on.
 
         *play_message_provider* names the play request of the END_OF_MEDIA
         report, when it is not the current one.
@@ -558,9 +563,12 @@ class BaseMediaService:
         _handle_backend_event ERROR/END_OF_MEDIA branch can set it None
         between two reads, so it is never read, checked and read again.
         """
-        self._cancel_deferred_stop()
         with self.service_lock:
             current = self.current
+            play_mark = self._current_mark
+            if only_mark is not None and only_mark != play_mark:
+                return
+            self._cancel_deferred_stop()
             self.current = None
             self._current_uri = None
         if current is None:
@@ -580,7 +588,7 @@ class BaseMediaService:
             # from another client (MSG-1 §5.2).
             self._emit("ovos.common_play.media.state",
                        {"state": MediaState.END_OF_MEDIA},
-                       context={STOP_END_CONTEXT_KEY: True},
+                       play_mark,
                        play_message_provider=play_message_provider)
             data = {"by": "OCP"}
             self.bus.emit(message.reply("mycroft.stop.handled", data)
@@ -638,25 +646,29 @@ class BaseMediaService:
         """Run _perform_stop once the post-play-start guard window closes.
 
         The player drops its play request when it stops, and a later play
-        replaces it. The timer thus holds the play request of this moment. A
-        second stop keeps the pending timer, so the acknowledgement goes to
-        the first request."""
+        replaces it. The timer thus holds the play request and the play_mark
+        of this moment. A second stop keeps the pending timer, so the
+        acknowledgement goes to the first request."""
         if self._deferred_stop_timer is not None:
             return
         play_message = self.play_message_provider() if self.play_message_provider else None
         timer = threading.Timer(max(delay, 0.0), self._deferred_stop,
-                                args=(play_message, message))
+                                args=(play_message, message,
+                                      self._current_mark))
         timer.daemon = True
         self._deferred_stop_timer = timer
         timer.start()
 
     def _deferred_stop(self, play_message: Optional[Message],
-                       message: Optional[Message]):
+                       message: Optional[Message],
+                       play_mark: Optional[list]):
+        # cancel() is too late when the timer already runs, so the mark
+        # decides if the track of this stop is still the current one
         self._deferred_stop_timer = None
         # see stop()'s comment: _perform_stop() must not be called from
         # inside a `with self.service_lock:` block
         try:
-            self._perform_stop(message, lambda: play_message)
+            self._perform_stop(message, lambda: play_message, play_mark)
         except Exception as e:
             LOG.exception(e)
             LOG.error("failed to stop!")
@@ -677,7 +689,8 @@ class BaseMediaService:
             self.volume_is_low = False
             current.restore_volume()
 
-    def play(self, uri, preferred_service: MediaBackend = None):
+    def play(self, uri, preferred_service: MediaBackend = None,
+             play_mark: Optional[list] = None):
         """
             play starts playing the media on the preferred service if it
             supports the uri. If not the next best backend is found.
@@ -686,11 +699,13 @@ class BaseMediaService:
                 uri: uri of track to play.
                 preferred_service: indicates the service the user prefer to play
                                   the tracks.
+                play_mark: returned in the context of each media.state
+                           message about this load.
         """
         # A new playback request supersedes any deferred stop aimed at the
         # previous track.
         self._cancel_deferred_stop()
-        self._play(uri, preferred_service)
+        self._play(uri, preferred_service, play_mark)
 
     def _select_service(self, uri: str, preferred_service: Optional[MediaBackend],
                         current: Optional[MediaBackend]):
@@ -718,7 +733,8 @@ class BaseMediaService:
                 return s
         return None
 
-    def _play(self, uri, preferred_service: MediaBackend = None):
+    def _play(self, uri, preferred_service: MediaBackend = None,
+              play_mark: Optional[list] = None):
         """Select a backend and load *uri* on it.
 
         Internal entry point kept separate from play(): play() additionally
@@ -729,15 +745,20 @@ class BaseMediaService:
         if selected_service is None:
             LOG.info('No service found for uri_type: ' + uri.split(':')[0])
             self._emit("ovos.common_play.media.state",
-                       {"state": MediaState.INVALID_MEDIA})
+                       {"state": MediaState.INVALID_MEDIA}, play_mark)
             return
 
         LOG.debug(f"Using {selected_service.__class__.__name__}")
         with self.service_lock:
+            previous = self.current
             self.current = selected_service
             self._current_uri = uri
+            self._current_mark = play_mark
             self._loaded_uris.append(uri)
             self.play_start_time = time.monotonic()
+
+        if previous is not None and previous is not selected_service:
+            self._stop_backend(previous)
 
         # bind_event_reporter is a plugin verb - never called while holding
         # service_lock (see its invariant comment in __init__)
@@ -758,12 +779,7 @@ class BaseMediaService:
         except Exception as e:
             LOG.exception(f"Failed to load track '{uri}' on "
                           f"{selected_service.__class__.__name__}: {e}")
-            self._emit("ovos.common_play.media.state",
-                       {"state": MediaState.INVALID_MEDIA})
-            with self.service_lock:
-                if self.current is selected_service:
-                    self.current = None
-                    self._current_uri = None
+            self._fail_load(selected_service, play_mark)
             return
 
         if loaded is None:
@@ -781,16 +797,11 @@ class BaseMediaService:
         if not loaded:
             LOG.warning(f"{selected_service.__class__.__name__} failed to "
                        f"load '{uri}'")
-            self._emit("ovos.common_play.media.state",
-                       {"state": MediaState.INVALID_MEDIA})
-            with self.service_lock:
-                if self.current is selected_service:
-                    self.current = None
-                    self._current_uri = None
+            self._fail_load(selected_service, play_mark)
             return
 
         self._emit("ovos.common_play.media.state",
-                   {"state": MediaState.LOADED_MEDIA})
+                   {"state": MediaState.LOADED_MEDIA}, play_mark)
         try:
             # v1 waited to learn of LOADED_MEDIA back over the bus before
             # starting playback (handle_media_state_change); load_track's
@@ -802,12 +813,34 @@ class BaseMediaService:
         except Exception as e:
             LOG.exception(f"Failed to start playback on "
                           f"{selected_service.__class__.__name__}: {e}")
-            self._emit("ovos.common_play.media.state",
-                       {"state": MediaState.INVALID_MEDIA})
-            with self.service_lock:
-                if self.current is selected_service:
-                    self.current = None
-                    self._current_uri = None
+            self._fail_load(selected_service, play_mark)
+
+    def _fail_load(self, backend: MediaBackend, play_mark: Optional[list]):
+        """Report a failed load, and stop the track that *backend* played
+        before it."""
+        with self.service_lock:
+            if self.current is backend:
+                self.current = None
+                self._current_uri = None
+        self._stop_backend(backend)
+        self._emit("ovos.common_play.media.state",
+                   {"state": MediaState.INVALID_MEDIA}, play_mark)
+
+    def _stop_backend(self, backend: MediaBackend):
+        """Stop a backend that is not current. It reports nothing."""
+        try:
+            if self.volume_is_low:
+                # no later unduck reaches this backend. Before the stop: some
+                # devices take a volume only while they play
+                self.volume_is_low = False
+                backend.restore_volume()
+        except Exception as e:
+            LOG.exception(f"Failed to restore the volume of "
+                          f"{backend.__class__.__name__}: {e}")
+        try:
+            backend.stop()
+        except Exception as e:
+            LOG.exception(f"Failed to stop {backend.__class__.__name__}: {e}")
 
     def get_track_length(self) -> Optional[int]:
         """

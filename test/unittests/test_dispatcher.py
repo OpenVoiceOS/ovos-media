@@ -318,6 +318,31 @@ class TestImmediateMode(unittest.TestCase):
         self.assertEqual(d.call(lambda: "x"),  "x")
 
 
+class TestSettle(unittest.TestCase):
+
+    def test_settle_waits_for_work_that_a_command_queues(self):
+        """The first command queues the second one behind the check of
+        settle(), so the queue is empty while the second one runs."""
+        d = _real()
+        self.addCleanup(d.shutdown)
+        for _ in range(5):
+            started, ended = threading.Event(), threading.Event()
+
+            def second():
+                time.sleep(0.1)
+                ended.set()
+
+            def first():
+                started.set()
+                time.sleep(0.05)
+                d.submit(second)
+
+            d.submit(first)
+            started.wait(5)
+            self.assertTrue(d.settle())
+            self.assertTrue(ended.is_set())
+
+
 class TestSnapshot(unittest.TestCase):
 
     def test_status_dict_carries_the_status_payload(self):

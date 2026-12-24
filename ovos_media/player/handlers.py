@@ -71,6 +71,8 @@ class BusHandlersMixin:
 
     def handle_MPRIS_takeover(self):
         """An external MPRIS player became active."""
+        self._supersede_playback()
+        self.dispatcher.bump_epoch()  # drop a stream that is in extraction
         # owned only: the external player that takes over is in the roster too
         for adapter in self.roster.owned:
             adapter.stop()

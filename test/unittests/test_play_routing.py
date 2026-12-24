@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 from ovos_bus_client.message import Message
 from ovos_utils.ocp import MediaState, PlaybackType
 
+from ovos_media.media_backends import VideoService
 from player_fixture import make_player
 
 
@@ -110,9 +111,12 @@ class TestPlayerPlayVideoPath(unittest.TestCase):
         playing on the video backend while the audio fallback starts a
         second stream (double playback)."""
         p = make_player(PlaybackType.VIDEO)
+        # the real service, because it stops the backend; it has no backend
+        # for the new uri
+        p.video_service = VideoService(p.bus, {"video_players": {}},
+                                       autoload=False)
         old_backend = MagicMock()
         p.video_service.current = old_backend
-        p.video_service.can_play.return_value = False
         p.audio_service.can_play.return_value = True
 
         with patch.object(p, "validate_stream", return_value=True), \

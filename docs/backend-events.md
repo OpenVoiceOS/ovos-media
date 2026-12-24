@@ -69,7 +69,9 @@ sequenceDiagram
 4. It calls `play()`. The plugin reports `TRACK_START`, and the service emits `track.state`.
 5. `NowPlaying` sets `PlayerState.PLAYING` when `track.state` arrives. `play()` sets the same state once the adapter call returns. The first of the two emits `player.state`. The other finds the state set and does nothing.
 
-If `load_track` returns `False`, raises, or no backend claims the URI, the service emits `INVALID_MEDIA` and the error sequence below follows.
+When another backend of the same manager plays, step 3 stops it.
+
+If `load_track` returns `False`, raises, or no backend claims the URI, the service emits `INVALID_MEDIA` and the error sequence below follows. A track of an earlier request stops too.
 
 ## Pause and resume
 
@@ -166,12 +168,16 @@ sequenceDiagram
 ```
 
 1. The service logs the error and emits `INVALID_MEDIA`. It keeps `self.current`, because the player owns the move away from a failed track.
-2. The player speaks `track_failed` once per queue, sets `PlayerState.STOPPED`, and with `autoplay` on calls `on_invalid_stream`.
+2. The player stops the backend, speaks `track_failed` once per queue, sets `PlayerState.STOPPED`, and with `autoplay` on calls `on_invalid_stream`.
 3. `on_invalid_stream` plays the error sound, marks the URI as failed, and schedules `play_next` after `invalid_stream_delay` (3 seconds).
 4. A later play, stop or reset raises the dispatcher epoch, and the retry is dropped.
 5. The player remembers failed URIs until a track plays. Shuffle skips them. When every track failed and shuffle or repeat is on, or when the repeated track failed, the player stops and speaks `playback_failed`.
 
-A stream that fails validation before any backend runs calls `on_invalid_stream` directly. It sends no `INVALID_MEDIA`, no `track_failed` dialog and no `player.state`, and it moves on after 3 seconds regardless of `autoplay`.
+A stream that fails validation before any backend runs follows the same steps. The player emits `INVALID_MEDIA` itself, and the steps 2 to 5 apply.
+
+## Late reports
+
+The player handles each `media.state` on its dispatcher, after the commands that came before it. A later play, a stop from the bus or an external MPRIS player can thus end the playback first. The player then ignores the report: it does not advance the queue, stop the new track or speak. After a stop, a failure of the stopped track is silent too.
 
 ## Limits
 
