@@ -339,15 +339,26 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
     def _extract_seconds(self, message: Message) -> float:
         """How many seconds the utterance of *message* asks to seek.
 
-        The first length of time counts ("a minute and a half", "to minutter").
-        Without one, the first whole number counts, as seconds or minutes ("skip
-        forward 30"). Everything else, a length below one second included, gives
-        10 seconds: never a seek that nobody can hear.
+        Only the text after the seek word counts ("one second, skip back two
+        minutes"), when the locale has a seek.voc. The first length of time
+        there is the answer ("a minute and a half", "to minutter"). Without one,
+        the first whole number counts, as seconds or minutes ("skip forward 30").
+        Everything else gives 10 seconds: a length in days, or one below a second
+        that nobody can hear.
         """
         utterance = message.data.get("utterance", "")
+        seek_words = "|".join(map(re.escape, self.voc_list("seek")))
+        if seek_words:
+            utterance = re.split(rf"\b(?:{seek_words})\b", utterance, maxsplit=1, flags=re.IGNORECASE)[-1]
+        # chronologia reads "the minute" as a length, but not "the next minute"
+        next_last = "|".join(map(re.escape, self.voc_list("next_last")))
+        if next_last:
+            utterance = re.sub(rf"\b(?:{next_last})\b", "", utterance, flags=re.IGNORECASE)
         lengths = extract_durations(utterance, self.lang)
         if lengths:
             seconds = lengths[0].duration.total_seconds()
+            if seconds >= 86400:
+                return 10
         else:
             # an ordinal ("the third chorus") is no amount
             seconds = next((mention.number for mention in tag_numbers(utterance, self.lang)
