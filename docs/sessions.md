@@ -51,13 +51,17 @@ The skill does not know whether the satellite has a player that accepts the requ
 - Shuffle and repeat: the user still hears the confirmation, for example "shuffle is on".
 - Like, unlike and seek: the user hears nothing. A like or an unlike that works plays a short sound. A seek that works is silent.
 
-A confirmation with no effect has two possible causes. The satellite has no player, or its player still has `validate_source: true`. For the second cause, set `validate_source` to `false` on the satellite. Do not change it on the server, because the server-side player then acts on the requests of every satellite.
+When a confirmation has no effect, look for one of these causes on the satellite:
 
-Questions such as "is shuffle on" get the state of the player that answers `ovos.common_play.status`. On a server, that is the server-side player.
+- It has no player. The program on the satellite must embed one, as in the example below.
+- Its player still has `validate_source: true`. The log of that player then has a warning that contains `this player acts only on the 'default' session`. The first ignored message of a session gives the warning, so it can name a different topic. Set `validate_source` to `false` on the satellite. The server-side player logs the same warning, and that is correct. Do not change the value on the server, because its player then acts on the requests of every satellite.
+- An external MPRIS player plays the media. The shuffle and repeat intents change only the state of `ovos-media`.
 
-`MediaService` always starts the voice skill. When the server and the satellite both run it, both can handle one intent. The satellite then gets the request two times, so a relative seek moves two times. The user also gets the speech or the sound of the intent two times.
+Questions such as "is shuffle on" get the state of the player that answers `ovos.common_play.status`. On a server, that is the server-side player, so the answer does not describe the player of the satellite.
 
-To prevent this, embed the player alone on the satellite, in place of `MediaService`:
+`MediaService` always starts the voice skill. When the server and the satellite both run it, both can handle one intent. The satellite then gets the request two times, so a relative seek moves two times. The user also hears the speech, or the sound of a like, two times.
+
+No setting prevents this. The program on the satellite must embed the player alone, in place of `MediaService`:
 
 ```python
 from ovos_media.player import OCPMediaPlayer
@@ -65,7 +69,7 @@ from ovos_media.player import OCPMediaPlayer
 player = OCPMediaPlayer(bus, validate_source=False)
 ```
 
-This player has no voice intents and speaks no dialogs, so the server must run the voice skill.
+This player has no voice intents, no dialogs and no liked-songs search. The server must run `MediaService` for the intents, and its search does not find the songs that the satellite stores as liked.
 
 `ovos-media` does not implement the classic `mycroft.audio.service.*` API. The legacy stack answers it, with its own session gate.
 
