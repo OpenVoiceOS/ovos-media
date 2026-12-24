@@ -113,7 +113,7 @@ class BusHandlersMixin:
         self.pause()
 
     def handle_stop_request(self, message):
-        self.stop()
+        self.stop(message)
         self.reset()
 
     def handle_resume_request(self, message):
@@ -225,7 +225,7 @@ class BusHandlersMixin:
 
     def handle_mycroft_stop(self, message):
         if self.state != PlayerState.STOPPED:
-            self.stop()
+            self.stop(message)
             self.reset()
             self.bus.emit(message.forward("mycroft.stop.handled",
                                           {"by": "ovos-media"}))

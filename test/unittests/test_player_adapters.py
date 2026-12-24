@@ -105,7 +105,7 @@ class TestOPMBackendAdapter(unittest.TestCase):
         replacement = MagicMock()
         self.player.audio_service = replacement
         self.adapter.stop()
-        replacement.stop.assert_called_once_with()
+        replacement.stop.assert_called_once()
         self.service.stop.assert_not_called()
 
     def test_play_passes_the_resolved_preference(self):
@@ -122,13 +122,14 @@ class TestOPMBackendAdapter(unittest.TestCase):
             "file://track.mp3", preferred_service="preferred-backend")
 
     def test_transport_verbs_delegate(self):
+        request = Message("ovos.common_play.stop")
         self.adapter.pause()
         self.adapter.resume()
-        self.adapter.stop()
+        self.adapter.stop(request)
         self.adapter.seek(4200)
         self.service.pause.assert_called_once_with()
         self.service.resume.assert_called_once_with()
-        self.service.stop.assert_called_once_with()
+        self.service.stop.assert_called_once_with(request)
         self.service.set_track_position.assert_called_once_with(4200)
 
     def test_position_and_length_delegate(self):
@@ -365,8 +366,8 @@ class TestStopSurvivesARaisingAdapter(unittest.TestCase):
                 patch.object(self.player.video_service, "stop", video_stop):
             self.emitted.clear()
             self.player.stop()
-        audio_stop.assert_called_once_with()
-        video_stop.assert_called_once_with()
+        audio_stop.assert_called_once()
+        video_stop.assert_called_once()
         self.assertEqual(self.player.state, PlayerState.STOPPED)
         states = [m.data["state"] for m in self.emitted
                   if m.msg_type == "ovos.common_play.player.state"]

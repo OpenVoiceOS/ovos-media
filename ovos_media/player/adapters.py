@@ -16,6 +16,7 @@ before.
 import abc
 from typing import Optional
 
+from ovos_bus_client.message import Message
 from ovos_plugin_manager.templates.media import MediaBackend
 from ovos_utils.log import LOG
 from ovos_utils.ocp import TrackState
@@ -56,8 +57,8 @@ class PlayerAdapter(metaclass=abc.ABCMeta):
         ...
 
     @abc.abstractmethod
-    def stop(self) -> None:
-        ...
+    def stop(self, message: Optional[Message] = None) -> None:
+        """Stop. *message* is the bus message that asked for it, if any."""
 
     @abc.abstractmethod
     def seek(self, milliseconds: int) -> None:
@@ -127,8 +128,8 @@ class OPMBackendAdapter(PlayerAdapter):
     def resume(self) -> None:
         self.service.resume()
 
-    def stop(self) -> None:
-        self.service.stop()
+    def stop(self, message: Optional[Message] = None) -> None:
+        self.service.stop(message)
 
     def seek(self, milliseconds: int) -> None:
         self.service.set_track_position(milliseconds)
@@ -220,7 +221,7 @@ class SkillPlayerAdapter(PlayerAdapter):
     def resume(self) -> None:
         self._emit("resume")
 
-    def stop(self) -> None:
+    def stop(self, message: Optional[Message] = None) -> None:
         self._emit("stop")
 
     def next(self) -> None:
@@ -300,7 +301,7 @@ class MprisPlayerAdapter(PlayerAdapter):
     def resume(self) -> None:
         self._ignore("resume")
 
-    def stop(self) -> None:
+    def stop(self, message: Optional[Message] = None) -> None:
         self._ignore("stop")
 
     def seek(self, milliseconds: int) -> None:

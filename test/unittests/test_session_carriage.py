@@ -318,14 +318,11 @@ class TestBackendServiceStateReportsCarrySession(unittest.TestCase):
         self.assertEqual(len(seen), 1)
         self.assertEqual(_session_id(seen[0]), "default")
 
-    def test_mycroft_stop_handled_is_a_bare_acknowledgement(self):
-        """mycroft.stop.handled acknowledges the stop REQUEST, not a
-        playback report - it stays on the default session even when a play
-        message is stashed, unlike the media.state END_OF_MEDIA _perform_stop
-        emits alongside it (which DOES carry the play session - a report
-        belongs to the playback, not to whoever requested the stop)."""
-        stash = {"message": _play_message()}
-        svc, bus = self._make_svc(lambda: stash["message"])
+    def test_end_report_and_stop_acknowledgement_carry_their_own_session(self):
+        """END_OF_MEDIA reports on the playback, so it carries the session of
+        the play. mycroft.stop.handled answers the stop, so it carries the
+        session of the stop request."""
+        svc, bus = self._make_svc(_play_message)
         backend = MagicMock()
         backend.name = "fake"
         backend.stop.return_value = True
@@ -336,12 +333,12 @@ class TestBackendServiceStateReportsCarrySession(unittest.TestCase):
         bus.on("ovos.common_play.media.state", lambda m: media_state_seen.append(m))
         bus.on("mycroft.stop.handled", lambda m: stop_handled_seen.append(m))
 
-        svc._perform_stop()
+        svc._perform_stop(_play_message("another-session"))
 
-        self.assertEqual(len(media_state_seen), 1)
-        self.assertEqual(_session_id(media_state_seen[0]), SATELLITE_SESSION)
-        self.assertEqual(len(stop_handled_seen), 1)
-        self.assertEqual(_session_id(stop_handled_seen[0]), "default")
+        self.assertEqual([_session_id(m) for m in media_state_seen],
+                         [SATELLITE_SESSION])
+        self.assertEqual([_session_id(m) for m in stop_handled_seen],
+                         ["another-session"])
 
 
 class TestDialogNotificationCarriesSession(unittest.TestCase):

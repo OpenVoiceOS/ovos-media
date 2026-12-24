@@ -132,13 +132,13 @@ With no match, the manager emits `INVALID_MEDIA`. The preferred backend comes fr
 | `play(uri, preferred_service)` | Cancels a deferred stop, selects a backend, loads and starts the track. |
 | `pause()` | Calls `current.pause()`. It emits nothing. |
 | `resume()` | Calls `current.resume()` and emits `ovos.common_play.track.state` with the `PLAYING_*` value of the namespace. |
-| `stop()` | Calls `on_stop`, then stops the backend. A stop within one second of the start of the track runs when that second ends. |
+| `stop(message=None)` | Calls `on_stop`, then stops the backend. A stop within one second of the start of the track runs when that second ends. `message` is the bus message that asked for the stop. The manager does not pass it to the backend. |
 | `lower_volume()`, `restore_volume()` | Call the backend once per duck cycle. |
 | `get_track_position()`, `get_track_length()` | Milliseconds from the backend, or `None` when no backend is active. |
 | `set_track_position(ms)` | Calls the backend. It does nothing with no active backend. |
 | `wait_for_load(timeout=180)` | Blocks until the load step ends. Returns `True` on success. |
 
-A `stop()` that ends a track makes the manager emit `ovos.common_play.media.state` with `END_OF_MEDIA` and `mycroft.stop.handled` with `{"by": "OCP"}`.
+When the `_stop()` of the backend returns `True`, the manager emits `ovos.common_play.media.state` with `END_OF_MEDIA` and `mycroft.stop.handled` with `{"by": "OCP"}`. The second one is a reply to `message`. With no `message`, it has no `destination`.
 
 ## Limits
 

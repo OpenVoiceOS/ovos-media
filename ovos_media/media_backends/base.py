@@ -539,8 +539,9 @@ class BaseMediaService:
             self._deferred_stop_timer.cancel()
             self._deferred_stop_timer = None
 
-    def _perform_stop(self, play_message_provider: Callable[[], Optional[Message]] = None):
-        """Stop mediaservice if active.
+    def _perform_stop(self, message: Optional[Message] = None,
+                      play_message_provider: Callable[[], Optional[Message]] = None):
+        """Stop mediaservice if active. *message* is the stop request.
 
         *play_message_provider* names the play request of the END_OF_MEDIA
         report, when it is not the current one.
@@ -576,23 +577,27 @@ class BaseMediaService:
             # stop(), which routes to the adapters first and calls
             # set_player_state last).
             #
-            # media.state END_OF_MEDIA is a REPORT about the playback that
-            # just stopped, so it stays on that playback's session (see
-            # _emit) - reports belong to the playback, not to whoever
-            # requested the stop. mycroft.stop.handled is the opposite: an
-            # ACKNOWLEDGEMENT of the stop REQUEST, not a playback report, so
-            # it stays a bare Message on the default session (v1 behaviour)
-            # - the player-level handle_mycroft_stop() already emits the
-            # correctly forward-derived acknowledgement for a stop that came
-            # in over the bus.
+            # media.state END_OF_MEDIA is a report about the playback, so it
+            # carries the session of the play request (see _emit).
+            # mycroft.stop.handled answers the stop request, which can come
+            # from another client (MSG-1 §5.2).
             self._emit("ovos.common_play.media.state",
                        {"state": MediaState.END_OF_MEDIA},
                        play_mark,
                        play_message_provider=play_message_provider)
-            self.bus.emit(Message("mycroft.stop.handled", {"by": "OCP"}))
+            data = {"by": "OCP"}
+            self.bus.emit(message.reply("mycroft.stop.handled", data)
+                          if message is not None
+                          else Message("mycroft.stop.handled", data))
 
-    def stop(self):
-        """Stop any playing service."""
+    def stop(self, message: Optional[Message] = None):
+        """Stop any playing service.
+
+        Args:
+            message: the bus message that asked for the stop. The
+                     acknowledgement is a reply to it. None when no bus
+                     message did, eg. an MPRIS Stop or a shutdown.
+        """
         # The on_stop callback is player-wide (shared _stop_requested
         # across audio/video/web), but this service instance may have no
         # active backend at all — eg. a skill calls the video interface's
@@ -618,7 +623,7 @@ class BaseMediaService:
             # same non-reentrant lock one frame up, right back to the
             # deadlock this shape exists to avoid.
             try:
-                self._perform_stop()
+                self._perform_stop(message)
             except Exception as e:
                 LOG.exception(e)
                 LOG.error("failed to stop!")
@@ -629,29 +634,32 @@ class BaseMediaService:
             # playing forever. Defer the stop past the guard window instead.
             LOG.debug(f"{self.namespace}: stop within the start guard window — "
                       f"deferring it")
-            self._schedule_deferred_stop(1.0 - elapsed + 0.05)
+            self._schedule_deferred_stop(1.0 - elapsed + 0.05, message)
 
-    def _schedule_deferred_stop(self, delay: float):
+    def _schedule_deferred_stop(self, delay: float,
+                                message: Optional[Message] = None):
         """Run _perform_stop once the post-play-start guard window closes.
 
         The player drops its play request when it stops, and a later play
         replaces it. The timer thus holds the play request of this moment. A
-        second stop keeps the pending timer."""
+        second stop keeps the pending timer, so the acknowledgement goes to
+        the first request."""
         if self._deferred_stop_timer is not None:
             return
         play_message = self.play_message_provider() if self.play_message_provider else None
         timer = threading.Timer(max(delay, 0.0), self._deferred_stop,
-                                args=(play_message,))
+                                args=(play_message, message))
         timer.daemon = True
         self._deferred_stop_timer = timer
         timer.start()
 
-    def _deferred_stop(self, play_message: Optional[Message]):
+    def _deferred_stop(self, play_message: Optional[Message],
+                       message: Optional[Message]):
         self._deferred_stop_timer = None
         # see stop()'s comment: _perform_stop() must not be called from
         # inside a `with self.service_lock:` block
         try:
-            self._perform_stop(lambda: play_message)
+            self._perform_stop(message, lambda: play_message)
         except Exception as e:
             LOG.exception(e)
             LOG.error("failed to stop!")

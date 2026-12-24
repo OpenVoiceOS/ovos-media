@@ -742,8 +742,9 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
                 self.media.notify_dialog("cannot_seek")
         return adapters
 
-    def stop(self):
-        """Stop playback and any search."""
+    def stop(self, message: Optional[Message] = None):
+        """Stop playback and any search. *message* is the bus message that
+        asked for it, if any."""
         # before the backends stop: they emit END_OF_MEDIA
         self._mark_stop_requested()
         self.bus.emit(Message("ovos.common_play.search.stop"))
@@ -755,7 +756,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
         else:
             for adapter in self.roster.route("stop", self.playback_type):
                 try:
-                    adapter.stop()
+                    adapter.stop(message)
                 except Exception:
                     LOG.exception(f"Failed to stop player {adapter.id}")
         self.set_player_state(PlayerState.STOPPED)
