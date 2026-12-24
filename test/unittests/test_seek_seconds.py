@@ -37,10 +37,18 @@ CASES = [
     ("pt-PT", "avança um minuto e meio", 90),
     ("es-ES", "avanza un minuto", 60),
     ("nl-NL", "anderhalve minuut vooruit", 90),
-    # chronologia#2025: 120 and 90 are right
-    ("da-DK", "spol et par minutter frem", 60),
-    ("en-US", "skip forward 1½ minutes", 60),
 ]
+
+
+# chronologia reads no length or a wrong one: the issue, then the request
+WRONG_LENGTHS = [
+    ("chronologia#2024", "en-US", "skip ahead a second please", 1),
+    ("chronologia#2025", "en-US", "skip forward 1 1/2 minutes", 90),
+    ("chronologia#2025", "en-US", "skip forward 1½ minutes", 90),
+    ("chronologia#2025", "da-DK", "spol et par minutter frem", 120),
+]
+CASES += [pytest.param(*row, marks=pytest.mark.xfail(strict=True, reason=issue))
+          for issue, *row in WRONG_LENGTHS]
 
 
 @pytest.mark.parametrize("lang,utterance,seconds", CASES)
