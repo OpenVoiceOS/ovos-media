@@ -10,6 +10,8 @@ from ovos_utils.ocp import (
     PlayerState, MediaState, LoopState, PlaybackType, MediaEntry, Playlist,
     )
 
+from ovos_media.player.queue import PlayQueue
+
 from player_fixture import make_player
 
 
@@ -36,7 +38,7 @@ def _make_player():
         p.now_playing.playback = PlaybackType.AUDIO
         p.playlist = Playlist()
         p.media = MagicMock()
-        p.media.search_playlist = Playlist()
+        p.media.search_playlist = PlayQueue()
         p.audio_service = MagicMock()
         p.video_service = MagicMock()
         p.web_service = MagicMock()

@@ -3,7 +3,7 @@
 covers: short answers to common questions about ovos-media, each linked to the page that holds the detail
 source: docs/*.md, pyproject.toml
 generated: no
-verify: grep -q 'requires-python = ">=3.10"' pyproject.toml && test -d test/unittests && test -d test/end2end
+verify: grep -q 'requires-python = ">=3.11"' pyproject.toml && test -d test/unittests && test -d test/end2end
 see: index.md
 -->
 
@@ -33,7 +33,7 @@ In `~/.config/mycroft/mycroft.conf`, under the `"media"` key. See [Configuration
 
 ## How do I choose a backend?
 
-List names in `preferred_audio_services`, `preferred_video_services` or `preferred_web_services`. The player tries the first loaded plugin that the list names. When it cannot play the URI, the daemon tries the backend that plays the track, then the first backend that can. See [Backends](backends.md#how-the-daemon-picks-a-backend).
+List names in `preferred_audio_services`, `preferred_video_services` or `preferred_web_services`. A name is the key of a `*_players` entry or one of its aliases. For an entry with no aliases of its own, and for a plugin with no entry, the entry-point name and the short name after `-plugin-` (`mpv`) also match. The player tries the first loaded plugin that the list names. A name that matches no loaded backend gives a warning at start. When it cannot play the URI, the daemon tries the backend that plays the track, then the first backend that can. See [Backends](backends.md#how-the-daemon-picks-a-backend).
 
 ## Which backends exist?
 
@@ -73,7 +73,7 @@ See [OCP skills](ocp-skills.md) and [Media providers](media-providers.md).
 
 ## Which Python versions work?
 
-Python 3.10 and later (`requires-python` in `pyproject.toml`).
+Python 3.11 and later (`requires-python` in `pyproject.toml`).
 
 ## How do I run the tests?
 
@@ -100,4 +100,4 @@ Open an issue at <https://github.com/OpenVoiceOS/ovos-media/issues>. Branch from
 See the [Migration guide](migration-guide.md).
 
 ---
-[← Migration guide](migration-guide.md) · [Home](index.md)
+[← Plugin migration](plugin-migration.md) · [Home](index.md)

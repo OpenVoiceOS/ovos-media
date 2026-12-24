@@ -26,6 +26,7 @@ from ovos_utils.ocp import MediaEntry
 
 from ovos_media.catalog import LikedSongsStore, PlayHistoryStore
 from ovos_media.player.dispatcher import PlayerSnapshot
+from ovos_media.player.queue import PlayQueue
 
 from player_fixture import make_player
 
@@ -57,7 +58,7 @@ class TestDisambiguationQuery(unittest.TestCase):
         p = make_player()
         e1 = MediaEntry(uri="a", title="A", match_confidence=90)
         e2 = MediaEntry(uri="b", title="B", match_confidence=50)
-        p.media.search_playlist.entries = [e1, e2]
+        p.media.search_playlist = PlayQueue([e1, e2])
 
         replies = []
         p.bus.on("ovos.common_play.disambiguation.response",

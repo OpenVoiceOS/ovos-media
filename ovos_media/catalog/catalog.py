@@ -18,7 +18,7 @@ from typing import Callable, List, Optional
 
 from ovos_bus_client.message import Message
 from ovos_utils.log import LOG
-from ovos_utils.ocp import MediaType, Playlist
+from ovos_utils.ocp import MediaType
 
 from ovos_media.bus.schemas import flatten_media_types
 from ovos_media.catalog.history import PlayHistoryStore
@@ -40,7 +40,9 @@ class MediaCatalog:
         # media.history.enabled is true, and a disabled feature must not
         # touch disk just because a catalog got built.
         self.history = history
-        self.search_playlist = Playlist()
+        # imported here: ovos_media.player imports this module
+        from ovos_media.player.queue import PlayQueue
+        self.search_playlist = PlayQueue(title="Search Results")
         self.ocp_skills = {}
         self.featured_skills = {}
         # OCP-1 §4.3.1: a rendering skill that can reposition its own

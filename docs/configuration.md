@@ -43,7 +43,7 @@ When a track starts, the daemon picks the first loaded backend whose `name` or a
 
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |
-| `preferred_audio_services` | list of strings | none | Ordered backend names for audio. A name is the key of an `audio_players` entry, one of its `aliases`, or, for a plugin with no entry, its entry-point name. The match is case-sensitive. With no value, the list is every loaded audio backend in load order. |
+| `preferred_audio_services` | list of strings | none | Ordered backend names for audio. A name is the key of an `audio_players` entry or one of its `aliases`. For an entry with no `aliases` of its own, and for a plugin with no entry, the entry-point name and the short name after `-plugin-` also match (`mpv` for `ovos-media-audio-plugin-mpv`). The match is case-sensitive. When two plugins have the same short name, the first loaded plugin wins. A name that matches no loaded backend gives one warning at start. With no value, the list is every loaded audio backend in load order. |
 | `preferred_video_services` | list of strings | none | The same for video. |
 | `preferred_web_services` | list of strings | none | The same for web views. |
 
@@ -65,7 +65,7 @@ An entry has these keys:
 | Entry key | Default | Effect |
 | :--- | :--- | :--- |
 | `module` | none (required) | The entry-point name of the plugin. An entry without it is ignored with an error. |
-| `aliases` | the local name, plus the module name when they differ | Spoken names that select this backend. |
+| `aliases` | the local name, the module name when they differ, and the short name after `-plugin-` in the module name | Spoken names that select this backend. |
 | `active` | `true` | `false` skips the plugin, and autoload skips it as well. |
 | any other key | none | Reaches the plugin in its `config`. The plugin receives the whole entry, including `module`, `aliases` and `active`. |
 

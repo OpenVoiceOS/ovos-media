@@ -525,6 +525,190 @@ class TestScanPlayers(unittest.IsolatedAsyncioTestCase):
             await mgr.scan_players()
 
 
+class TestFailingPlayer(unittest.IsolatedAsyncioTestCase):
+    """A player that fails three queries in a row is dropped until its name
+    leaves the bus."""
+
+    VLC = "org.mpris.MediaPlayer2.vlc"
+    SPOTIFY = "org.mpris.MediaPlayer2.spotify"
+
+    def _reply(self, names):
+        from dbus_next.message import MessageType as DbusMessageType
+        reply = MagicMock()
+        reply.message_type = DbusMessageType.METHOD_RETURN
+        reply.body = [names]
+        return reply
+
+    def _proxy(self, name):
+        iface = MagicMock()
+        if name in self.broken:
+            iface.get_metadata = AsyncMock(side_effect=Exception("dbus error"))
+        else:
+            iface.get_metadata = AsyncMock(
+                return_value={"xesam:title": MagicMock(value="Song")})
+        iface.get_playback_status = AsyncMock(return_value="Playing")
+        iface.get_loop_status = AsyncMock(return_value="None")
+        iface.bus_name = name
+        self.metadata_calls.setdefault(name, iface.get_metadata)
+        self.ifaces.setdefault(name, []).append(iface)
+        proxy = MagicMock()
+        proxy.get_interface = MagicMock(return_value=iface)
+        return proxy
+
+    def setUp(self):
+        from ovos_media.player.roster import PlayerRoster
+        self.broken = set()
+        self.metadata_calls = {}
+        self.ifaces = {}
+        self.mgr, player = _make_manager({"manage_external_players": True})
+        player.roster = PlayerRoster([])
+        self.roster = player.roster
+        self.mgr.loop.dbus = AsyncMock()
+        self.on_bus([self.VLC])
+        self.mgr.loop.dbus.introspect = AsyncMock()
+        self.mgr.loop.dbus.get_proxy_object = MagicMock(
+            side_effect=lambda name, *_: self._proxy(name))
+        self.mgr._create_player_handler = MagicMock()
+
+    def on_bus(self, names):
+        self.mgr.loop.dbus.call = AsyncMock(return_value=self._reply(names))
+
+    async def tick(self):
+        with patch("ovos_media.mpris.manager.asyncio.sleep", new=AsyncMock()):
+            await self.mgr.tick()
+
+    async def test_three_failures_drop_the_main_player_one_time(self):
+        self.broken.add(self.VLC)
+        await self.mgr.scan_players()  # query 1
+        self.mgr.main_player = self.VLC
+        self.assertIn(self.VLC, self.mgr.adapters)
+        with patch.object(self.mgr, "handle_lost_player",
+                          wraps=self.mgr.handle_lost_player) as lost:
+            await self.tick()  # query 2
+            self.assertEqual(lost.await_count, 0)
+            await self.tick()  # query 3
+            self.assertEqual(lost.await_count, 1)
+            self.assertNotIn(self.VLC, self.mgr.players)
+            self.assertIsNone(self.mgr.main_player)
+            self.assertNotIn(self.VLC, self.mgr.adapters)
+            self.assertEqual(self.roster.adapters, [])
+            calls = self.metadata_calls[self.VLC].await_count
+            self.assertEqual(calls, 3)
+            await self.tick()
+            await self.tick()
+            self.assertEqual(lost.await_count, 1)
+        self.assertEqual(self.metadata_calls[self.VLC].await_count, 3)
+        self.assertEqual(self.mgr.loop.dbus.introspect.await_count, 1)
+
+    async def test_two_failures_then_a_good_query_keep_the_player(self):
+        self.broken.add(self.VLC)
+        await self.mgr.scan_players()
+        await self.mgr.query_player(self.VLC)
+        self.assertEqual(self.mgr._player_fails[self.VLC], 2)
+        iface = self.mgr.players[self.VLC].get_interface()
+        iface.get_metadata = AsyncMock(
+            return_value={"xesam:title": MagicMock(value="Song")})
+        await self.mgr.query_player(self.VLC)
+        self.assertEqual(self.mgr._player_fails[self.VLC], 0)
+        self.assertIn(self.VLC, self.mgr.players)
+        self.assertIn(self.VLC, self.mgr.adapters)
+
+    async def test_a_restarted_player_is_queried_again(self):
+        self.broken.add(self.VLC)
+        await self.mgr.scan_players()
+        await self.tick()
+        await self.tick()
+        self.assertNotIn(self.VLC, self.mgr.players)
+        self.on_bus([])  # the player exits
+        await self.tick()
+        self.broken.clear()
+        self.metadata_calls.clear()
+        self.on_bus([self.VLC])  # the player starts again
+        await self.tick()
+        self.assertGreater(self.metadata_calls[self.VLC].await_count, 0)
+        self.assertIn(self.VLC, self.mgr.players)
+        self.assertEqual(self.mgr.main_player, self.VLC)
+
+    async def test_a_failing_player_does_not_drop_the_main_player(self):
+        self.broken.add(self.VLC)
+        self.on_bus([self.SPOTIFY, self.VLC])
+        await self.mgr.scan_players()
+        self.assertEqual(self.mgr.main_player, self.SPOTIFY)
+        await self.tick()
+        await self.tick()
+        self.assertNotIn(self.VLC, self.mgr.players)
+        self.assertIn(self.SPOTIFY, self.mgr.players)
+        self.assertEqual(self.mgr.main_player, self.SPOTIFY)
+
+
+class TestClosedPlayer(TestFailingPlayer):
+    """A player whose name leaves the bus is lost at the next scan, and the
+    signals of a lost proxy change nothing."""
+
+    def setUp(self):
+        super().setUp()
+        del self.mgr._create_player_handler  # the real signal wiring
+
+    async def signal_playing(self, iface):
+        callback = iface.on_properties_changed.call_args[0][0]
+        await callback("org.mpris.MediaPlayer2.Player",
+                       {"PlaybackStatus": MagicMock(value="Playing")}, [])
+
+    async def test_a_closed_main_player_is_lost_at_the_next_scan(self):
+        await self.mgr.scan_players()
+        self.assertEqual(self.mgr.main_player, self.VLC)
+        self.on_bus([])  # the player exits
+        with patch.object(self.mgr, "handle_lost_player",
+                          wraps=self.mgr.handle_lost_player) as lost:
+            await self.tick()
+            self.assertNotIn(self.VLC, self.mgr.players)
+            self.assertIsNone(self.mgr.main_player)
+            self.assertEqual(self.roster.adapters, [])
+            for _ in range(10):
+                await self.tick()
+            self.assertEqual(lost.await_count, 1)
+        self.assertNotIn(self.VLC, self.mgr.players)
+        self.assertIsNone(self.mgr.main_player)
+        self.assertEqual(self.mgr._player_fails, {})
+
+    async def test_a_closed_player_that_comes_back_is_queried_again(self):
+        await self.mgr.scan_players()
+        self.on_bus([])
+        await self.tick()
+        self.metadata_calls.clear()
+        self.on_bus([self.VLC])
+        await self.tick()
+        self.assertGreater(self.metadata_calls[self.VLC].await_count, 0)
+        self.assertIn(self.VLC, self.mgr.players)
+        self.assertEqual(self.mgr.main_player, self.VLC)
+
+    async def test_a_dropped_player_signal_does_not_make_it_main(self):
+        self.broken.add(self.VLC)
+        await self.mgr.scan_players()
+        await self.tick()
+        await self.tick()
+        self.assertNotIn(self.VLC, self.mgr.players)
+        await self.signal_playing(self.ifaces[self.VLC][0])
+        self.assertIsNone(self.mgr.main_player)
+        self.assertNotIn(self.VLC, self.mgr.player_meta)
+
+    async def test_the_old_proxy_of_a_restarted_player_is_ignored(self):
+        await self.mgr.scan_players()
+        self.on_bus([])
+        await self.tick()
+        self.on_bus([self.VLC])
+        await self.tick()
+        old, new = self.ifaces[self.VLC][0], self.ifaces[self.VLC][-1]
+        self.assertIsNot(old, new)
+        with patch.object(self.mgr, "handle_sync_player",
+                          new=AsyncMock()) as sync:
+            self.mgr.player_meta[self.VLC]["state"] = "Paused"
+            await self.signal_playing(old)
+            self.mgr.player_meta[self.VLC]["state"] = "Paused"
+            await self.signal_playing(new)
+            self.assertEqual(sync.await_count, 1)
+
+
 class TestHandleLostPlayer(unittest.IsolatedAsyncioTestCase):
     """handle_lost_player must remove player from players and player_meta."""
 

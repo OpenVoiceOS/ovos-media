@@ -29,11 +29,14 @@ Covers:
    only logging.
 """
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from ovos_bus_client.message import Message
 from ovos_utils.fakebus import FakeBus
 from ovos_utils.ocp import LoopState, MediaType, PlaybackType, PlayerState
+
+import ovos_media.skill
 
 from player_fixture import make_player
 
@@ -182,6 +185,7 @@ class TestSearchDbEmptyLikes(unittest.TestCase):
 
 def _make_wired_skill(status: dict):
     bus = FakeBus()
+    bus.on("ovos.common_play.track_info", lambda m: bus.emit(m.response({})))
     bus.on("ovos.common_play.status",
           lambda m: bus.emit(m.response(dict(status))))
     skill = _make_skill(bus)
@@ -240,10 +244,9 @@ class TestPlayingButUntitledStream(unittest.TestCase):
         skill, bus, spoken = _make_wired_skill(status)
         skill.handle_what_album(Message("recognizer_loop:utterance", {}))
         self.assertEqual(len(spoken), 1)
-        self.assertNotIn(spoken[0].lower(),
-                        {"nothing is playing right now",
-                         "there's nothing playing at the moment",
-                         "i'm not playing anything right now"})
+        no_track_info = Path(ovos_media.skill.__file__).parent.joinpath(
+            "locale", "en-us", "no_track_info.dialog").read_text().lower()
+        self.assertIn(spoken[0].lower(), no_track_info.splitlines())
 
     def test_what_artist_speaks_no_track_info_when_paused_untitled(self):
         status = {"title": "", "artist": "", "player_state": PlayerState.PAUSED}

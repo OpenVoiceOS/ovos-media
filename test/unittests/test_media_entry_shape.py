@@ -2,8 +2,8 @@
 
 Three invariants hold the representation together:
 
-* ``NowPlaying.as_dict`` carries the full MediaEntry field set, so a field
-  added to MediaEntry reaches the GUI/bus payload without further work.
+* ``NowPlaying.as_dict`` carries the full MediaEntry field set and the album,
+  so a field added to MediaEntry reaches the GUI/bus payload without further work.
 * NowPlaying subclasses the ``@dataclass``-decorated MediaEntry but is not
   itself decorated and adds plain instance attributes (bus, _player, ...) in
   a custom ``__init__``. orjson only recognizes a type as a dataclass via
@@ -18,7 +18,7 @@ Three invariants hold the representation together:
 import unittest
 from unittest.mock import patch
 
-import orjson
+import meteorjson as orjson
 
 from ovos_utils.fakebus import FakeBus
 from ovos_utils.ocp import MediaEntry, MediaType, PlaybackType
@@ -34,7 +34,7 @@ class TestNowPlayingSerializesAllFields(unittest.TestCase):
 
     def test_as_dict_covers_every_dataclass_field(self):
         np = self._make_now_playing()
-        expected = set(MediaEntry(uri="u").as_dict)
+        expected = set(MediaEntry(uri="u").as_dict) | {"album"}
         self.assertEqual(set(np.as_dict), expected)
 
     def test_non_legacy_fields_survive_round_trip(self):

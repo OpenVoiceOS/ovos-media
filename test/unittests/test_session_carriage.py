@@ -96,6 +96,40 @@ class TestPlayerStateReportsCarrySession(unittest.TestCase):
         self.assertEqual(_session_id(seen[0]), "default")
 
 
+class TestSkillVerbsCarrySession(unittest.TestCase):
+    """A skill that plays its own media gets each verb on the session of
+    the play, whoever asked for the verb."""
+
+    TOPIC = "ovos.common_play.test.skill"
+
+    def verbs(self, play_message):
+        p = make_player(PlaybackType.SKILL)
+        p.media.can_seek.return_value = True
+        p._play_message = play_message
+        seen = []
+        for verb in ("play", "pause", "resume", "next", "seek", "stop"):
+            p.bus.on(f"{self.TOPIC}.{verb}",
+                     lambda m, verb=verb: seen.append((verb, _session_id(m))))
+        p.bus.on("ovos.common_play.track.state",
+                 lambda m: seen.append(("track.state", _session_id(m))))
+        p.play()
+        p.pause()
+        p.resume()
+        p.play_next()
+        p.seek(1000)
+        p.handle_stop_request(_play_message("another-session"))
+        return seen
+
+    def test_each_verb_carries_the_session_of_the_play(self):
+        self.assertEqual(self.verbs(_play_message()),
+                         [(verb, SATELLITE_SESSION) for verb in
+                          ("play", "track.state", "pause", "resume", "next",
+                           "seek", "stop")])
+
+    def test_a_play_without_a_message_uses_the_default_session(self):
+        self.assertEqual({session for _, session in self.verbs(None)}, {"default"})
+
+
 class TestHandlePlayRequestStashesTheMessage(unittest.TestCase):
     """handle_play_request/play_media stash the triggering Message so every
     later emission for THIS playback can derive its session from it."""

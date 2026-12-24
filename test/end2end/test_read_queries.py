@@ -21,9 +21,11 @@ import time
 import unittest
 
 from ovos_bus_client.message import Message
-from ovos_utils.ocp import MediaEntry, PlaybackType, Playlist
+from ovos_utils.ocp import MediaEntry, PlaybackType
 
 from ovoscope.media import OCPPlayerHarness
+
+from ovos_media.player.queue import PlayQueue
 
 from ovos_media.catalog import LikedSongsStore, PlayHistoryStore
 
@@ -55,7 +57,7 @@ class TestDisambiguationQueryE2E(unittest.TestCase):
 
     def test_play_with_disambiguation_is_answered_in_match_order(self):
         with OCPPlayerHarness() as h:
-            h.player.media.search_playlist = Playlist()
+            h.player.media.search_playlist = PlayQueue()
             low = _audio_entry("http://example.com/low.mp3", "Low", 20)
             high = _audio_entry("http://example.com/high.mp3", "High", 95)
             mid = _audio_entry("http://example.com/mid.mp3", "Mid", 50)
@@ -81,7 +83,7 @@ class TestDisambiguationQueryE2E(unittest.TestCase):
         """Playing an entry the previous request already offered as a
         candidate must leave the full candidate set queryable."""
         with OCPPlayerHarness() as h:
-            h.player.media.search_playlist = Playlist()
+            h.player.media.search_playlist = PlayQueue()
             a = _audio_entry("http://example.com/a.mp3", "A", 95)
             b = _audio_entry("http://example.com/b.mp3", "B", 50)
             candidates = [a.as_dict, b.as_dict]
@@ -102,7 +104,7 @@ class TestDisambiguationQueryE2E(unittest.TestCase):
 
     def test_empty_before_any_playback_request(self):
         with OCPPlayerHarness() as h:
-            h.player.media.search_playlist = Playlist()
+            h.player.media.search_playlist = PlayQueue()
 
             data = _query(h, "ovos.common_play.disambiguation")
 

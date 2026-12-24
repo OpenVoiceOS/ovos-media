@@ -9,9 +9,9 @@ import re
 from os.path import dirname
 from typing import Optional
 
+from numtag import Kind, tag_numbers
 from ovos_bus_client.message import Message
 from ovos_config import Configuration
-from ovos_number_parser import extract_number
 from ovos_utils.ocp import MediaType, PlaybackType, PlayerState
 from ovos_workshop.decorators.ocp import ocp_search
 from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
@@ -29,6 +29,11 @@ RESOURCES_DIR = dirname(__file__)
 # matches the bare "a minute"/"a second" idiom (understood as 1), not any
 # other "a ..." ("a bit", "a moment") which carries no amount at all
 _A_UNIT = re.compile(r"\ba (minute|second)s?\b")
+
+# the words that make a fraction a duration ("half a minute", "two and a half
+# seconds"). Minutes are listed only as "minute", the one spelling that
+# _extract_seconds scales
+_TIME_UNIT = re.compile(r"\b(minute|second|segund|segon|sekund)", re.IGNORECASE)
 
 
 class OCPVoiceSkill(OVOSCommonPlaybackSkill):
@@ -142,8 +147,10 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         not responding), as opposed to an empty dict, which means the player
         answered but nothing is currently playing.
         """
-        response = self.bus.wait_for_response(message.forward("ovos.common_play.status"),
-                                              timeout=3)
+        return self._query_player(message, "ovos.common_play.status")
+
+    def _query_player(self, message: Message, topic: str) -> Optional[dict]:
+        response = self.bus.wait_for_response(message.forward(topic), timeout=3)
         return response.data if response else None
 
     # WhatSong/WhatAlbum/WhatArtist are deliberately UN-gated by session:
@@ -183,15 +190,20 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         if status is None:
             self.speak_dialog("player_not_responding")
             return
-        if not status.get("title"):
-            if status.get("player_state", PlayerState.STOPPED) != PlayerState.STOPPED:
-                self.speak_dialog("no_track_info")
-            else:
-                self.speak_dialog("nothing_playing")
-        else:
-            # NowPlaying/MediaEntry does not track album metadata, so this
-            # always falls back gracefully instead of guessing or crashing.
+        title = status.get("title")
+        if not title and status.get("player_state", PlayerState.STOPPED) == PlayerState.STOPPED:
+            self.speak_dialog("nothing_playing")
+            return
+        # the OCP-1 status reply has no album field, the track entry has one
+        track = self._query_player(message, "ovos.common_play.track_info")
+        if track is None:
+            self.speak_dialog("player_not_responding")
+        elif track.get("album"):
+            self.speak_dialog("now_playing_album", {"album": track["album"]})
+        elif title:
             self.speak_dialog("no_album_info")
+        else:
+            self.speak_dialog("no_track_info")
 
     def handle_what_artist(self, message):
         status = self._get_status(message)
@@ -339,17 +351,24 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
         the same way "2 minutes" alone would. Anything else - no amount at
         all ("skip forward"), or an "a ..." that isn't immediately followed
         by a unit ("skip ahead a bit") - falls back to a plain 10 second
-        nudge, never a silent near-zero seek.
+        nudge, never a silent near-zero seek. So does a fraction that is not a
+        duration of a second or more ("the second half", "half a second").
         """
         utterance = message.data.get("utterance", "")
-        amount = extract_number(utterance, lang=self.lang)
-        if amount is False or amount is None:
+        # an ordinal ("the first 30 seconds") is no amount
+        amount = next((mention.number for mention in tag_numbers(utterance, self.lang)
+                       if mention.kind is not Kind.ORDINAL), None)
+        if amount is None:
             match = _A_UNIT.search(utterance)
             if match is None:
                 return 10
             amount = 1
             return amount * 60 if match.group(1) == "minute" else amount
-        return amount * 60 if "minute" in utterance else amount
+        # the direction comes from the intent, never from the sign
+        seconds = abs(amount * 60 if "minute" in utterance else amount)
+        if amount % 1 and (seconds < 1 or not _TIME_UNIT.search(utterance)):
+            return 10
+        return seconds
 
     def handle_seek_forward(self, message):
         if not self._is_default_session(message):

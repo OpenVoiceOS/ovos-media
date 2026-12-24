@@ -74,7 +74,7 @@ Start at [docs/index.md](docs/index.md).
 | [Queue](docs/queue.md) | Tree, shuffle, repeat, preview |
 | [Architecture](docs/architecture.md), [Bus API](docs/bus-api.md) | Layers and every topic |
 | [Sessions](docs/sessions.md), [MPRIS](docs/mpris.md) | Session gate and desktop control |
-| [Migration guide](docs/migration-guide.md), [FAQ](docs/faq.md) | Move from the legacy service, quick answers |
+| [Migration guide](docs/migration-guide.md), [Plugin migration](docs/plugin-migration.md), [FAQ](docs/faq.md) | Move from the legacy service, port a playback plugin, quick answers |
 
 ## Credits
 

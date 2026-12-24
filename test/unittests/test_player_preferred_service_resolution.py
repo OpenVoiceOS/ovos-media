@@ -1,5 +1,4 @@
-"""Tests for OCPMediaPlayer._resolve_preferred_service resilience to
-backends whose `.name`/`.aliases` access raises."""
+"""Tests for how a preferred_*_services name selects a loaded backend."""
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -40,36 +39,18 @@ def _make_player():
     return p
 
 
-class _RaisingBackend:
-    """A backend whose `.name` property raises, like a real broken plugin."""
-
-    @property
-    def name(self):
-        raise RuntimeError("backend is misconfigured")
-
-
 class _GoodBackend:
     name = "good"
     aliases = []
 
 
-class TestResolvePreferredServiceSkipsRaisingBackend(unittest.TestCase):
-
-    def test_resolves_good_backend_despite_raising_peer(self):
-        p = _make_player()
-        media_service = MagicMock()
-        media_service.get_preferred_players.return_value = ["good"]
-        media_service.services = [_RaisingBackend(), _GoodBackend()]
-
-        result = p._resolve_preferred_service(media_service)
-
-        self.assertIs(result, media_service.services[1])
+class TestResolvePreferredServiceNoMatch(unittest.TestCase):
 
     def test_no_match_returns_none(self):
         p = _make_player()
         media_service = MagicMock()
         media_service.get_preferred_players.return_value = ["nonexistent"]
-        media_service.services = [_RaisingBackend(), _GoodBackend()]
+        media_service.services = [_GoodBackend()]
 
         result = p._resolve_preferred_service(media_service)
 
@@ -87,6 +68,88 @@ class TestResolvePreferredServiceNullConfig(unittest.TestCase):
             media_service.services = [_GoodBackend()]
             self.assertIsNone(p._resolve_preferred_service(media_service), value)
 
+
+class _FakePlugin:
+    is_remote = False
+
+    def __init__(self, config, bus):
+        self.config = config
+
+    def supported_uris(self):
+        return ["file", "http"]
+
+    def bind_event_reporter(self, reporter):
+        pass
+
+
+def _load(config, plugins):
+    from ovos_media.media_backends.base import BaseMediaService
+    from ovos_utils.fakebus import FakeBus
+    return BaseMediaService(FakeBus(), "audio", lambda: plugins,
+                            config=config)
+
+
+
+class TestShortPluginName(unittest.TestCase):
+
+    def test_short_name_selects_autoloaded_plugin(self):
+        plugins = {"ovos-media-audio-plugin-cli": _FakePlugin,
+                   "ovos-media-audio-plugin-mpv": _FakePlugin}
+        svc = _load({"preferred_audio_services": ["mpv"]}, plugins)
+        mpv = svc.services[1]
+        self.assertEqual(mpv.name, "ovos-media-audio-plugin-mpv")
+        self.assertEqual(mpv.aliases, ["ovos-media-audio-plugin-mpv", "mpv"])
+        self.assertIs(_make_player()._resolve_preferred_service(svc), mpv)
+
+    def test_configured_entry_without_aliases_gets_short_name_last(self):
+        svc = _load({"audio_players": {
+            "player": {"module": "ovos-media-audio-plugin-mpv"}}},
+            {"ovos-media-audio-plugin-mpv": _FakePlugin})
+        self.assertEqual(svc.services[0].aliases,
+                         ["player", "ovos-media-audio-plugin-mpv", "mpv"])
+
+    def test_short_name_equal_to_entry_name_is_not_repeated(self):
+        svc = _load({"audio_players": {
+            "mpv": {"module": "ovos-media-audio-plugin-mpv"}}},
+            {"ovos-media-audio-plugin-mpv": _FakePlugin})
+        self.assertEqual(svc.services[0].aliases,
+                         ["mpv", "ovos-media-audio-plugin-mpv"])
+
+    def test_own_aliases_are_kept_exactly(self):
+        svc = _load({"audio_players": {
+            "player": {"module": "ovos-media-audio-plugin-mpv",
+                       "aliases": ["MPV"]}}},
+            {"ovos-media-audio-plugin-mpv": _FakePlugin})
+        self.assertEqual(svc.services[0].aliases, ["MPV"])
+
+    def test_entry_name_without_plugin_part_gets_no_extra_alias(self):
+        svc = _load({"autoload_backends": True}, {"my-mpv-backend": _FakePlugin})
+        self.assertEqual(svc.services[0].aliases, ["my-mpv-backend"])
+
+
+class TestUnknownPreferredNameWarning(unittest.TestCase):
+    plugins = {"ovos-media-audio-plugin-mpv": _FakePlugin}
+
+    def test_unknown_name_warns_once_at_load(self):
+        with patch("ovos_media.media_backends.base.LOG") as base_log, \
+                patch("ovos_media.player.LOG") as player_log:
+            svc = _load({"preferred_audio_services": ["nosuch", "mpv"]},
+                        self.plugins)
+            p = _make_player()
+            for _ in range(3):
+                self.assertIs(p._resolve_preferred_service(svc),
+                              svc.services[0])
+        warnings = [c.args[0] for c in base_log.warning.call_args_list +
+                    player_log.warning.call_args_list]
+        self.assertEqual(warnings, [
+            "preferred_audio_services: 'nosuch' matches no loaded backend - "
+            "loaded names and aliases: "
+            "['ovos-media-audio-plugin-mpv', 'mpv']"])
+
+    def test_no_preferred_list_gives_no_warning(self):
+        with patch("ovos_media.media_backends.base.LOG") as log:
+            _load({"autoload_backends": True}, self.plugins)
+        log.warning.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()

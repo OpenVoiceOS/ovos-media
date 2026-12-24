@@ -25,6 +25,7 @@ responder stands in for the player here — no bus messages beyond the ones
 ovos-media already defines are used anywhere in this file.
 """
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from ovos_bus_client.message import Message
@@ -70,11 +71,15 @@ def _make_skill(bus, **kwargs):
     return OCPVoiceSkill(bus=bus, skill_id=SKILL_ID, **kwargs)
 
 
-def _make_wired_skill(status: dict, validate_source: bool = True):
+def _make_wired_skill(status: dict, validate_source: bool = True,
+                      track_info: dict = None):
     """Return a real OCPVoiceSkill wired to a FakeBus that answers
-    'ovos.common_play.status' requests with the given canned status dict.
+    'ovos.common_play.status' requests with the given canned status dict and
+    'ovos.common_play.track_info' requests with *track_info*.
     """
     bus = FakeBus()
+    bus.on("ovos.common_play.track_info",
+          lambda m: bus.emit(m.response(dict(track_info or {}))))
     bus.on("ovos.common_play.status",
           lambda m: bus.emit(m.response(dict(status))))
     skill = _make_skill(bus, validate_source=validate_source)
@@ -193,15 +198,32 @@ class TestWhatArtist(unittest.TestCase):
 
 
 class TestWhatAlbum(unittest.TestCase):
-    """NowPlaying/MediaEntry does not track album metadata anywhere in
-    ovos-media, so WhatAlbum always gracefully falls back while a track is
-    playing (see handle_what_album docstring/comment)."""
+    """The album comes from the track_info reply; test_album_metadata.py
+    covers it with a real player."""
 
-    def test_speaks_no_album_info_when_playing(self):
+    def test_speaks_the_album_when_playing(self):
+        skill, bus, spoken = _make_wired_skill(
+            PLAYING_STATUS, track_info={"album": "A Night at the Opera"})
+        skill.handle_what_album(Message("WhatAlbum"))
+        self.assertEqual(len(spoken), 1)
+        self.assertIn("A Night at the Opera", spoken[0])
+
+    def test_speaks_no_album_info_when_the_track_has_none(self):
         skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
         skill.handle_what_album(Message("WhatAlbum"))
         self.assertEqual(len(spoken), 1)
         self.assertIn("album", spoken[0].lower())
+
+    def test_no_track_info_response_speaks_not_responding(self):
+        bus = FakeBus()
+        bus.on("ovos.common_play.status",
+               lambda m: bus.emit(m.response(dict(PLAYING_STATUS))))
+        skill = _make_skill(bus)
+        spoken = []
+        bus.on("speak", lambda m: spoken.append(m.data["utterance"]))
+        skill.handle_what_album(Message("WhatAlbum"))
+        self.assertEqual(len(spoken), 1)
+        self.assertIn(spoken[0].lower(), _NOT_RESPONDING_LINES)
 
     def test_speaks_nothing_playing_dialog_when_idle(self):
         skill, bus, spoken = _make_wired_skill(NOTHING_PLAYING_STATUS)
@@ -358,6 +380,39 @@ class TestRealPlayerStatusResponder(unittest.TestCase):
         self.assertEqual(len(spoken), 1)
         self.assertIn("Real Song", spoken[0])
         self.assertIn("Real Artist", spoken[0])
+
+
+class TestRealPreviewStatusWiring(unittest.TestCase):
+    """What's-next reads the preview a real player publishes, not a canned dict."""
+
+    def _spoken_next(self, player):
+        bus = FakeBus()
+        player.state = PlayerState.PLAYING
+        player.media_state = MediaState.LOADED_MEDIA
+        player.now_playing.title = "Alpha"
+        player.now_playing.artist = "Artist"
+        player.now_playing.image = ""
+        player.now_playing.media_type = MediaType.GENERIC
+        player.now_playing.as_dict = {}
+        player.bus = bus
+        bus.on("ovos.common_play.status", player.handle_status)
+        player.publish_snapshot()
+        skill = _make_skill(bus)
+        spoken = []
+        bus.on("speak", lambda m: spoken.append(m.data["utterance"]))
+        skill.handle_what_next(Message("what_next"))
+        self.assertEqual(len(spoken), 1)
+        return spoken[0]
+
+    def test_next_track_reaches_status_from_the_real_queue(self):
+        p = _make_next_track_player([_entry("Alpha"), _entry("Beta")], position=0)
+        self.assertIn("Beta", self._spoken_next(p))
+
+    def test_shuffle_hint_reaches_status_from_the_real_player(self):
+        p = _make_next_track_player([_entry("Alpha"), _entry("Beta")],
+                                    position=0, shuffle=True)
+        utterance = self._spoken_next(p).lower()
+        self.assertTrue(any(w in utterance for w in ("surprise", "shuffle")))
 
 
 class TestFiveIntentsRegistered(unittest.TestCase):
@@ -910,6 +965,82 @@ class TestSeekIntents(unittest.TestCase):
         skill.handle_seek_forward(
             self._utterance("seek_forward", "skip forward 2 minutes 30 seconds"))
         self.assertEqual(received, [{"seconds": 120}])
+
+    def test_backward_seek_with_negative_amount_still_moves_backward(self):
+        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
+        received = []
+        bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
+        skill.handle_seek_backward(
+            self._utterance("seek_backward", "go back minus 30 seconds"))
+        self.assertEqual(received, [{"seconds": -30}])
+
+    def test_forward_seek_with_negative_amount_still_moves_forward(self):
+        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
+        received = []
+        bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
+        skill.handle_seek_forward(
+            self._utterance("seek_forward", "skip forward minus 30 seconds"))
+        self.assertEqual(received, [{"seconds": 30}])
+
+    def test_spelled_fraction_does_not_become_a_seek_amount(self):
+        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
+        received = []
+        bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
+        skill.handle_seek_forward(
+            self._utterance("seek_forward", "skip forward the second half"))
+        self.assertEqual(received, [{"seconds": 10}])
+
+    def _seek_seconds(self, lang, utterance):
+        skill = SimpleNamespace(lang=lang)
+        return OCPVoiceSkill._extract_seconds(
+            skill, Message("seek_forward", {"utterance": utterance}))
+
+    def test_a_fraction_of_a_time_unit_is_a_duration(self):
+        for lang, utterance, seconds in (
+                ("en-us", "skip forward half a minute", 30),
+                ("en-us", "go back one and a half minutes", 90),
+                ("en-us", "rewind two and a half minutes", 150),
+                ("en-us", "skip forward a quarter of a minute", 15),
+                ("en-us", "skip forward three quarters of a minute", 45),
+                ("en-us", "skip forward two and a half seconds", 2.5),
+                ("de-de", "spule eine halbe minute vor", 30),
+                ("de-de", "spule zweieinhalb sekunden vor", 2.5),
+                ("fr-fr", "avance d'une demi minute", 30)):
+            with self.subTest(lang=lang, utterance=utterance):
+                self.assertEqual(self._seek_seconds(lang, utterance), seconds)
+
+    def test_a_number_that_is_no_duration_falls_back_to_the_default(self):
+        for lang, utterance in (
+                ("en-us", "skip to the second half"),
+                ("en-us", "skip forward a quarter"),
+                ("en-us", "skip forward two and a half songs"),
+                ("en-us", "skip forward half a second"),
+                ("en-us", "skip forward to the second chorus"),
+                ("en-us", "skip forward to the third chorus"),
+                ("pt-pt", "avança para o segundo refrão"),
+                ("pt-pt", "avança a segunda metade"),
+                ("de-de", "spule zur zweiten strophe"),
+                # only the word "minute" scales the number, so 0.5 stays 0.5
+                ("pt-pt", "avança meio minuto")):
+            with self.subTest(lang=lang, utterance=utterance):
+                self.assertEqual(self._seek_seconds(lang, utterance), 10)
+
+    def test_a_whole_number_needs_no_unit(self):
+        self.assertEqual(self._seek_seconds("en-us", "skip forward 30"), 30)
+
+    def test_a_unit_word_that_is_also_an_ordinal_keeps_the_count(self):
+        """"segundos" and "secondes" are seconds and ordinals."""
+        for lang, utterance, seconds in (
+                ("en-us", "skip forward one second", 1),
+                ("en-us", "skip forward 30 seconds into the second half", 30),
+                ("pt-pt", "avança trinta segundos", 30),
+                ("pt-pt", "avança 30 bons segundos", 30),
+                ("es-es", "adelanta treinta segundos", 30),
+                ("fr-fr", "avance de trente secondes", 30),
+                ("it-it", "avanti trenta secondi", 30),
+                ("ca-es", "avança trenta segons", 30)):
+            with self.subTest(lang=lang, utterance=utterance):
+                self.assertEqual(self._seek_seconds(lang, utterance), seconds)
 
 
 class TestWhatShuffle(unittest.TestCase):

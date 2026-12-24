@@ -112,7 +112,7 @@ A plugin can also serve the legacy [`ovos-audio`](https://github.com/OpenVoiceOS
 
 A video or web track that no loaded backend claims plays on an audio backend, so a headless install still plays the sound. An `MPRIS` track never starts a backend. The player only reflects it through `set_external_now_playing` (see [MPRIS](mpris.md)).
 
-Before the manager runs, `OCPMediaPlayer.validate_stream` resolves a deferred URI (`{sei}//{uri}`) through the stream extractors. It skips this step for `SKILL`, `MPRIS` and `UNDEFINED`. It then refuses a stream that does not start with `http`, `file` or `/`, unless a loaded backend claims the scheme. For a refused stream the player emits `INVALID_MEDIA`, and the [backend failure steps](backend-events.md#error) apply. With `playback_mode` set to `FORCE_AUDIO`, the player sets the playback type to `AUDIO` after extraction.
+Before the manager runs, `OCPMediaPlayer.validate_stream` resolves a deferred URI (`{sei}//{uri}`) through the stream extractors. It skips this step for `SKILL`, `MPRIS` and `UNDEFINED`. It then refuses a stream that does not start with `http`, `file` or `/`, unless a loaded backend claims the scheme. A refused stream plays the error sound and moves on to the next track after 3 seconds, even when `autoplay` is `false`. With `playback_mode` set to `FORCE_AUDIO`, the player sets the playback type to `AUDIO` after extraction.
 
 `BaseMediaService._select_service` picks the backend for a URI in this order:
 
@@ -120,7 +120,7 @@ Before the manager runs, `OCPMediaPlayer.validate_stream` resolves a deferred UR
 2. The backend that plays the track, when it supports the scheme.
 3. The first backend in `self.services` that supports the scheme.
 
-With no match, the manager emits `INVALID_MEDIA`. The preferred backend comes from `OCPMediaPlayer._resolve_preferred_service`: the first loaded backend whose `name` or alias appears in the preferred list.
+With no match, the manager emits `INVALID_MEDIA`. The preferred backend comes from `OCPMediaPlayer._resolve_preferred_service`: the first loaded backend whose `name` or alias appears in the preferred list. A backend with no `aliases` in config answers to its local name, its entry-point name, and the short name after `-plugin-` (`mpv` for `ovos-media-audio-plugin-mpv`). When two backends of one service have the same short name, the first loaded backend wins. Each name of the preferred list that matches no loaded backend gives one warning when the backends load.
 
 ## BaseMediaService reference
 

@@ -792,5 +792,37 @@ class TestLateStoppedEvent(unittest.TestCase):
             h.assert_player_state(PlayerState.STOPPED)
 
 
+
+class TestLatePausedEvent(unittest.TestCase):
+    """A PAUSED event of a track that is no longer loaded (issue #290)."""
+
+    def _report_paused(self, h: OCPPlayerHarness, **data) -> None:
+        reporter = threading.Thread(
+            target=h.backend.report, args=(PlaybackEvent.PAUSED,),
+            kwargs=data)
+        reporter.start()
+        reporter.join()
+        h.player.dispatcher.settle(timeout=10)
+
+    def _play_a_then_c(self, h: OCPPlayerHarness) -> None:
+        h.play(_audio_entry(_TRACK_A, "A"))
+        h.play(_audio_entry(_TRACK_C, "C"))
+        h.assert_now_playing_uri(_TRACK_C)
+        h.assert_player_state(PlayerState.PLAYING)
+        self.assertEqual(h.player.audio_service._current_uri, _TRACK_C)
+
+    def test_late_paused_of_previous_track_keeps_playing(self) -> None:
+        with OCPPlayerHarness(backend_factory=_OneTrackBackend) as h:
+            self._play_a_then_c(h)
+            self._report_paused(h, uri=_TRACK_A)
+            self.assertEqual(h.player.state, PlayerState.PLAYING)
+            self.assertEqual(h.player.now_playing.uri, _TRACK_C)
+
+    def test_paused_of_loaded_track_pauses_player(self) -> None:
+        with OCPPlayerHarness(backend_factory=_OneTrackBackend) as h:
+            self._play_a_then_c(h)
+            self._report_paused(h, uri=_TRACK_C)
+            h.assert_player_state(PlayerState.PAUSED)
+
 if __name__ == "__main__":
     unittest.main()

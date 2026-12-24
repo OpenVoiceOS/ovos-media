@@ -1,3 +1,4 @@
+import copy
 import math
 from typing import List, Optional, Union
 
@@ -8,7 +9,7 @@ from ovos_media.mpris import OcpMprisExporter
 from ovos_media.bus.api import OCPBusApi
 from ovos_media.catalog import LikedSongsStore, MediaCatalog, PlayHistoryStore
 from ovos_media.bus.schemas import decode_seek, validated_entries
-from ovos_media.player.events import BackendEventsMixin, PLAY_EPOCH_CONTEXT_KEY
+from ovos_media.player.events import BackendEventsMixin
 from ovos_media.player.handlers import BusHandlersMixin
 from ovos_media.player.policy import QueuePolicyMixin
 from ovos_media.player.collection_names import COLLECTION_ALIASES  # noqa: F401 public path
@@ -248,7 +249,9 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
 
     def set_now_playing(self, track: Union[dict, MediaEntry, Playlist]):
         """Make *track* now playing and add it to the playlist."""
+        album = ""
         if isinstance(track, dict):
+            album = track.get("album") or ""  # from_dict drops it
             track = MediaEntry.from_dict(track)
         if not isinstance(track, (MediaEntry, Playlist)):
             raise ValueError(f"Expected MediaEntry, but got: {track}")
@@ -263,6 +266,8 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
         self._current_entry = track if isinstance(track, MediaEntry) else None
         if isinstance(track, MediaEntry):
             self.now_playing.update(track)
+            if album:
+                self.now_playing.album = album
             if track not in self.playlist:  # compared by uri
                 self.playlist.add_entry(track)
         elif isinstance(track, Playlist):
@@ -297,7 +302,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
         without a backend.
 
         *data* keys: ``external_player`` (or ``skill_id``), the MPRIS bus
-        name; ``title``, ``artist``, ``image``, ``length`` (ms), optional
+        name; ``title``, ``artist``, ``album``, ``image``, ``length`` (ms), optional
         ``skill_icon``; ``state``: "Playing" (default), "Paused" or
         "Stopped".
         """
@@ -349,13 +354,8 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             return None
         for name in preferred_names:
             for backend in media_service.services:
-                try:
-                    if backend.name == name or name in getattr(backend, "aliases", []):
-                        return backend
-                except Exception as e:
-                    LOG.exception(f"Failed to check backend {backend} against "
-                                  f"preferred name {name!r}: {e}")
-                    continue
+                if backend.name == name or name in backend.aliases:
+                    return backend
         return None
 
     def _playback_mode(self) -> Optional[PlaybackMode]:
@@ -469,7 +469,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
         # stops
         self.media_state = MediaState.LOADING_MEDIA
         self._stop_requested = False
-        self.dispatcher.bump_epoch()  # drop a pending invalid-stream retry
+        epoch = self.dispatcher.bump_epoch()  # drop a pending invalid-stream retry
 
         # a stale BaseMediaService.current would let a later LOADED_MEDIA
         # revive the old backend next to the new one
@@ -477,16 +477,44 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
 
         self.media.likes.increment_play_count(self.now_playing.uri)
 
-        invalid_media = self._play_msg_or_default("ovos.common_play.media.state",
-                                                  {"state": MediaState.INVALID_MEDIA})
-        invalid_media.context = {**invalid_media.context,
-                                 PLAY_EPOCH_CONTEXT_KEY: self.dispatcher.epoch}
-        if not self.validate_stream():
-            LOG.warning("Stream Validation Failed")
-            # handle_player_media_update speaks track_failed, stops, and
-            # retries only with autoplay on
-            self.bus.emit(invalid_media)
+        if self.dispatcher.immediate or self.playback_type in [
+                PlaybackType.SKILL, PlaybackType.UNDEFINED, PlaybackType.MPRIS]:
+            # Direct callers and playback types without stream extraction
+            # keep the synchronous contract.
+            self._play_validated(epoch, self.validate_stream(), None)
             return
+
+        # Capture on the command thread: a later play must not change the
+        # track that this extraction resolves.
+        player = copy.copy(self)
+        player.now_playing = copy.copy(self.now_playing)
+        self.dispatcher.submit_background(
+            player._validate_stream_off_thread,
+            lambda result: self._play_validated(epoch, *result))
+
+    def _validate_stream_off_thread(self):
+        """Validate the track captured by play(), off the command thread."""
+        try:
+            valid = self.validate_stream()
+        except Exception as e:
+            LOG.exception(e)
+            valid = False
+        return valid, self.now_playing
+
+    def _play_validated(self, epoch: int, valid: bool,
+                        extracted: Optional[NowPlaying]) -> None:
+        """Commit an extraction result only while its play is current."""
+        if epoch != self.dispatcher.epoch:
+            LOG.debug("Dropping a stream result from a superseded play")
+            return
+        if not valid:
+            LOG.warning("Stream Validation Failed")
+            self.on_invalid_stream()
+            return
+
+        if extracted is not None:
+            self.now_playing.update(extracted.as_dict)
+            self.now_playing.original_uri = extracted.original_uri
 
         # only a valid track goes into the history
         if self.ocp_config.get("history", {}).get("enabled", True):
@@ -502,7 +530,8 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             # demoted to audio because no video/web backend claimed the uri
             self.now_playing.playback = playback_type
         if adapter is None:
-            self.bus.emit(invalid_media)
+            self.bus.emit(self._play_msg_or_default("ovos.common_play.media.state",
+                                                     {"state": MediaState.INVALID_MEDIA}))
         else:
             adapter.play(self.now_playing.uri)
 
@@ -676,6 +705,12 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
     def seek(self, position: int):
         """Seek to *position* milliseconds. MPRIS playback, and SKILL
         playback without ``can_seek``, cannot seek."""
+        for adapter in self._seek_adapters():
+            adapter.seek(position)
+
+    def _seek_adapters(self) -> list:
+        """The players a seek reaches. With none, tell the user once per
+        track."""
         # no lock: a skill that detaches after this check can only drop the
         # seek; SkillPlayerAdapter.seek() checks again
         can_seek = self._resolve_can_seek(self.playback_type)
@@ -687,8 +722,7 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             if not self._cannot_seek_spoken:
                 self._cannot_seek_spoken = True
                 self.media.notify_dialog("cannot_seek")
-        for adapter in adapters:
-            adapter.seek(position)
+        return adapters
 
     def stop(self):
         """Stop playback and any search."""
@@ -702,7 +736,10 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
                 self.mpris.pause()
         else:
             for adapter in self.roster.route("stop", self.playback_type):
-                adapter.stop()
+                try:
+                    adapter.stop()
+                except Exception:
+                    LOG.exception(f"Failed to stop player {adapter.id}")
         self.set_player_state(PlayerState.STOPPED)
         if self._paused_on_duck:
             # restore_volume() does nothing when the volume is not low
@@ -758,6 +795,11 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             self._milliseconds(self.now_playing.position,
                                "now_playing.position"))
         if position is None:
+            if self.playback_type == PlaybackType.SKILL:
+                # only the skill can resolve the offset (OCP-1 §4.2.2, §4.3.1)
+                for adapter in self._seek_adapters():
+                    adapter.seek_relative(seek["seconds"])
+                return
             LOG.debug("no track position is known, ignoring the relative seek")
             return
         self.seek(int(max(0, position + seek["seconds"] * 1000)))

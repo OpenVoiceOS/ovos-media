@@ -35,7 +35,7 @@ This page lists every topic that the daemon answers, and the messages that it em
 | `ovos.common_play.stop` | `handle_stop_request` | Stops, then resets the queue and the flags. |
 | `ovos.common_play.next` | `handle_next_request` | Runs `play_next`. See [Queue](queue.md#next-track-selection). |
 | `ovos.common_play.previous` | `handle_prev_request` | Plays the previous track. At the first track it does nothing. |
-| `ovos.common_play.seek` | `handle_seek_request` | `{"seekValue": ms}` for an absolute position, or `{"seconds": n}` for an offset. A valid `seekValue` wins. A relative seek that goes before the start lands at 0. |
+| `ovos.common_play.seek` | `handle_seek_request` | `{"seekValue": ms}` for an absolute position, or `{"seconds": n}` for an offset. A valid `seekValue` wins. A relative seek that goes before the start lands at 0. With no known position, a skill that declares `can_seek` gets the `seconds` offset itself. |
 | `ovos.common_play.set_track_position` | `handle_set_track_position_request` | `{"position": ms}`. |
 | `ovos.common_play.playlist.set` | `handle_playlist_set_request` | `{"tracks": [...]}` replaces the queue. A non-list value keeps the old queue. |
 | `ovos.common_play.playlist.queue` | `handle_playlist_queue_request` | `{"tracks": [...]}` appends. |
@@ -49,6 +49,14 @@ This page lists every topic that the daemon answers, and the messages that it em
 | `recognizer_loop:record_begin` | `handle_cork_request` | Corks. |
 | `recognizer_loop:record_end` | `handle_record_end` | Waits up to 8 seconds for `speak`. With none, it uncorks. It runs at the edge, not on the dispatcher. |
 | `ovos.utterance.handled` | `handle_utterance_handled` | Resumes a corked player, or restores the volume of a ducked one. |
+
+### Legacy topics (gated, run on the dispatcher)
+
+| Topic | Handler | Payload and effect |
+| :--- | :--- | :--- |
+| `ovos.common_play.search.populate` | `handle_search_populate` | `{"playlist": [...], "replace": false, "sort_by_conf": true}` changes the search results that `ovos.common_play.disambiguation` returns. With `replace` true, the list replaces the results, and an empty list clears them. With `replace` false, each entry is added to the end. With `sort_by_conf` true, the results are sorted by `match_confidence`, highest first. An absent or non-list `playlist` keeps the results. |
+
+OCP-1 does not name `ovos.common_play.search.populate`. The OCP pipeline sends it after `ovos.common_play.play` with all the search results. In OCP-1, the `disambiguation` field of `ovos.common_play.play` carries the search results. A play request with an empty or absent `disambiguation` sets the search results to its `playlist`.
 
 ### Not gated
 
@@ -69,16 +77,18 @@ This page lists every topic that the daemon answers, and the messages that it em
 | Topic | Reply payload |
 | :--- | :--- |
 | `ovos.common_play.status` | `ovos.common_play.status.response` with `playback_type`, `media_type`, `player_state`, `loop_state`, `media_state`, `shuffle`, `playlist_position`, `playlist_size`, `title`, `artist`, `image`, `next_track`, `next_track_hint`. |
-| `ovos.common_play.track_info` | The `as_dict` of the current track. |
+| `ovos.common_play.track_info` | The `as_dict` of the current track, with `album`. `album` is empty when the source reports none. |
 | `ovos.common_play.get_track_length` | `{"length": ms}`. 0 stands for unknown. |
-| `ovos.common_play.get_track_position` | `{"position": ms}`. |
+| `ovos.common_play.get_track_position` | `{"position": ms}`. An unknown position is 0. |
 | `ovos.common_play.list_backends` | The `available_backends()` dict of the audio manager. |
 | `ovos.common_play.SEI.get` | `{"SEI": [...]}`: the identifiers that the stream extractors support. |
-| `ovos.common_play.disambiguation` | `{"entries": [...]}`: the candidates of the last play request. |
+| `ovos.common_play.disambiguation` | `{"entries": [...]}`: the search results of the last play request, in their current order. `ovos.common_play.search.populate` can change them, and a stop empties them. A result that is a playlist is one entry, with its tracks in `playlist` and no `uri`. |
 | `ovos.common_play.likes` | `{"entries": [...]}`: the liked songs. |
 | `ovos.common_play.collection` | `{"name": ..., "entries": [...]}` |
 
-Length and position come live from the backend, because only the plugin knows them.
+Each reply uses the query topic with `.response` at the end. Length and position come live from the backend, because only the plugin knows them.
+
+To play a different search result, send its entry as `media` in `ovos.common_play.play`. To play one track of a playlist result, send the track as `media` and the tracks of that playlist as `playlist`. In both cases, send all the `entries` as `disambiguation`, or the other results are lost. The play request sorts the results by `match_confidence`, highest first, so the order can change.
 
 ### Named collections
 

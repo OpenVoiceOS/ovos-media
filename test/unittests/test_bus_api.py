@@ -35,6 +35,7 @@ CATALOG_TOPICS = [
 PLAYER_TOPICS = [
     "ovos.common_play.media.state",
     "ovos.common_play.play",
+    "ovos.common_play.search.populate",
     "ovos.common_play.pause",
     "ovos.common_play.play_pause",
     "ovos.common_play.resume",
@@ -85,6 +86,7 @@ SERVICE_TOPICS = [
 # player, and an added one silently stops a legitimate local command.
 GATED_TOPICS = {
     "ovos.common_play.play",
+    "ovos.common_play.search.populate",
     "ovos.common_play.pause",
     "ovos.common_play.play_pause",
     "ovos.common_play.resume",
@@ -407,8 +409,8 @@ class TestSessionGate(unittest.TestCase):
 
 class TestSessionGateDropIsLogged(unittest.TestCase):
     """A gated drop is silent otherwise - a hub operator whose satellite
-    commands are being ignored (stock validate_source=true, an un-NAT'd
-    session) needs at least one visible clue, not just DEBUG noise. The
+    commands are being ignored (stock validate_source=true) needs at
+    least one visible clue, not just DEBUG noise. The
     FIRST drop for a given session_id is WARNING; later drops for that
     SAME session_id stay DEBUG, so a chatty satellite does not flood the
     log; a DIFFERENT session_id warns again."""

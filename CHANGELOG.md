@@ -1,5 +1,193 @@
 # Changelog
 
+## [4.3.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.3a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.2a2...4.3.3a1)
+
+**Closed issues:**
+
+- Two state reports lose the context of the play request [\#334](https://github.com/OpenVoiceOS/ovos-media/issues/334)
+
+**Merged pull requests:**
+
+- fix: keep the play request for the end report of a deferred stop [\#375](https://github.com/OpenVoiceOS/ovos-media/pull/375) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.2a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.2a2) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.2a1...4.3.2a2)
+
+**Merged pull requests:**
+
+- refactor: read seek amounts with numtag [\#373](https://github.com/OpenVoiceOS/ovos-media/pull/373) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.2a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.1a3...4.3.2a1)
+
+**Merged pull requests:**
+
+- fix: send the verbs of a skill on the session of its playback [\#365](https://github.com/OpenVoiceOS/ovos-media/pull/365) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.1a3](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.1a3) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.1a2...4.3.1a3)
+
+**Merged pull requests:**
+
+- refactor: pin seek amounts before switching to numtag [\#317](https://github.com/OpenVoiceOS/ovos-media/pull/317) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.1a2) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.1a1...4.3.1a2)
+
+**Merged pull requests:**
+
+- docs: add a plugin migration guide [\#340](https://github.com/OpenVoiceOS/ovos-media/pull/340) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.0a2...4.3.1a1)
+
+**Closed issues:**
+
+- A playlist in the search results is dropped from the candidates and never plays [\#355](https://github.com/OpenVoiceOS/ovos-media/issues/355)
+
+**Merged pull requests:**
+
+- fix: keep a playlist candidate in the search results [\#356](https://github.com/OpenVoiceOS/ovos-media/pull/356) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.0a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.0a2) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.0a1...4.3.0a2)
+
+**Merged pull requests:**
+
+- refactor: back queue position with the tree cursor [\#318](https://github.com/OpenVoiceOS/ovos-media/pull/318) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.0a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.16a1...4.3.0a1)
+
+**Merged pull requests:**
+
+- feat: the album intent speaks the album of the current track [\#330](https://github.com/OpenVoiceOS/ovos-media/pull/330) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.16a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.16a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.15a1...4.2.16a1)
+
+**Closed issues:**
+
+- Voice seek: negative numbers and fractions; next-track preview wiring untested [\#244](https://github.com/OpenVoiceOS/ovos-media/issues/244)
+
+**Merged pull requests:**
+
+- fix\(seek\): preserve direction and delegate relative seeks [\#319](https://github.com/OpenVoiceOS/ovos-media/pull/319) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.15a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.15a1) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.14a1...4.2.15a1)
+
+**Closed issues:**
+
+- A stop waits until the stream extraction of the current track ends [\#326](https://github.com/OpenVoiceOS/ovos-media/issues/326)
+- vlc plugin: legacy track start callback always gets the name "track" [\#275](https://github.com/OpenVoiceOS/ovos-media/issues/275)
+- vlc plugin: resume after pause reports a second TRACK\_START [\#274](https://github.com/OpenVoiceOS/ovos-media/issues/274)
+
+**Merged pull requests:**
+
+- ci: publish the alpha when a fork pull request is merged [\#342](https://github.com/OpenVoiceOS/ovos-media/pull/342) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: resolve streams off the dispatcher [\#341](https://github.com/OpenVoiceOS/ovos-media/pull/341) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.14a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.14a1) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.13a1...4.2.14a1)
+
+## [4.2.13a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.13a1) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.12a1...4.2.13a1)
+
+## [4.2.12a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.12a1) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.11a1...4.2.12a1)
+
+## [4.2.11a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.11a1) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.10a1...4.2.11a1)
+
+**Closed issues:**
+
+- Play history stores the extracted stream, not the requested uri [\#328](https://github.com/OpenVoiceOS/ovos-media/issues/328)
+- The other results of a voice search are dropped: no handler for search.populate [\#309](https://github.com/OpenVoiceOS/ovos-media/issues/309)
+- PlayQueue.\_\_contains\_\_ does not find a PluginStream that goto\_track finds [\#301](https://github.com/OpenVoiceOS/ovos-media/issues/301)
+- Session gate text says HiveMind satellites use the default session [\#265](https://github.com/OpenVoiceOS/ovos-media/issues/265)
+- MPRIS: a player that keeps failing is never removed [\#264](https://github.com/OpenVoiceOS/ovos-media/issues/264)
+
+**Merged pull requests:**
+
+- fix: the search results of a voice search reach the player \(search.populate\) [\#312](https://github.com/OpenVoiceOS/ovos-media/pull/312) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: session gate text matches hivemind-core session ids [\#307](https://github.com/OpenVoiceOS/ovos-media/pull/307) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: PlayQueue membership converts a PluginStream like goto\_track [\#305](https://github.com/OpenVoiceOS/ovos-media/pull/305) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: an MPRIS player that fails three queries is dropped until it restarts [\#297](https://github.com/OpenVoiceOS/ovos-media/pull/297) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.10a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.10a1) (2026-12-11)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.9a1...4.2.10a1)
+
+**Merged pull requests:**
+
+- fix: use meteorjson, the patched fork of orjson [\#315](https://github.com/OpenVoiceOS/ovos-media/pull/315) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.9a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.9a1) (2026-12-08)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.8a1...4.2.9a1)
+
+**Merged pull requests:**
+
+- fix: send no skill verb when no skill renders the track, and stop all players when one fails [\#300](https://github.com/OpenVoiceOS/ovos-media/pull/300) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.8a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.8a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.7a1...4.2.8a1)
+
+**Closed issues:**
+
+- A preferred backend name that matches nothing is ignored without a warning [\#269](https://github.com/OpenVoiceOS/ovos-media/issues/269)
+
+**Merged pull requests:**
+
+- fix: a short plugin name selects a preferred backend, and an unknown name logs a warning [\#296](https://github.com/OpenVoiceOS/ovos-media/pull/296) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.7a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.7a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.6a1...4.2.7a1)
+
+## [4.2.6a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.6a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.5a1...4.2.6a1)
+
+**Closed issues:**
+
+- A TRACK\_START, PAUSED or RESUMED of an earlier track is read as an event of the current track [\#290](https://github.com/OpenVoiceOS/ovos-media/issues/290)
+
+**Merged pull requests:**
+
+- fix: a late TRACK\_START, PAUSED or RESUMED of an earlier track is dropped [\#293](https://github.com/OpenVoiceOS/ovos-media/pull/293) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.5a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.5a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.4a1...4.2.5a1)
+
+**Closed issues:**
+
+- A play right after a stop makes the stop's END\_OF\_MEDIA call play\_next [\#285](https://github.com/OpenVoiceOS/ovos-media/issues/285)
+- A PluginStream in the queue makes play\_media raise AttributeError [\#267](https://github.com/OpenVoiceOS/ovos-media/issues/267)
+
+**Merged pull requests:**
+
+- fix: the end of a stop does not advance the queue after a later play [\#294](https://github.com/OpenVoiceOS/ovos-media/pull/294) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: a PluginStream in the queue plays and raises no AttributeError [\#292](https://github.com/OpenVoiceOS/ovos-media/pull/292) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.4a1) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.3a1...4.2.4a1)
@@ -134,27 +322,13 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/3.1.0a1...3.2.0a1)
 
-**Merged pull requests:**
-
-- feat: named collection read query per OCP-1 §4.4.3 [\#208](https://github.com/OpenVoiceOS/ovos-media/pull/208) ([JarbasAl](https://github.com/JarbasAl))
-- feat: hot-reload cheap media config knobs [\#207](https://github.com/OpenVoiceOS/ovos-media/pull/207) ([JarbasAl](https://github.com/JarbasAl))
-- feat: honor skill can\_seek declarations per OCP-1 §4.3.1 [\#204](https://github.com/OpenVoiceOS/ovos-media/pull/204) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [3.1.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/3.1.0a1) (2026-11-27)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/3.0.0a1...3.1.0a1)
 
-**Merged pull requests:**
-
-- feat: voice intents for like, repeat, seek, shuffle state and queue peek [\#209](https://github.com/OpenVoiceOS/ovos-media/pull/209) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [3.0.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/3.0.0a1) (2026-11-27)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.5a2...3.0.0a1)
-
-**Breaking changes:**
-
-- feat!: port to MediaBackend v2 — the daemon owns all state emission [\#194](https://github.com/OpenVoiceOS/ovos-media/pull/194) ([JarbasAl](https://github.com/JarbasAl))
 
 **Merged pull requests:**
 
@@ -196,139 +370,65 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.2a1...2.4.2a2)
 
-**Merged pull requests:**
-
-- ci\(build\_tests\): run the unit tree on every supported Python [\#229](https://github.com/OpenVoiceOS/ovos-media/pull/229) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [2.4.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.2a1) (2026-09-25)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.1a2...2.4.2a1)
-
-**Merged pull requests:**
-
-- fix\(test\): forward the constructor arguments in the mpris opt-out shim [\#226](https://github.com/OpenVoiceOS/ovos-media/pull/226) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [2.4.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.1a2) (2026-09-25)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.1a1...2.4.1a2)
 
-**Merged pull requests:**
-
-- chore: drop the vestigial requirements directory [\#214](https://github.com/OpenVoiceOS/ovos-media/pull/214) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.4.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.1a1) (2026-09-19)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.0a2...2.4.1a1)
-
-**Merged pull requests:**
-
-- fix: lift the ovos-config ~=2.1 cap [\#224](https://github.com/OpenVoiceOS/ovos-media/pull/224) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [2.4.0a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.0a2) (2026-09-16)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.0a1...2.4.0a2)
 
-**Merged pull requests:**
-
-- docs: point manual links at OpenVoiceOS/beta-technical-manual [\#211](https://github.com/OpenVoiceOS/ovos-media/pull/211) ([JarbasAl](https://github.com/JarbasAl))
-- feat: MPRIS on by default with a Playlists stub and lifecycle logging [\#210](https://github.com/OpenVoiceOS/ovos-media/pull/210) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.4.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.0a1) (2026-09-16)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.3.0a2...2.4.0a1)
-
-**Merged pull requests:**
-
-- feat: PlayTree model layer for the recursive queue \(\#201\) [\#202](https://github.com/OpenVoiceOS/ovos-media/pull/202) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.3.0a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.3.0a2) (2026-09-10)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.3.0a1...2.3.0a2)
 
-**Merged pull requests:**
-
-- chore: drop the no-op setup\_locale call [\#217](https://github.com/OpenVoiceOS/ovos-media/pull/217) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- translate\(da-dk\): add full da-dk locale, full parity with en-us [\#216](https://github.com/OpenVoiceOS/ovos-media/pull/216) ([andlo](https://github.com/andlo))
-
 ## [2.3.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.3.0a1) (2026-09-09)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.5a1...2.3.0a1)
-
-**Merged pull requests:**
-
-- feat: recently played and most played intrinsic playlists [\#200](https://github.com/OpenVoiceOS/ovos-media/pull/200) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.2.5a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.5a1) (2026-09-04)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.4a1...2.2.5a1)
 
-**Merged pull requests:**
-
-- fix: adapt tests to SessionManager without default\_session [\#205](https://github.com/OpenVoiceOS/ovos-media/pull/205) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.2.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.4a1) (2026-09-04)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.3a1...2.2.4a1)
-
-**Merged pull requests:**
-
-- fix: speak on every playback dead end, not just log it [\#198](https://github.com/OpenVoiceOS/ovos-media/pull/198) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.2.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.3a1) (2026-09-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.2a1...2.2.3a1)
 
-**Merged pull requests:**
-
-- test: align session-gate pins with SESSION-1 field vs carrier rules [\#195](https://github.com/OpenVoiceOS/ovos-media/pull/195) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.2.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.2a1) (2026-09-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.1a1...2.2.2a1)
-
-**Merged pull requests:**
-
-- fix: claim the 'media' process-status name instead of squatting ovos-audio's 'audio' [\#192](https://github.com/OpenVoiceOS/ovos-media/pull/192) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.2.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.1a1) (2026-09-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.2.0a1...2.2.1a1)
 
-**Closed issues:**
-
-- Playing an entry already in the search playlist empties the candidate set [\#189](https://github.com/OpenVoiceOS/ovos-media/issues/189)
-
-**Merged pull requests:**
-
-- fix: keep the candidate set when playing an entry already among the candidates [\#190](https://github.com/OpenVoiceOS/ovos-media/pull/190) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.2.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.2.0a1) (2026-09-02)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.2a1...2.2.0a1)
-
-**Closed issues:**
-
-- No way to read back the disambiguation candidates or the liked list [\#184](https://github.com/OpenVoiceOS/ovos-media/issues/184)
-
-**Merged pull requests:**
-
-- feat: answer disambiguation and likes queries [\#186](https://github.com/OpenVoiceOS/ovos-media/pull/186) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.1.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.2a1) (2026-09-02)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.1.1a1...2.1.2a1)
 
-**Merged pull requests:**
-
-- fix: accept uri schemes that a loaded backend claims [\#185](https://github.com/OpenVoiceOS/ovos-media/pull/185) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.1.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.1.1a1) (2026-08-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.2a1...2.1.1a1)
-
-**Merged pull requests:**
-
-- fix: emit the previous-track verb the workshop base class listens on [\#182](https://github.com/OpenVoiceOS/ovos-media/pull/182) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.2a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.2a1) (2026-08-31)
 
@@ -338,34 +438,17 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a2...2.1.0a1)
 
-**Merged pull requests:**
-
-- feat: load every installed playback backend unless disabled in config [\#178](https://github.com/OpenVoiceOS/ovos-media/pull/178) ([JarbasAl](https://github.com/JarbasAl))
-- fix: validate ovos.common\_play.play payloads at the bus edge [\#177](https://github.com/OpenVoiceOS/ovos-media/pull/177) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.1a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.1a2) (2026-08-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.1a1...2.0.1a2)
-
-**Merged pull requests:**
-
-- test: follow ovos-utils length sanitisation in the MPRIS exporter [\#176](https://github.com/OpenVoiceOS/ovos-media/pull/176) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.1a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.1a1) (2026-08-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a9...2.0.1a1)
 
-**Merged pull requests:**
-
-- fix: refuse non-string uris at the bus edge [\#174](https://github.com/OpenVoiceOS/ovos-media/pull/174) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.0a9](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a9) (2026-08-18)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.0.0a8...2.0.0a9)
-
-**Merged pull requests:**
-
-- refactor: consolidate service wiring and reorganize tests by area [\#172](https://github.com/OpenVoiceOS/ovos-media/pull/172) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.0a8](https://github.com/OpenVoiceOS/ovos-media/tree/2.0.0a8) (2026-08-18)
 

@@ -14,5 +14,6 @@ jobs:
       # tree runs here so it is measured on every supported Python, not
       # only on the single version coverage.yml uses. end2end stays out:
       # ovoscope.yml owns it and it needs the media harness.
+      python_versions: '["3.11", "3.12", "3.13", "3.14"]'
       install_extras: 'test'
       test_path: 'test/unittests'

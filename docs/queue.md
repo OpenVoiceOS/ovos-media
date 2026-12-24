@@ -46,11 +46,11 @@ The nested playlist `Album` is an internal node. Its two tracks appear in the fl
 
 ## Structure
 
-A `PlayNode` is a leaf or an internal node. A leaf holds one entry: a `MediaEntry` or a `PluginStream` in the player queue, and any dict in a bare `PlayTree`. An internal node holds an ordered list of children and no entry. A dict with a non-empty `playlist` list becomes an internal node. `PlayTree` adds a cursor that points at the active leaf. `PlayQueue` (`ovos_media/player/queue.py`) wraps one tree for the player.
+A `PlayNode` is a leaf or an internal node. A leaf holds one entry: a `MediaEntry` in the player queue, and any dict in a bare `PlayTree`. When a `PluginStream` enters the player queue, also inside a nested playlist, the queue changes it to a `MediaEntry` with the uri `{extractor_id}//{stream}`. The stream extractor resolves that uri when the track plays. The search results are a second `PlayQueue`, so the same change applies there. An internal node holds an ordered list of children and no entry. A dict with a non-empty `playlist` list becomes an internal node. `PlayTree` adds a cursor that points at the active leaf. `PlayQueue` (`ovos_media/player/queue.py`) wraps one tree for the player.
 
 | Concept | Meaning |
 | :--- | :--- |
-| Flat view | `len`, iteration, indexing and `position` of the queue read the leaves in traversal order. A queue with no nested playlist behaves like a list. |
+| Flat view | `len`, iteration, indexing and `position` of the queue read the leaves in traversal order. `position` is the index of the tree cursor; the first entry added to an empty queue becomes that cursor. A queue with no nested playlist behaves like a list. |
 | `playlist_position`, `playlist_size` | The index of the current leaf and the number of leaves, as the status reply reports them. |
 | Depth limit | A playlist nested deeper than 8 levels is dropped with a warning. Its siblings stay. A member that is not a dict is skipped. |
 | Copy on add | The tree copies each playlist into its own nodes. A later change to the caller's list does not reach the queue. |
@@ -61,7 +61,9 @@ A play request or `ovos.common_play.playlist.set` replaces the queue. `ovos.comm
 
 ### The merged queue
 
-The player does not walk the user queue alone. `OCPMediaPlayer._merged_queue` joins the user queue with the search results of the last play request (the `disambiguation` list). User entries come first. A search result whose URI already appears in the user entries is dropped. With `merge_search` set to `false`, only the user queue counts. [Configuration](configuration.md#playback-behaviour) lists the key.
+`MediaCatalog.search_playlist` holds the search results. `PlayQueue.sort_by_conf` orders them by `match_confidence`, highest first. A playlist among them moves as one unit.
+
+The player does not walk the user queue alone. `OCPMediaPlayer._merged_queue` joins the user queue with the search results of the last play request (the `disambiguation` list). User entries come first. A search result whose URI already appears in the user entries is dropped. A search result that is a playlist, for example an album, joins with its tracks in order. With shuffle on, each of those tracks is a separate pick. When a search result plays, the player adds it to the end of the user queue. With `merge_search` set to `false`, only the user queue counts. [Configuration](configuration.md#playback-behaviour) lists the key.
 
 ## Shuffle and repeat
 
@@ -76,7 +78,7 @@ The player flags are policies of the root node.
 
 Bus commands set these flags: `ovos.common_play.shuffle.set`, `.unset` and `.toggle`, and `ovos.common_play.repeat.set`, `.unset` and `.toggle`. `repeat.set` with `{"mode": "track"}` selects `REPEAT_TRACK`. Any other mode, or none, selects `REPEAT`. `repeat.toggle` cycles `NONE`, `REPEAT`, `REPEAT_TRACK` and back to `NONE`. A play request with `"repeat": true` sets `REPEAT`. A reset clears shuffle and repeat.
 
-A random pick (`PlayQueue.select_shuffle`) excludes the current track, every failed URI, and every track that is not the first leaf of a nested playlist. The player enters a nested playlist at its first leaf and plays it through before the next pick. A shuffle round plays each top-level entry of the queue one time. The queue records each top-level entry that a random pick selects, and the track that plays when the round starts. A random pick excludes the recorded entries. A track that you add during a round plays in that round. The round restarts when the queue changes to a new queue, when shuffle changes, and when the queue ends. When the round is complete and repeat is on, a new round starts. When no candidate remains and repeat is on, the player keeps the current track, or enters the nested playlist of the current track again at its first leaf. When no candidate remains and repeat is off, the queue ends, and `can_next` is false. `previous` with shuffle on also picks at random from the round. At the end of a round it starts the current track again. After the queue ended, `next` or `previous` starts a new round. The track that ended the queue counts as played in that round.
+A random pick (`PlayQueue.select_shuffle`) excludes the current track, every failed URI, and every track that is not the first leaf of a nested playlist in the user queue. The player enters such a playlist at its first leaf and plays it through before the next pick. A shuffle round plays each top-level entry of the queue one time. The queue records each top-level entry that a random pick selects, and the track that plays when the round starts. A random pick excludes the recorded entries. A track that you add during a round plays in that round. The round restarts when the queue changes to a new queue, when shuffle changes, and when the queue ends. When the round is complete and repeat is on, a new round starts. When no candidate remains and repeat is on, the player keeps the current track, or enters the nested playlist of the current track again at its first leaf. When no candidate remains and repeat is off, the queue ends, and `can_next` is false. `previous` with shuffle on also picks at random from the round. At the end of a round it starts the current track again. After the queue ended, `next` or `previous` starts a new round. The track that ended the queue counts as played in that round.
 
 The tree can give each nested node its own order and repeat policy. The bus has no field for it, so nested playlists that arrive over the bus play in order and do not repeat.
 
@@ -144,8 +146,7 @@ The voice intent "what's next" reads these two fields. The player republishes th
 ## Known limits
 
 - The player does not load the next track before the current one ends. The tree has the query `needs_expansion_ahead` and the method `PlayNode.expand`, but no player code calls them, and no wire shape carries a lazy handle. [Issue 253](https://github.com/OpenVoiceOS/ovos-media/issues/253) tracks the preload window and the lazy expansion.
-- A voice seek reads "minus 30 seconds" as a forward seek, and "the second half" as 0.5 seconds. [Issue 244](https://github.com/OpenVoiceOS/ovos-media/issues/244) covers both, and the missing test for the preview wiring.
-- A relative seek for a skill that declares `can_seek` but reports no position is dropped. Collection names match English synonyms only. [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246) tracks both.
+- Collection names match English synonyms only. [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246) tracks this.
 
 ---
 [← OCP skills](ocp-skills.md) · [Home](index.md) · [Architecture →](architecture.md)

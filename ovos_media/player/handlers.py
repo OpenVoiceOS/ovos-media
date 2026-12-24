@@ -4,6 +4,7 @@ from ovos_utils.log import LOG
 from ovos_utils.ocp import LoopState, PlaybackType, PlayerState
 
 from ovos_media.bus.schemas import (decode_media, decode_playlist_tracks,
+                                    decode_search_playlist,
                                     decode_track_position, validated_entries)
 from ovos_media.player.collection_names import _resolve_collection_name
 
@@ -91,6 +92,21 @@ class BusHandlersMixin:
         disambiguation = message.data.get("disambiguation") or playlist
 
         self.play_media(media, disambiguation, playlist, message=message)
+
+    def handle_search_populate(self, message):
+        tracks = decode_search_playlist(message.data)
+        if tracks is None:
+            # only a direct caller gets here: OCPBusApi rejects it first
+            return
+        entries = validated_entries(tracks)
+        search = self.media.search_playlist
+        if message.data.get("replace", False):
+            search.replace(entries)
+        else:
+            for entry in entries:
+                search.add_entry(entry)
+        if message.data.get("sort_by_conf", True):
+            search.sort_by_conf()
 
     def handle_pause_request(self, message):
         self.pause()
@@ -234,8 +250,9 @@ class BusHandlersMixin:
         if pos is None:
             pos = self._milliseconds(self.now_playing.position,
                                      "now_playing.position")
-        data = {"position": self._roster_milliseconds("position", "position",
-                                                      pos)}
+        pos = self._roster_milliseconds("position", "position", pos)
+        # an unknown position is 0 on the wire
+        data = {"position": pos if pos is not None else 0}
         self.bus.emit(message.response(data))
 
     def handle_set_track_position_request(self, message):

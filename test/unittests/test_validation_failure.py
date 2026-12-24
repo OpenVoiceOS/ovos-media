@@ -207,39 +207,19 @@ class TestStaleInvalidMedia(unittest.TestCase):
         self.assertEqual(self.loaded, [])
         self.assertNotIn("track_failed", self.dialogs)
 
-    def test_epoch_key_stays_on_the_invalid_media_of_play(self):
-        from ovos_media.player.events import PLAY_EPOCH_CONTEXT_KEY
+    def test_play_key_stays_on_the_media_states(self):
+        from ovos_media.media_backends.base import PLAY_CONTEXT_KEY
         self.queued(self.play_msg([BAD_A]), self.play_msg([GOOD, OTHER]))
-        keyed = [m for m in self.sent if PLAY_EPOCH_CONTEXT_KEY in m.context]
+        keyed = [m for m in self.sent if PLAY_CONTEXT_KEY in m.context]
         self.assertEqual([(m.msg_type, m.data) for m in keyed],
                          [("ovos.common_play.media.state",
                            {"state": MediaState.INVALID_MEDIA})])
-        self.assertNotIn(PLAY_EPOCH_CONTEXT_KEY,
+        self.assertNotIn(PLAY_CONTEXT_KEY,
                          self.player._play_message.context)
         later = self.sent[self.sent.index(keyed[0]) + 1:]
         self.assertTrue(later)
         self.assertFalse([m for m in later
-                          if PLAY_EPOCH_CONTEXT_KEY in m.context])
-
-    def test_two_queued_invalid_plays_handle_the_second(self):
-        finished = threading.Event()
-        self.player.media.notify_dialog.side_effect = \
-            lambda d, *a, **k: (self.dialogs.append(d),
-                                d == "queue_finished" and finished.set())
-        self.queued(self.play_msg([BAD_A]), self.play_msg([BAD_B]))
-        self.assertTrue(finished.wait(5))
-        self.assertTrue(self.player.dispatcher.settle(timeout=10))
-
-        self.assertEqual(len(self.sent_topics(
-            "ovos.common_play.media.state",
-            {"state": MediaState.INVALID_MEDIA})), 2)
-        self.assertEqual(self.dialogs.count("track_failed"), 1)
-        self.assertEqual(len(self.sent_topics(
-            "mycroft.audio.play_sound", {"uri": "snd/error.mp3"})), 1)
-        self.assertIn(BAD_B, self.player._failed_uris)
-        self.assertNotIn(BAD_A, self.player._failed_uris)
-        self.assertEqual(self.player.now_playing.uri, BAD_B)
-        self.assertEqual(self.player.state, PlayerState.STOPPED)
+                          if PLAY_CONTEXT_KEY in m.context])
 
 
 if __name__ == "__main__":
