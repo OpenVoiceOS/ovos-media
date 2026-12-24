@@ -144,10 +144,10 @@ class OCPVoiceSkill(OVOSCommonPlaybackSkill):
 
     # No intent checks the session. Each one sends its message with the
     # context of the utterance, and the session in it selects the player
-    # (OCP-1 §5), which can run on another device. The player of this daemon
-    # drops the control requests of other sessions at the bus edge (see
-    # ovos_media.bus.api), and it answers the read-only queries of every
-    # session.
+    # (OCP-1 §5), which can run on another device. Unless validate_source is
+    # false, the player of this daemon drops the control requests of other
+    # sessions at the bus edge (see ovos_media.bus.api). It answers the
+    # read-only queries of every session.
     def handle_what_song(self, message):
         status = self._get_status(message)
         if status is None:

@@ -7,6 +7,7 @@ the player.
 import pytest
 from ovos_bus_client.message import Message
 from ovos_bus_client.session import Session
+from ovos_spec_tools import SpecMessage
 from ovos_utils.fakebus import FakeBus
 
 from ovos_media.service import MediaService
@@ -31,9 +32,9 @@ INTENTS = [
     ("handle_repeat_track", "", "ovos.common_play.repeat.set",
      {"mode": "track"}),
     ("handle_seek_forward", "skip forward 30 seconds",
-     "ovos.common_play.seek", {"seconds": 30}),
+     SpecMessage.COMMON_PLAY_SEEK.value, {"seconds": 30}),
     ("handle_seek_backward", "go back 30 seconds",
-     "ovos.common_play.seek", {"seconds": -30}),
+     SpecMessage.COMMON_PLAY_SEEK.value, {"seconds": -30}),
 ]
 
 
@@ -85,7 +86,7 @@ def test_intent_of_a_named_session_speaks_only_its_confirmation(
         start_service, handler, utterance, topic, data):
     service = start_service()
     spoken = []
-    service.bus.on("speak", spoken.append)
+    service.bus.on(SpecMessage.SPEAK.value, spoken.append)
 
     _ask(service, handler, utterance, topic, SATELLITE)
 

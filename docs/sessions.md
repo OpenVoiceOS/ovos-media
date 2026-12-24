@@ -46,11 +46,26 @@ Not gated:
 
 The voice skill does not apply the gate. "Turn on shuffle" from a satellite sends `ovos.common_play.shuffle.set` with the session of the satellite. The server-side player ignores the request, and the player of the satellite acts on it when it accepts that session (see [Configuration](#configuration)).
 
-The skill does not know whether the satellite has a player. Without one, nothing changes. The user still hears the confirmation for shuffle and repeat. The like and seek intents speak nothing on success.
+The skill does not know whether the satellite has a player that accepts the request. When no player does, nothing changes:
+
+- Shuffle and repeat: the user still hears the confirmation, for example "shuffle is on".
+- Like and seek: the user hears nothing. A request that works is also silent.
+
+A confirmation with no effect has two possible causes. The satellite has no player, or its player still has `validate_source: true`. For the second cause, set `validate_source` to `false` on the satellite. Do not change it on the server, because the server-side player then acts on the requests of every satellite.
 
 Questions such as "is shuffle on" get the state of the player that answers `ovos.common_play.status`. On a server, that is the server-side player.
 
-`MediaService` always starts the voice skill. When the server and the satellite both run it, both can handle one intent, and a relative seek then moves two times. To prevent this, embed `OCPMediaPlayer` on the satellite in place of `MediaService`. That player speaks no dialogs.
+`MediaService` always starts the voice skill. When the server and the satellite both run it, both can handle one intent. The satellite then gets the request two times, so a relative seek moves two times. The user also gets the speech or the sound of the intent two times.
+
+To prevent this, embed the player alone on the satellite, in place of `MediaService`:
+
+```python
+from ovos_media.player import OCPMediaPlayer
+
+player = OCPMediaPlayer(bus, validate_source=False)
+```
+
+This player has no voice intents and speaks no dialogs, so the server must run the voice skill.
 
 `ovos-media` does not implement the classic `mycroft.audio.service.*` API. The legacy stack answers it, with its own session gate.
 
