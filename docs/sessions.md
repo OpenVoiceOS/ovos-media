@@ -49,7 +49,7 @@ The voice skill does not apply the gate. "Turn on shuffle" from a satellite send
 The skill does not know whether the satellite has a player that accepts the request. When no player does, nothing changes:
 
 - Shuffle and repeat: the user still hears the confirmation, for example "shuffle is on".
-- Like and seek: the user hears nothing. A request that works is also silent.
+- Like, unlike and seek: the user hears nothing. A like or an unlike that works plays a short sound. A seek that works is silent.
 
 A confirmation with no effect has two possible causes. The satellite has no player, or its player still has `validate_source: true`. For the second cause, set `validate_source` to `false` on the satellite. Do not change it on the server, because the server-side player then acts on the requests of every satellite.
 
