@@ -1,6 +1,7 @@
 name: Python Support Matrix
 on:
   push:
+    branches: [dev, master]
   pull_request:
   workflow_dispatch:
 

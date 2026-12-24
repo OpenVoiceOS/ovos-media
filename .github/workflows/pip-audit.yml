@@ -1,6 +1,7 @@
 name: Pip Audit
 on:
   push:
+    branches: [dev, master]
   pull_request:
   workflow_dispatch:
 
