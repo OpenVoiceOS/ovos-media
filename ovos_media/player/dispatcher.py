@@ -228,13 +228,16 @@ class Dispatcher:
                 background_idle = self._background_pending == 0
             if background_idle and self._queue.empty():
                 try:
-                    self.call(lambda: None,
-                              timeout=max(deadline - time.monotonic(), 0.01))
+                    # read on the worker: from here, an empty queue can also
+                    # mean that the worker runs the last command. Pending
+                    # first: the background worker queues its result, then
+                    # counts down
+                    if self.call(lambda: not self._background_pending
+                                 and self._queue.empty(),
+                                 timeout=max(deadline - time.monotonic(), 0.01)):
+                        return True
                 except TimeoutError:
                     return False
-                with self._background_idle:
-                    if self._background_pending == 0 and self._queue.empty():
-                        return True
             threading.Event().wait(0.005)
         return False
 
