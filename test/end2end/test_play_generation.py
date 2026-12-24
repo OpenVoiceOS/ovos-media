@@ -10,7 +10,7 @@ import pytest
 from ovos_bus_client.message import Message
 from ovos_plugin_manager.templates.media import AudioPlayerBackend, PlaybackEvent
 from ovos_utils.fakebus import FakeBus
-from ovos_utils.ocp import MediaState, PlayerState
+from ovos_utils.ocp import MediaState, PlaybackType, PlayerState
 
 from ovos_media.player import OCPMediaPlayer
 
@@ -248,6 +248,27 @@ def test_a_play_on_another_backend_stops_the_old_track(rig):
     rig.send(play("a"))
     rig.send(play("file:///b"))
     assert (rig.web.playing, rig.file.playing) == (None, "file:///b")
+    rig.assert_silent_and_playing("file:///b")
+
+
+def test_an_audio_fallback_stops_the_old_video(rig):
+    """No video backend plays the second uri, so its sound plays as audio."""
+    screen = Backend(rig.bus, "screen", "http")
+    service = rig.player.video_service
+    service.services = [screen]
+    screen.bind_event_reporter(partial(service._handle_backend_event, screen))
+    video = {"title": "t", "playback": PlaybackType.VIDEO}
+    rig.send(Message("ovos.common_play.play",
+                     {"media": {**video, "uri": "http://x/a"}}))
+    assert screen.playing == "http://x/a"
+
+    video_at_load = []
+    rig.file.on_load = lambda uri: video_at_load.append(screen.playing)
+    rig.send(Message("ovos.common_play.play",
+                     {"media": {**video, "uri": "file:///b"}}))
+    assert video_at_load == [None]
+    assert (screen.playing, rig.file.playing) == (None, "file:///b")
+    assert rig.player.now_playing.playback == PlaybackType.AUDIO
     rig.assert_silent_and_playing("file:///b")
 
 
