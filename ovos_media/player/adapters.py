@@ -158,16 +158,8 @@ class OPMBackendAdapter(PlayerAdapter):
             current = self.service.current
             self.service.current = None
             self.service._current_uri = None
-        if current is None:
-            return
-        try:
-            current.stop()
-            if self.service.volume_is_low:
-                # no later unduck reaches a backend that is not current
-                self.service.volume_is_low = False
-                current.restore_volume()
-        except Exception as e:
-            LOG.exception(f"Failed to stop inactive {self.namespace} backend: {e}")
+        if current is not None:
+            self.service._stop_backend(current)
 
 
 class SkillPlayerAdapter(PlayerAdapter):

@@ -759,6 +759,12 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
                     adapter.stop(message)
                 except Exception:
                     LOG.exception(f"Failed to stop player {adapter.id}")
+            if self.media_state == MediaState.LOADING_MEDIA \
+                    and self.playback_type != PlaybackType.SKILL:
+                # the stop dropped the stream in extraction, so no backend
+                # reports on it. A skill never reports a media state.
+                self.now_playing.on_end_of_media()
+                self.set_media_state(MediaState.NO_MEDIA)
         self.set_player_state(PlayerState.STOPPED)
         if self._paused_on_duck:
             # restore_volume() does nothing when the volume is not low

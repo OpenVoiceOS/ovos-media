@@ -829,6 +829,15 @@ class BaseMediaService:
     def _stop_backend(self, backend: MediaBackend):
         """Stop a backend that is not current. It reports nothing."""
         try:
+            if self.volume_is_low:
+                # no later unduck reaches this backend. Before the stop: some
+                # devices take a volume only while they play
+                self.volume_is_low = False
+                backend.restore_volume()
+        except Exception as e:
+            LOG.exception(f"Failed to restore the volume of "
+                          f"{backend.__class__.__name__}: {e}")
+        try:
             backend.stop()
         except Exception as e:
             LOG.exception(f"Failed to stop {backend.__class__.__name__}: {e}")
