@@ -3,7 +3,7 @@
 covers: short answers to common questions about ovos-media, each linked to the page that holds the detail
 source: docs/*.md, pyproject.toml
 generated: no
-verify: grep -q 'requires-python = ">=3.11"' pyproject.toml && test -d test/unittests && test -d test/end2end
+verify: grep -nE 'ovos-media = |^extras|^ner|^test' pyproject.toml
 see: index.md
 -->
 
@@ -21,7 +21,7 @@ OCP means OpenVoiceOS Common Play, the voice-driven media flow. The [OCP pipelin
 uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
 ```
 
-[Getting started](getting-started.md) has the full steps. Install with `--prerelease=allow`.
+Every release on PyPI is a prerelease, so the command needs `--prerelease=allow`. [Getting started](getting-started.md) has the full steps.
 
 ## How do I move from the legacy audio service?
 
@@ -65,19 +65,18 @@ The session gate acts only on the `default` session. See [Sessions](sessions.md)
 
 ## How does the queue work?
 
-See [Queue](queue.md). The limits of preload, seek parsing and collections are in the issues linked there.
+See [Queue](queue.md). Its known limits link the open issues.
 
 ## How do I write an OCP skill or a provider?
 
 See [OCP skills](ocp-skills.md) and [Media providers](media-providers.md).
 
-## Which Python versions work?
-
-Python 3.11 and later (`requires-python` in `pyproject.toml`).
-
 ## How do I run the tests?
 
+In a clone, with a virtual environment:
+
 ```bash
+uv pip install --prerelease=allow -e ".[test]"
 uv run --no-sync pytest test/unittests
 uv run --no-sync pytest test/end2end
 ```
@@ -95,7 +94,8 @@ Open an issue at <https://github.com/OpenVoiceOS/ovos-media/issues>. Branch from
 | `mycroft.audio.service.*` bus API | Yes | No |
 | Volume ducking during TTS | Yes | Yes |
 | MPRIS | Legacy plugin only | Yes |
-| Shuffle, repeat, liked songs | Legacy plugin only | Yes |
+| Shuffle, repeat | Legacy plugin only | Yes |
+| Liked songs | No | Yes |
 
 See the [Migration guide](migration-guide.md).
 

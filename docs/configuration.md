@@ -3,7 +3,7 @@
 covers: every media config key that ovos-media reads, with its default and the code that reads it
 source: ovos_media/player/__init__.py:_cfg, ovos_media/media_backends/base.py:load_services, ovos_media/mpris/manager.py, ovos_media/mpris/loop.py, ovos_media/service.py
 generated: no
-verify: for k in autoplay merge_search playback_mode validate_source enable_mpris manage_external_players ignored_players mpris_poll_interval dbus_type autoload_backends; do grep -rq "\"$k\"" ovos_media || exit 1; done; grep -q 'max_entries", 500' ovos_media/service.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/configuration.md').read(), re.S)]"
+verify: python3 docs/check_examples.py
 see: backends.md
 -->
 
@@ -26,7 +26,7 @@ This page lists every key that the daemon reads from the `media` block of the OV
 
 ## Where the daemon reads config
 
-`ovos-config` merges `/etc/mycroft/mycroft.conf` and the user file `~/.config/mycroft/mycroft.conf`, with the user file winning. Put the `media` block in the user file. An `ovos.conf` file does not hold settings: it only changes the base folder and the file name that `ovos-config` uses.
+`ovos-config` merges `/etc/mycroft/mycroft.conf` and the user file `~/.config/mycroft/mycroft.conf`, with the user file winning. Put the `media` block in the user file. The environment variables `OVOS_CONFIG_BASE_FOLDER` and `OVOS_CONFIG_FILENAME` change the folder name and the file name.
 
 `OCPMediaPlayer.__init__` reads the `media` block once into `self.ocp_config`. Some keys are read again on every use (`OCPMediaPlayer._cfg`), so a change to the file takes effect without a restart. Other keys are read once at start-up. The tables name the kind of each key.
 
@@ -91,14 +91,14 @@ The `module` value is the entry-point name of the plugin, which differs from its
 
 | Key | Type | Default | Kind | Effect |
 | :--- | :--- | :--- | :--- | :--- |
-| `autoplay` | bool | `true` | live | Advance to the next track when a track ends, and after a backend reports `INVALID_MEDIA`. With `false`, the player stops at the end of a track. A stream that fails validation before any backend runs moves on after 3 seconds even with `false`. |
+| `autoplay` | bool | `true` | live | Advance to the next track when a track ends, and after a backend reports `INVALID_MEDIA`. With `false`, the player stops at the end of a track. A stream that fails validation before any backend runs moves on after 3 seconds even with `false` ([#263](https://github.com/OpenVoiceOS/ovos-media/issues/263)). |
 | `merge_search` | bool | `true` | start-up | Append the search results of the last request to the user queue (without duplicate URIs) when the player looks for the next track. See [Queue](queue.md#the-merged-queue). |
 | `playback_mode` | string or enum | unset | start-up | `FORCE_AUDIO` (or `PlaybackMode.FORCE_AUDIO`) plays every track on an audio backend. No other value changes routing. An unknown string logs a warning. |
 | `validate_source` | bool | `true` | live | Act only on the `default` session. See [Sessions](sessions.md). |
 
 ## Play history
 
-The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`) after the stream of the track validated and before the backend starts to play. A stream that fails validation never enters the history. A track that validates but then fails to load or play is recorded. The store backs the two history collections. When the store holds `max_entries` URIs, it evicts the least-played, oldest entries first. It spares the most recent plays.
+The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`) after the stream of the track validated and before the backend starts to play. A stream that fails validation never enters the history. A track that validates but then fails to load or play is recorded ([#262](https://github.com/OpenVoiceOS/ovos-media/issues/262)). The store keeps the extracted stream address, not the requested URI ([#322](https://github.com/OpenVoiceOS/ovos-media/issues/322)). The store backs the two history collections. When the store holds `max_entries` URIs, it evicts the least-played, oldest entries first. It spares the most recent plays.
 
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |
@@ -119,7 +119,7 @@ The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`
 
 ## Providers
 
-The `media_providers` key is not read by `ovos-media`. The OCP pipeline plugin ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) loads providers in its own process. [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager) (`load_media_providers`) reads the mapping `media_providers.<entry-point name>` and skips a provider whose block sets `"enabled": false`. Any other key goes to the provider as its `config`. The pipeline plugin also accepts `media_providers.enabled: false` in its own config to turn off every in-process provider (`ocp_pipeline/opm.py`, `_load_media_providers`).
+The `media_providers` key is not read by `ovos-media`. The OCP pipeline plugin ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) loads providers in its own process. [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager) (`load_media_providers`) reads the mapping `media_providers.<entry-point name>` and skips a provider whose block sets `"enabled": false`. Any other key goes to the provider as its `config`. When the config block of the pipeline plugin has its own `media_providers` mapping, the loader gets that mapping instead of the top-level one. `media_providers.enabled: false` in the same place turns off every in-process provider (`ocp_pipeline/opm.py`, `_load_media_providers`).
 
 ```json
 {
@@ -160,4 +160,4 @@ The `media_providers` key is not read by `ovos-media`. The OCP pipeline plugin (
 This file prefers VLC for audio and video, scans external MPRIS players every two seconds, and keeps the default history.
 
 ---
-[← Getting started](getting-started.md) · [Home](index.md) · [Backends →](backends.md)
+[← Voice commands](voice-commands.md) · [Home](index.md) · [Backends →](backends.md)

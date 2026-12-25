@@ -3,7 +3,7 @@
 covers: how ovos-media exports itself over MPRIS, reflects and manages external players, and the config keys that control it
 source: ovos_media/mpris/__init__.py, ovos_media/mpris/exporter.py, ovos_media/mpris/manager.py, ovos_media/mpris/loop.py, ovos_media/player/__init__.py:set_external_now_playing
 generated: no
-verify: grep -q "BUS_NAME = 'org.mpris.MediaPlayer2.OCP'" ovos_media/mpris/exporter.py && grep -q 'def set_external_now_playing' ovos_media/player/__init__.py && grep -q '"enable_mpris", True' ovos_media/player/__init__.py
+verify: python3 docs/check_examples.py
 see: migration-guide.md
 -->
 
@@ -120,6 +120,10 @@ With `manage_external_players: true`, `ExternalPlayerManager` scans the session 
 
 - `CanSeek` and `CanPause` follow the routing table in `ovos_media/player/roster.py`, not a fixed answer.
 - Variable playback speed is not exposed.
+- A signal of any external player changes the state of the track that OCP plays ([#349](https://github.com/OpenVoiceOS/ovos-media/issues/349)).
+- An external player that the poll finds does not stop the track that OCP plays ([#344](https://github.com/OpenVoiceOS/ovos-media/issues/344)).
+- An external player that quits stays the current track ([#352](https://github.com/OpenVoiceOS/ovos-media/issues/352)).
+- A `Seek` on a `can_seek` skill that reports no position jumps to the offset ([#320](https://github.com/OpenVoiceOS/ovos-media/issues/320)).
 - A player that exits and starts again between two scans keeps its name on the bus. After three failed queries, that name stays out until a scan does not find it.
 - `ovos_media/mpris/loop.py` patches `dbus_next` at import time (`patch_dbus_next`) to ignore malformed introspection XML from some players.
 

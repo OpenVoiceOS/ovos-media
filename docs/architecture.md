@@ -3,7 +3,7 @@
 covers: the layers of the ovos-media daemon, its execution model, state machine and voice front-end
 source: ovos_media/service.py, ovos_media/player/__init__.py, ovos_media/player/dispatcher.py, ovos_media/skill.py, ovos_media/catalog/
 generated: no
-verify: for f in service.py skill.py player/dispatcher.py player/queue.py player/tree.py player/now_playing.py player/roster.py player/adapters.py player/streams.py bus/api.py bus/schemas.py catalog/catalog.py catalog/likes.py catalog/history.py catalog/keywords.py mpris/loop.py mpris/exporter.py mpris/manager.py; do test -f ovos_media/$f || exit 1; done
+verify: python3 docs/check_examples.py
 see: bus-api.md
 -->
 
@@ -50,7 +50,7 @@ No `TrackState` value means paused. Pause lives in `PlayerState`.
 
 ## The voice front-end
 
-`MediaService` builds one real skill, `OCPVoiceSkill` (`ovos_media/skill.py`). It is the only part of the daemon that speaks. It owns the media intents, the liked-songs search and every dialog. Playback code never calls `speak_dialog`. When a track fails, a queue ends or no backend exists, the player asks its catalog to announce a dialog, and the skill speaks it. A player without the skill stays silent. Intent and dialog files exist for `en-us` and `da-dk` (`ovos_media/locale/`).
+`MediaService` builds one real skill, `OCPVoiceSkill` (`ovos_media/skill.py`). It is the only part of the daemon that speaks. It owns the media intents, the liked-songs search and every dialog. Playback code never calls `speak_dialog`. When a track fails, a queue ends or no backend exists, the player asks its catalog to announce a dialog, and the skill speaks it. A player without the skill stays silent. [Voice commands](voice-commands.md) lists the intents, their answers and the languages.
 
 Every intent that changes player state checks the session first, with the same `is_default_session()` call as the bus handlers. On another session, the skill speaks `cannot_control_device`. Read-only queries are not gated.
 
@@ -64,8 +64,6 @@ Every intent that changes player state checks the session first, with the same `
 | Repeat on, repeat off | Emits `repeat.set` with no mode (repeat the queue) or `repeat.unset`. |
 | Repeat this song | Emits `repeat.set` with `{"mode": "track"}`. |
 | Skip forward, skip back | Reads a length of time from the utterance and emits `ovos.common_play.seek` with positive or negative `seconds`. |
-
-The seek amount is the first length of time in the utterance, which chronologia reads in the language of the session: "a minute and a half" seeks 90 seconds and "to minutter" seeks 120. A whole number without a unit counts seconds. An utterance without an amount seeks 10 seconds, and so does a length below one second. The intent sets the direction, so "go back minus 30 seconds" moves back. A fraction counts only as part of a length: "half a minute" seeks 30 seconds, and "the second half" seeks the default 10 seconds.
 
 ## Execution model
 

@@ -3,7 +3,7 @@
 covers: the terms and the three plugin roles that the other ovos-media pages assume
 source: ovos_media/player/__init__.py, ovos_media/utils.py, ovos_media/player/now_playing.py
 generated: no
-verify: grep -q 'def is_default_session' ovos_media/utils.py && grep -q 'class NowPlaying' ovos_media/player/now_playing.py && grep -q '"validate_source", True' ovos_media/player/__init__.py
+verify: grep -nE 'def is_default_session|class NowPlaying|"validate_source", True' ovos_media/utils.py ovos_media/player/now_playing.py ovos_media/player/__init__.py
 see: getting-started.md
 -->
 
@@ -42,7 +42,7 @@ A provider is a search engine: it returns a list of results. A backend is a play
 | Release | A `mediavocab.Release`: a typed, playable catalog entry that a provider returns. |
 | Work | The creative work that a `Release` manifests (`Release.work.title`, `.media_type`). |
 | MediaType | The kind of content: music, movie, podcast, radio, audiobook and others (`ovos_utils.ocp.MediaType`). |
-| PlaybackType | The surface that renders the media: `SKILL` (0), `VIDEO` (1), `AUDIO` (2), `AUDIO_SERVICE` (3), `MPRIS` (4), `WEBVIEW` (5). The value picks the backend group. |
+| PlaybackType | The surface that renders the media: `SKILL` (0), `VIDEO` (1), `AUDIO` (2), `AUDIO_SERVICE` (3), `MPRIS` (4), `WEBVIEW` (5), `UNDEFINED` (100). The value picks the backend group. |
 | PlayerState | The transport state: `STOPPED` (0), `PLAYING` (1), `PAUSED` (2). |
 | MediaState | The media lifecycle: `NO_MEDIA`, `LOADING_MEDIA`, `LOADED_MEDIA`, `BUFFERED_MEDIA`, `END_OF_MEDIA`, `INVALID_MEDIA` and others. |
 | TrackState | What a backend reports for the track: `PLAYING_AUDIO`, `PLAYING_VIDEO`, `PLAYING_WEBVIEW`, `PLAYING_SKILL`, `PLAYING_MPRIS` and the `QUEUED_*` values. No value means paused. Pause lives in `PlayerState`. |

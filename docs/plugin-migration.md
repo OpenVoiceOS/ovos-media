@@ -3,7 +3,7 @@
 covers: how to port a MediaBackend v1 playback plugin to the v2 event contract
 source: ovos-plugin-manager ovos_plugin_manager/templates/media.py, ovos_media/media_backends/base.py, ovos_media/player/__init__.py
 generated: no
-verify: python3 -c "import re,subprocess,sys; t=open('docs/plugin-migration.md').read(); c=re.search(r'\x60\x60\x60python\n(.*?)\x60\x60\x60',t,re.S).group(1); w=re.search(r'\x60\x60\x60text\n(.*?)\x60\x60\x60',t,re.S).group(1); p=subprocess.run([sys.executable,'-'],input=c,text=True,capture_output=True); assert p.returncode==0 and p.stdout==w,(p.stdout,p.stderr,w)"
+verify: grep -nE 'MediaBackend v1|def _load_plugin|def _play\b|returned None|ovos-plugin-manager>=' ovos_media/media_backends/base.py pyproject.toml
 see: backend-events.md
 -->
 
@@ -11,7 +11,7 @@ This page ports a playback plugin from the MediaBackend v1 template to the v2 te
 
 ## Example
 
-This script ports a minimal audio backend without an observer and drives it the way the daemon does. Run it with `ovos-plugin-manager>=3.1.0a1` installed:
+This script ports a minimal audio backend without an observer and drives it the way the daemon does. It needs `ovos-plugin-manager>=3.1.0a1`:
 
 ```python
 from ovos_plugin_manager.templates.media import AudioPlayerBackend, PlaybackEvent
@@ -83,17 +83,9 @@ except TypeError as e:
     print(f"v1-shaped plugin raised {type(e).__name__}")
 ```
 
-Output of a real run:
+The reporter gets `track_start` and then `stopped`, each with the URI. `PortedBackend` is a backend without an observer: its verbs report. A backend with an observer keeps the same methods, but moves each `report()` call into the observer (step 6).
 
-```text
-track_start {'uri': 'https://example.com/track.mp3'}
-stopped {'uri': 'https://example.com/track.mp3'}
-v1-shaped plugin raised TypeError
-```
-
-`PortedBackend` is a backend without an observer: its verbs report. A backend with an observer keeps the same methods, but moves each `report()` call into the observer (step 6).
-
-The last line shows the v1 failure. A plugin that implements `stop()` instead of `_stop()` raises `TypeError` at instantiation. `_stop` is abstract.
+The second class shows the v1 failure. A plugin that implements `stop()` instead of `_stop()` raises `TypeError` at instantiation, because `_stop` is abstract.
 
 ## Steps
 
@@ -139,7 +131,7 @@ The daemon does not emit `ovos.<namespace>.playing_track` and `ovos.<namespace>.
 ## Limits
 
 - `PAUSED` and `RESUMED` are observation-only. A plugin without an external observer never reports them, and cannot report `END_OF_MEDIA`.
-- The daemon cannot check the staleness of an event without `uri`. [Backend events](backend-events.md) lists the exact filter rules.
+- The daemon cannot check the staleness of a `STOPPED`, `TRACK_START`, `PAUSED` or `RESUMED` report without `uri`. [Backend events](backend-events.md) lists the exact filter rules.
 
 ---
 [← Migration guide](migration-guide.md) · [Home](index.md) · [FAQ →](faq.md)

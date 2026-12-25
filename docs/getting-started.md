@@ -3,7 +3,7 @@
 covers: how to install ovos-media, enable it, start it and make a first playback on the bus
 source: ovos_media/__main__.py, ovos_media/service.py, ovos_media/bus/api.py, ovos_media/player/handlers.py:handle_play_request, pyproject.toml
 generated: no
-verify: grep -q 'ovos.common_play.play' ovos_media/bus/api.py && grep -q 'ovos-media = "ovos_media.__main__:main"' pyproject.toml && grep -q '"announce_end"' ovos_media/player/__init__.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/getting-started.md').read(), re.S)]"
+verify: python3 docs/check_examples.py
 see: configuration.md
 -->
 
@@ -34,7 +34,7 @@ The daemon then emits `ovos.common_play.media.state` (`LOADED_MEDIA`), `ovos.com
 
 ### 1. Install
 
-Install with `--prerelease=allow`. The daemon needs v2 backend plugins:
+Every release of `ovos-media` on PyPI is a prerelease, so install with `--prerelease=allow`. The daemon needs v2 backend plugins:
 
 ```bash
 uv pip install --prerelease=allow ovos-media
@@ -43,7 +43,7 @@ uv pip install --prerelease=allow ovos-media-plugin-vlc
 
 Install at least one audio backend. Other backends that install with this daemon are [`ovos-media-plugin-cli`](https://github.com/OpenVoiceOS/ovos-media-plugin-cli), [`ovos-media-plugin-mpv`](https://github.com/OpenVoiceOS/ovos-media-plugin-mpv), [`ovos-media-plugin-spotify`](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify) and [`ovos-media-plugin-chromecast`](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast). The daemon requires the MediaBackend v2 contract, which ships in `ovos-plugin-manager>=3.1.0a1` (`pyproject.toml`). A v1 plugin fails to load with a logged error that names the upgrade.
 
-[`ovos-media-plugin-vlc`](https://github.com/OpenVoiceOS/ovos-media-plugin-vlc) wraps `python-vlc`, which needs the native `libvlc` library. A missing `libvlc` raises no install error. At start-up the daemon logs `Failed to load ovos-media-audio-plugin-vlc` with a traceback, and no audio backend is available. Install the system package as well, for example `apt install vlc`, or `libvlc5` on distros that split the runtime from the dev headers.
+[`ovos-media-plugin-vlc`](https://github.com/OpenVoiceOS/ovos-media-plugin-vlc) wraps `python-vlc`, which needs the native `libvlc` library. A missing `libvlc` raises no install error. The plugin then fails to import: at start-up `ovos-plugin-manager` logs `Failed to load plugin entry point` for it, and the daemon does not have that backend. Install the system package too, for example `apt install vlc`.
 
 For development, install the clone in editable mode:
 
@@ -113,6 +113,8 @@ Without `ovos-core`, send the request yourself, as in the example above. The han
 
 `media_type` and `playback` are the integer values of `ovos_utils.ocp.MediaType` and `PlaybackType`. `MediaType.AUDIO` is 1, `MUSIC` is 2, `VIDEO` is 3 and `PODCAST` is 6. `PlaybackType.VIDEO` is 1, `AUDIO` is 2 and `WEBVIEW` is 5. A `uri` must be a non-empty string. At playback the daemon accepts a stream that starts with `http`, `file` or `/`, or with a scheme that a loaded backend claims through `supported_uris()`.
 
+Set `playback` on each entry. An entry without it plays nothing and reports no error ([#353](https://github.com/OpenVoiceOS/ovos-media/issues/353)).
+
 A play request always replaces the queue. A later `ovos.common_play.playlist.set` replaces it again. To play one track inside a larger queue, send the whole list in `playlist`.
 
 ### 5. Check that the daemon is alive
@@ -149,7 +151,7 @@ echo '{"enable_old_audioservice": false}' > "$XDG_CONFIG_HOME/mycroft/mycroft.co
 ovos-media
 ```
 
-The liked-songs file (`OCP_liked_songs.json`) and the play-history file (`OCP_play_history.json`) live under the XDG cache directory (`json_database.JsonStorageXDG`, which reads `XDG_CACHE_HOME`). Set `XDG_CACHE_HOME` too for a full isolation.
+The liked-songs file (`OCP_liked_songs.json`) and the play-history file (`OCP_play_history.json`) live under the XDG cache directory (`json_database.JsonStorageXDG`, which reads `XDG_CACHE_HOME`). Set `XDG_CACHE_HOME` too for a full isolation. A tool that empties the cache removes the liked songs, and a damaged liked-songs file is overwritten ([#324](https://github.com/OpenVoiceOS/ovos-media/issues/324)).
 
 ## Reference
 
@@ -159,9 +161,5 @@ The dependency list is in [`pyproject.toml`](../pyproject.toml). The daemon need
 
 The optional `ner` extra adds `ahocorasick_ner`. It is not a speed-up. Without it, the local keyword matcher is off, and a search by name in the liked songs or the play history ("play my liked songs") finds nothing. The OCP pipeline still learns the keywords over the bus (`ovos_media/catalog/keywords.py`).
 
-### Python version
-
-`requires-python = ">=3.11"` in `pyproject.toml`.
-
 ---
-[← The media system](ecosystem.md) · [Home](index.md) · [Configuration →](configuration.md)
+[← The media system](ecosystem.md) · [Home](index.md) · [Voice commands →](voice-commands.md)

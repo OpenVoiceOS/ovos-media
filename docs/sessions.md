@@ -3,7 +3,7 @@
 covers: why ovos-media acts only on the default session, which topics the gate covers, and how to turn it off
 source: ovos_media/utils.py:is_default_session, ovos_media/bus/api.py, ovos_media/player/__init__.py:validate_source, ovos_media/service.py
 generated: no
-verify: grep -q 'def is_default_session' ovos_media/utils.py && grep -q 'gated=True' ovos_media/bus/api.py && grep -q '"validate_source", True' ovos_media/player/__init__.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/sessions.md').read(), re.S)]"
+verify: python3 docs/check_examples.py
 see: mpris.md
 -->
 
@@ -34,7 +34,7 @@ A session value that is not a JSON object (a malformed container) fails the gate
 
 | Gated | Topics |
 | :--- | :--- |
-| Player | `ovos.common_play.play`, `.pause`, `.play_pause`, `.resume`, `.stop`, `.next`, `.previous`, `.seek`, `.set_track_position`, `.playlist.set`, `.playlist.queue`, `.playlist.clear`, `.shuffle.*`, `.repeat.*`, `.duck`, `.unduck`, `.cork`, `.uncork`, `.like`, `.unlike`, `ovos.audio.output.started`, `ovos.audio.output.ended`, `recognizer_loop:record_begin`, `recognizer_loop:record_end`, `ovos.utterance.handled` |
+| Player | `ovos.common_play.play`, `.pause`, `.play_pause`, `.resume`, `.stop`, `.next`, `.previous`, `.seek`, `.set_track_position`, `.playlist.set`, `.playlist.queue`, `.playlist.clear`, `.search.populate`, `.shuffle.*`, `.repeat.*`, `.duck`, `.unduck`, `.cork`, `.uncork`, `.like`, `.unlike`, `ovos.audio.output.started`, `ovos.audio.output.ended`, `recognizer_loop:record_begin`, `recognizer_loop:record_end`, `ovos.utterance.handled` |
 | `NowPlaying` | `ovos.common_play.play` (`handle_external_play`), so that a non-default play does not change the local current-track metadata |
 
 Not gated:
@@ -42,7 +42,7 @@ Not gated:
 - The read-only queries: `status`, `track_info`, `get_track_length`, `get_track_position`, `list_backends`, `SEI.get`, `disambiguation`, `likes` and `collection`. They reply to the asker, so a server-side pipeline can read the state.
 - `mycroft.stop`, backend state messages (`media.state`, `track.state`), `ovos.common_play.mpris.now_playing`, and the skill announcements.
 
-The voice skill applies the same gate to its intents that change the state. See [Architecture](architecture.md#the-voice-front-end).
+The voice skill applies the same gate to its intents that change the state. On a named session, these intents send no control request ([#370](https://github.com/OpenVoiceOS/ovos-media/issues/370)). See [Voice commands](voice-commands.md#sessions).
 
 `ovos-media` does not implement the classic `mycroft.audio.service.*` API. The legacy stack answers it, with its own session gate.
 

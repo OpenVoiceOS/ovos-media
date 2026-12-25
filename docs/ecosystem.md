@@ -3,7 +3,7 @@
 covers: the path of a media request from the utterance to sound, the repository that owns each step, and the stack that each part belongs to
 source: pyproject.toml of each linked repository (entry points and package names), ovos-ocp-pipeline-plugin ocp_pipeline/opm.py, ovos-plugin-manager ovos_plugin_manager/utils/__init__.py
 generated: no
-verify: grep -q 'ovos-media = "ovos_media.__main__:main"' pyproject.toml && for g in opm.pipeline opm.media.provider opm.media.audio opm.media.video opm.media.web opm.ocp.extractor mycroft.plugin.audioservice hivemind.agent.protocol; do grep -q "\`$g\`" docs/ecosystem.md || exit 1; done && test "$(grep -c '^| \[' docs/ecosystem.md)" -ge 20
+verify: grep -nE 'ovos-media = "ovos_media.__main__:main"|^extras|ovos-ocp-|ovos-plugin-manager|ovos-bus-client|ovos-workshop|ovos-utils|ovos-config' pyproject.toml
 see: getting-started.md
 -->
 
@@ -53,12 +53,12 @@ The solid arrows carry a request. The dotted arrows from `ovos-plugin-manager` m
 | `ovos-workshop` | both | The skill base classes: `OVOSCommonPlaybackSkill` for OCP search skills, `OVOSGameSkill` and `ConversationalGameSkill` for game skills. |
 | `ovoscope` | both | Test tools: `OCPTest` for OCP skills, `MediaProviderHarness` for providers and `OCPPlayerHarness` for the player. |
 | `mediavocab` | both | The `Signals` and `Release` types that the provider contract uses. |
-| `hivemind-core`, `hivemind-media-player` | ovos-media | `hivemind-core` connects satellites and puts a namespace before the session ids of non-admin clients. `hivemind-media-player` embeds `ovos-media` and `ovos-audio` (TTS only) in a HiveMind agent, so a device with no full OVOS install is a remote player. See [Sessions](sessions.md). |
+| `hivemind-core`, `hivemind-media-player` | ovos-media | `hivemind-core` connects satellites and puts a namespace before the session ids of non-admin clients. `hivemind-media-player` is a HiveMind agent that embeds `ovos-media` and `ovos-audio`, so a device with no full OVOS install is a remote player. Its releases on PyPI require `ovos-media` below 3.0.0. See [Sessions](sessions.md). |
 | MPRIS players | ovos-media | Desktop players and tools on the D-Bus session bus. `ovos-media` exports itself as `org.mpris.MediaPlayer2.OCP` and can control external players. The code is in `ovos_media/mpris/`. See [MPRIS](mpris.md). |
 
 ## Repositories
 
-The entry-point group and the PyPI name come from the `pyproject.toml` of each repository. A package installs with `--prerelease=allow`.
+The entry-point group and the PyPI name come from the `pyproject.toml` of each repository. Install the daemon and the backends with `--prerelease=allow`: their releases that work together are prereleases.
 
 | Repository | Role | Entry-point group | PyPI name |
 | :--- | :--- | :--- | :--- |

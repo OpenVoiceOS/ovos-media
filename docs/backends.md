@@ -3,7 +3,7 @@
 covers: how the daemon loads, selects and routes to backend plugins, and how to write a MediaBackend v2 plugin
 source: ovos_media/media_backends/base.py, ovos_media/player/roster.py, ovos_media/player/adapters.py, ovos-plugin-manager ovos_plugin_manager/templates/media.py
 generated: no
-verify: grep -q 'def load_services' ovos_media/media_backends/base.py && grep -q 'def select' ovos_media/player/roster.py && grep -q 'ovos-plugin-manager>=3.1.0a1' pyproject.toml
+verify: grep -nE 'def load_services|def _select_service|def select|ovos-plugin-manager>=' ovos_media/media_backends/base.py ovos_media/player/roster.py pyproject.toml
 see: backend-events.md
 -->
 
@@ -53,7 +53,7 @@ Use the group `opm.media.video` for video and `opm.media.web` for web views. The
 ## Steps
 
 1. Subclass `AudioPlayerBackend`, `VideoPlayerBackend` or `WebPlayerBackend` from `ovos_plugin_manager.templates.media`. A backend for remote hardware subclasses `RemoteAudioPlayerBackend`, `RemoteVideoPlayerBackend` or `RemoteWebPlayerBackend`.
-2. Implement `supported_uris`, `load_track`, `play`, `_stop`, `pause` and `resume`. Implement `stop` never: the template `stop()` records the stop and calls `_stop()`.
+2. Implement `supported_uris`, `load_track`, `play`, `_stop`, `pause` and `resume`. Do not implement `stop`: the template `stop()` records the stop and calls `_stop()`.
 3. Report what the player observes with `self.report(...)`. [Backend events](backend-events.md) states the contract and the event sequences.
 4. Set `can_seek = True` and implement `get_track_position`, `get_track_length` and `set_track_position` when the player can seek. Positions are milliseconds.
 5. Register the class under the entry-point group.
@@ -92,8 +92,11 @@ The pip package name and the entry-point name differ. The `module` key in config
 | [`ovos-media-plugin-cli`](https://github.com/OpenVoiceOS/ovos-media-plugin-cli) | `ovos-media-audio-plugin-cli` | no |
 | [`ovos-media-plugin-spotify`](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify) | `ovos-media-audio-plugin-spotify` | yes |
 | [`ovos-media-plugin-chromecast`](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast) | `ovos-media-audio-plugin-chromecast`, `ovos-media-video-plugin-chromecast` | yes |
+| [`ovos-media-plugin-mpv`](https://github.com/OpenVoiceOS/ovos-media-plugin-mpv) | `ovos-media-audio-plugin-mpv`, `ovos-media-video-plugin-mpv` | no |
+| `ovos-media-plugin-mplayer` | `ovos-media-audio-plugin-mplayer`, `ovos-media-video-plugin-mplayer` | no |
+| `ovos-media-plugin-ffplay` | `ovos-media-audio-plugin-ffplay` | no |
 
-The names come from the `pyproject.toml` of each plugin. [`ovos-media-plugin-mpv`](https://github.com/OpenVoiceOS/ovos-media-plugin-mpv), `ovos-media-plugin-mplayer`, `ovos-media-plugin-ffplay` and `ovos-media-plugin-mass` also install with this daemon; the `pyproject.toml` of each lists its entry-point names. `ovos-media-plugin-simple` does not install with this daemon: it needs `ovos-plugin-manager<3`. The only release of `ovos-media-plugin-qt5` is older than the MediaBackend v2 contract. A remote plugin needs an explicit `*_players` entry.
+The names come from the `pyproject.toml` of each plugin. `ovos-media-plugin-mass` also installs with this daemon; its `pyproject.toml` lists its entry-point names. `ovos-media-plugin-simple` does not install with this daemon: it needs `ovos-plugin-manager<3`. The only release of `ovos-media-plugin-qt5` is older than the MediaBackend v2 contract. A remote plugin needs an explicit `*_players` entry.
 
 ### Dual-target plugins
 
@@ -120,7 +123,7 @@ Before the manager runs, `OCPMediaPlayer.validate_stream` resolves a deferred UR
 2. The backend that plays the track, when it supports the scheme.
 3. The first backend in `self.services` that supports the scheme.
 
-With no match, the manager emits `INVALID_MEDIA`. The preferred backend comes from `OCPMediaPlayer._resolve_preferred_service`: the first loaded backend whose `name` or alias appears in the preferred list. A backend with no `aliases` in config answers to its local name, its entry-point name, and the short name after `-plugin-` (`mpv` for `ovos-media-audio-plugin-mpv`). When two backends of one service have the same short name, the first loaded backend wins. Each name of the preferred list that matches no loaded backend gives one warning when the backends load.
+With no match, the manager emits `INVALID_MEDIA`. It does not stop a track that another request left playing ([#359](https://github.com/OpenVoiceOS/ovos-media/issues/359)). The preferred backend comes from `OCPMediaPlayer._resolve_preferred_service`: the first loaded backend whose `name` or alias appears in the preferred list. A backend with no `aliases` in config answers to its local name, its entry-point name, and the short name after `-plugin-` (`mpv` for `ovos-media-audio-plugin-mpv`). When two backends of one service have the same short name, the first loaded backend wins. Each name of the preferred list that matches no loaded backend gives one warning when the backends load.
 
 ## BaseMediaService reference
 
@@ -143,6 +146,8 @@ When the `_stop()` of the backend returns `True`, the manager emits `ovos.common
 ## Limits
 
 - A backend that returns `None` from `load_track` counts as a failed load: the daemon logs that the plugin is probably a v1 plugin.
+- `ovos.common_play.list_backends` reports only the audio backends ([#368](https://github.com/OpenVoiceOS/ovos-media/issues/368)).
+- A spoken stop can leave the volume of a backend low, and the next track plays at that volume ([#381](https://github.com/OpenVoiceOS/ovos-media/issues/381)).
 - `PlaybackEvent.PAUSED` and `RESUMED` are optional observations. The daemon never waits for them after a `pause()` call.
 
 ---

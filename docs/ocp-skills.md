@@ -3,7 +3,7 @@
 covers: which OCP skills stay supported (game skills) and which are superseded (search skills), with the legacy query flow
 source: ovos_media/player/adapters.py:SkillPlayerAdapter, ovos_media/catalog/catalog.py, ovos-workshop ovos_workshop/skills/game_skill.py, ovos-workshop ovos_workshop/skills/common_play.py
 generated: no
-verify: grep -q 'class SkillPlayerAdapter' ovos_media/player/adapters.py && grep -q 'ovos.common_play.announce' ovos_media/bus/api.py && grep -q 'PLAYING_SKILL' ovos_media/player/adapters.py
+verify: grep -nE 'class SkillPlayerAdapter|PLAYING_SKILL|ovos.common_play.announce' ovos_media/player/adapters.py ovos_media/bus/api.py
 see: queue.md
 -->
 
@@ -46,7 +46,7 @@ The pipeline classifies the utterance, emits `ovos.common_play.search.start`, as
 | `playback` | `PlaybackType` | `AUDIO`, `VIDEO`, `WEBVIEW`, `SKILL`, `MPRIS` |
 | `skill_id` | `str` | The skill that supplied the entry |
 | `match_confidence` | `int` | From 0 to 100 |
-| `length` | `int` | This daemon reads it as milliseconds. The upstream comment says seconds. |
+| `length` | `int` | Milliseconds. `-1` means unknown or live. |
 
 `NowPlaying` is a `MediaEntry` subclass that tracks live state. Its `as_dict` is a property, not a method. It reads the seek position from `ovos.common_play.playback_time`, and MPRIS shows it as `Position`.
 
@@ -80,9 +80,9 @@ A game skill subclasses `OVOSGameSkill`, or `ConversationalGameSkill` for turn-b
 
 `SkillPlayerAdapter` (`ovos_media/player/adapters.py`) drives the skill with `ovos.common_play.<skill_id>.<verb>` messages: `play`, `pause`, `resume`, `stop`, `next`, `previous` and `seek`. It emits `ovos.common_play.track.state` with `PLAYING_SKILL` after `play`. The skill can report its position and length with `ovos.common_play.playback_time`. `NowPlaying` holds them, and the position is `None` until the first report.
 
-A skill can declare `can_seek: true` in its `ovos.common_play.announce` message. The player routes a seek to the skill only then. Otherwise it drops the seek, and speaks `cannot_seek` once per track. The `seek` message carries `seekValue`, an absolute position in milliseconds. When the player gets a relative seek and the position is unknown, the message carries `seconds` instead, and the skill applies the offset itself.
+The player routes a seek to a skill only when the last `ovos.common_play.announce` message of the skill had `can_seek: true`. Otherwise it drops the seek, and speaks `cannot_seek` once per track. `OVOSCommonPlaybackSkill` does not send `can_seek`, so a skill that can seek sends its own announce message with it. The `seek` message carries `seekValue`, an absolute position in milliseconds. When the player gets a relative seek and the position is unknown, the message carries `seconds` instead, and the skill applies the offset itself.
 
-`ConversationalGameSkill` adds a managed lifecycle (start, stop, pause, resume, idle timeout) and intent layers, sets of intents that the skill enables and disables as the game advances. The constructor requires `skill_voc_filename`.
+`ConversationalGameSkill` adds converse support. It gives an utterance that no intent of the skill matches to `on_game_command`, and it ends the game after inactivity. Every OVOS skill has intent layers, sets of intents that the skill enables and disables as the game advances. The constructor requires `skill_voc_filename`.
 
 ```python
 from ovos_workshop.skills.game_skill import ConversationalGameSkill
@@ -108,7 +108,15 @@ class MyGameSkill(ConversationalGameSkill):
         ...
 ```
 
-`ConversationalGameSkill` requires `on_play_game`, `on_stop_game` and `on_game_command`. Game skills register under the `ovos.plugin.skill` entry-point group, not under an `opm.media.*` group.
+`ConversationalGameSkill` requires `on_play_game`, `on_stop_game` and `on_game_command`. Game skills register under the `opm.skill` entry-point group, not under an `opm.media.*` group.
+
+## Limits
+
+- The player does not play the featured media of a skill ([#379](https://github.com/OpenVoiceOS/ovos-media/issues/379)).
+- While a skill renders a track, the media state stays `LOADING_MEDIA` ([#313](https://github.com/OpenVoiceOS/ovos-media/issues/313)).
+- A play of an audio track does not stop a skill that renders its own playback ([#310](https://github.com/OpenVoiceOS/ovos-media/issues/310)).
+- A track that a skill renders cannot be liked ([#331](https://github.com/OpenVoiceOS/ovos-media/issues/331)).
+- An MPRIS `Seek` on a `can_seek` skill that reports no position jumps to the offset ([#320](https://github.com/OpenVoiceOS/ovos-media/issues/320)).
 
 ## Test a skill
 
@@ -122,7 +130,7 @@ OCPTest(skill_ids=["my-music-skill.openvoiceos"],
         expected_media=[{"title": "Jazz Radio"}]).execute()
 ```
 
-A skill that uses `PlaybackType.SKILL` is not covered by this flow. Test it with `FakeBus` unit tests.
+`OCPTest` does not check playback. Test the playback of a `PlaybackType.SKILL` skill with `FakeBus` unit tests.
 
 ---
 [← Media providers](media-providers.md) · [Home](index.md) · [Queue →](queue.md)

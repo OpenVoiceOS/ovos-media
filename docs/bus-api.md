@@ -3,7 +3,7 @@
 covers: every MessageBus topic that ovos-media subscribes to or emits, with the handler and the session gate
 source: ovos_media/bus/api.py, ovos_media/bus/schemas.py, ovos_media/player/__init__.py, ovos_media/media_backends/base.py
 generated: no
-verify: n=0; for t in $(grep -o 'BusHandler("[^"]*"' ovos_media/bus/api.py | cut -d'"' -f2 | sort -u); do grep -qF "\`$t\`" docs/bus-api.md || { echo "missing $t"; exit 1; }; n=$((n+1)); done; echo "$n topics ok"
+verify: python3 docs/check_examples.py
 see: sessions.md
 -->
 
@@ -106,7 +106,6 @@ To play a different search result, send its entry as `media` in `ovos.common_pla
 | `ovos.common_play.pong` | ping handler | none |
 | `ovos.common_play.search.stop` | `OCPMediaPlayer.stop` | none |
 | `ovos.common_play.<skill_id>.<verb>` | `SkillPlayerAdapter` | Verbs: `play`, `pause`, `resume`, `stop`, `next`, `previous`, `seek`. |
-| `ovos.common_play.skills.get` | `MediaCatalog.get_featured_skills` | Asks skills to announce. |
 | `ovos.common_play.register_keyword` | `KeywordRegistrar` | Teaches the [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) the liked-song and history keywords. |
 | `mycroft.audio.play_sound` | `on_invalid_stream`, `handle_like`, `handle_unlike` | `{"uri": "snd/error.mp3"}` or `{"uri": "snd/acknowledge.mp3"}` |
 | `mycroft.stop.handled` | `handle_mycroft_stop`, `BaseMediaService` | `{"by": "ovos-media"}` or `{"by": "OCP"}` |
@@ -123,6 +122,14 @@ One `mycroft.stop` can give two `mycroft.stop.handled` messages. Both carry the 
 Two stops in the first second of a track give one `OCP` message. It replies to the first request.
 
 A stop that no bus message asked for, such as an MPRIS Stop, gives an `OCP` message with no `destination`.
+
+## Known limits
+
+- A play request with a media entry that has no `playback` field plays nothing and reports no error ([#353](https://github.com/OpenVoiceOS/ovos-media/issues/353)).
+- A text `match_confidence` on a playlist result in `disambiguation` stops the play request ([#357](https://github.com/OpenVoiceOS/ovos-media/issues/357)).
+- After the queue ends, the player keeps the play request, and the next playback carries its context and its `announce_end` value ([#335](https://github.com/OpenVoiceOS/ovos-media/issues/335)).
+- A status answer can be older than the last state report ([#348](https://github.com/OpenVoiceOS/ovos-media/issues/348)).
+- `ovos.common_play.list_backends` reports only the audio backends ([#368](https://github.com/OpenVoiceOS/ovos-media/issues/368)).
 
 ## Topics without a subscriber
 
