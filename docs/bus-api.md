@@ -11,9 +11,9 @@ This page lists every topic that the daemon answers, and the messages that it em
 
 ## How a message is handled
 
-1. A decoder from `ovos_media/bus/schemas.py` checks the payload. A rejected payload never reaches the handler. A rejected `ovos.common_play.play` makes the voice skill speak `invalid_request`.
+1. A decoder from `ovos_media/bus/schemas.py` checks the payload. A rejected payload never reaches the handler. A rejected `ovos.common_play.play` makes the voice skill speak `invalid_request`, when the session of the message passes the gate.
 2. A gated topic then passes `is_default_session()`. See [Sessions](sessions.md).
-3. A command that changes the player goes to the dispatcher and runs in arrival order. A query answers at the edge, from the published `PlayerSnapshot`. See [Architecture](architecture.md#execution-model).
+3. A command that changes the player goes to the dispatcher and runs in arrival order. A query answers at the edge and does not wait for the dispatcher. `status`, `track_info` and `disambiguation` read the published `PlayerSnapshot`. See [Architecture](architecture.md#execution-model).
 
 ## Topics the daemon answers
 
@@ -72,7 +72,7 @@ OCP-1 does not name `ovos.common_play.search.populate`. The OCP pipeline sends i
 
 `ovos.common_play.play` also reaches `NowPlaying.handle_external_play`, which gates on the session as well.
 
-### Queries (not gated, answered from the snapshot)
+### Queries (not gated, answered at the edge)
 
 | Topic | Reply payload |
 | :--- | :--- |
@@ -86,13 +86,13 @@ OCP-1 does not name `ovos.common_play.search.populate`. The OCP pipeline sends i
 | `ovos.common_play.likes` | `{"entries": [...]}`: the liked songs. |
 | `ovos.common_play.collection` | `{"name": ..., "entries": [...]}` |
 
-Each reply uses the query topic with `.response` at the end. Length and position come live from the backend, because only the plugin knows them.
+Each reply uses the query topic with `.response` at the end. For an audio track, length and position come live from the backend. For other tracks, they are the last values from `ovos.common_play.playback_time` or from the track metadata.
 
 To play a different search result, send its entry as `media` in `ovos.common_play.play`. To play one track of a playlist result, send the track as `media` and the tracks of that playlist as `playlist`. In both cases, send all the `entries` as `disambiguation`, or the other results are lost. The play request sorts the results by `match_confidence`, highest first, so the order can change.
 
 ### Named collections
 
-`ovos.common_play.collection` takes the name of a history collection: the English phrases for the last plays and for the most played. It also accepts the keyword synonyms of each collection (`ovos_media/catalog/keywords.py`), case-insensitively. Each reply holds at most 50 entries from the play history. An unknown name, a missing name, a non-string name and a disabled history store all answer with an empty list. The name "liked songs" belongs to `ovos.common_play.likes` and answers empty here. The synonyms are English only (see [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246)).
+`ovos.common_play.collection` takes `{"name": "recently played"}` or `{"name": "most played"}`. It also accepts the keyword synonyms of each collection (`ovos_media/catalog/keywords.py`), case-insensitively. Each reply holds at most 50 entries from the play history. An unknown name, a missing name, a non-string name and a disabled history store all answer with an empty list. The name "liked songs" belongs to `ovos.common_play.likes` and answers empty here. The synonyms are English only (see [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246)).
 
 ## Messages the daemon emits
 

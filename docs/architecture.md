@@ -16,7 +16,7 @@ flowchart TD
     U["utterance"] --> P["ovos-core: OCP pipeline<br/>classify, query providers, rank"]
     P -->|ovos.common_play.play| M["ovos-media<br/>queue, current track, backend dispatch"]
     M --> B["playback backend<br/>opm.media.audio, .video, .web"]
-    B --> X["stream extractor<br/>opm.ocp.extractor"]
+    M --> X["stream extractor<br/>opm.ocp.extractor"]
     M -->|state messages| S["bus clients and MPRIS"]
 ```
 
@@ -76,7 +76,7 @@ Commands reach the player from several threads: the bus client pool, the MPRIS t
 
 One writer means the state machine needs no lock. Two `END_OF_MEDIA` events are two commands, and the second sees the state that the first wrote.
 
-Reads are not serialized. `PlayerSnapshot` is an immutable view that the player republishes after every command. The query topics answer from it at the edge, so a status request never waits behind a playback command. The live position and length come straight from the backend, which is the one sanctioned read from another thread. `Dispatcher.settle()` waits until the player is idle, including stream extraction and work that a command queues with a bus emit. Tests use it to read the player state after an emit.
+Reads are not serialized. `PlayerSnapshot` is an immutable view that the player republishes after every command. The queries about the player (`status`, `track_info` and `disambiguation`) answer from it at the edge, so a status request never waits behind a playback command. The other queries also answer at the edge. `list_backends`, `SEI.get`, `likes` and `collection` read live objects: the audio manager, the stream extractors, the liked-songs store and the history store. For an audio track, the live position and length come from the backend. `Dispatcher.settle()` waits until the player is idle, including stream extraction and work that a command queues with a bus emit. Tests use it to read the player state after an emit.
 
 No dispatched command may block. `handle_record_end` waits up to 8 seconds for a `speak` message, so it runs at the edge and submits only the resume.
 

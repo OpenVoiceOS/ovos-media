@@ -47,7 +47,7 @@ Property getters run on the D-Bus thread. They answer from the `PlayerSnapshot` 
 | MPRIS property | Value |
 | :--- | :--- |
 | `PlaybackStatus` | `PLAYING` gives `"Playing"`, `PAUSED` gives `"Paused"`, anything else `"Stopped"`. |
-| `Metadata` | `now_playing.mpris_metadata` plus `mpris:trackid`. Empty when nothing is loaded. |
+| `Metadata` | `now_playing.mpris_metadata` plus `mpris:trackid`. With nothing loaded, it holds an empty `xesam:url` and the `NoTrack` id. A malformed value gives an empty dict. |
 | `Position` | `now_playing.position` in milliseconds, times 1000 on the wire, clamped to int64. A missing or malformed value gives 0. |
 | `Volume` | Read with `mycroft.volume.get` (timeout 0.5 seconds, fallback 1.0). Writes send `mycroft.volume.set` with `{"percent": value}`. |
 | `Shuffle` | The shuffle flag. Writable. |

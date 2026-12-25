@@ -30,7 +30,7 @@ The bus edge (`ovos_media/bus/api.py`) marks each topic that changes playback as
 - `validate_source` is false.
 - `SessionManager.get(message).session_id` equals `"default"`.
 
-A session value that is not a JSON object (a malformed container) fails the gate, and the message is dropped with a warning. A malformed `session_id` field inside a valid session counts as `default` and passes. The first drop for each session logs a warning that names the topic, the session and the remedy (`validate_source: false`). Later drops for that session log at debug level. After 32 sessions, the daemon warns on every drop.
+A session value that is not a JSON object (a malformed container) fails the gate, and the message is dropped with a warning. A malformed `session_id` field inside a valid session counts as `default` and passes. The first drop for each session logs a warning that names the topic, the session and the remedy (`validate_source: false`). Later drops for that session log at debug level. The daemon remembers the first 32 sessions. Each drop of a further session logs a warning.
 
 | Gated | Topics |
 | :--- | :--- |

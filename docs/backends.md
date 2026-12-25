@@ -80,7 +80,7 @@ Three manager classes load backends. Each one subclasses `BaseMediaService` (`ov
 6. It calls `bind_event_reporter` on each backend, so the plugin can report events.
 7. It sets the `_loaded` event.
 
-With no loaded backend, the manager logs an error and emits `ovos.common_play.media.state` with `NO_MEDIA`. The player speaks `no_playback_backend` once, at the first play attempt (`OCPMediaPlayer.play_media`).
+With no loaded backend, a manager logs an error and emits `ovos.common_play.media.state` with `NO_MEDIA`. When all three managers are empty, the player speaks `no_playback_backend` once, at the first play attempt (`OCPMediaPlayer.play_media`).
 
 ### Plugin names
 

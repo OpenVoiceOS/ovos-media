@@ -15,7 +15,7 @@ The template is `ovos_plugin_manager.templates.media.MediaBackend` in [`ovos-plu
 
 | Rule | Detail |
 | :--- | :--- |
-| `load_track(uri, metadata=None)` returns `True` or `False` | It reports nothing. The daemon emits `LOADED_MEDIA` on `True` and `INVALID_MEDIA` on `False`, on `None` and on an exception. |
+| `load_track(uri, metadata=None)` returns `True` or `False` | The return value reports the load. An engine that starts playback in `load_track` reports `TRACK_START` there. The daemon emits `LOADED_MEDIA` on `True` and `INVALID_MEDIA` on `False`, on `None` and on an exception. |
 | The plugin reports events with `self.report(event, **data)` | `report` calls the reporter that the daemon bound through `bind_event_reporter`. The reporter runs on the thread of the caller. |
 | The plugin never emits `ovos.common_play.*` state messages | The daemon owns that wire. `self.bus` is for plugin-private traffic. |
 | The plugin attaches `uri=` to `END_OF_MEDIA`, `ERROR` and `STOPPED` | The daemon drops one of these events when its `uri` differs from the loaded URI. For `TRACK_START`, `PAUSED` and `RESUMED`, the daemon drops the event only when its `uri` is the URI loaded just before. |
@@ -91,7 +91,7 @@ sequenceDiagram
     P-->>C: player.state PLAYING
 ```
 
-`pause()` emits no track or media message. The player sets `PlayerState.PAUSED` itself, so a plugin needs no `PAUSED` report. A plugin reports `PAUSED` or `RESUMED` only when the user pauses or resumes from outside OVOS, such as from the Chromecast app. The daemon never waits for one after a `pause()` call. These limits apply:
+`pause()` emits no track or media message. The player sets `PlayerState.PAUSED` itself, so a plugin needs no `PAUSED` report. Only a plugin with an external observer reports `PAUSED` and `RESUMED`. It reports each transition that it sees. This includes a transition that a verb of the plugin caused, and one from outside OVOS, such as from the Chromecast app. The daemon never waits for one after a `pause()` call. These limits apply:
 
 - The daemon reports `PAUSED` also when the player did not pause ([#332](https://github.com/OpenVoiceOS/ovos-media/issues/332)).
 - A resume or a pause after the last track ended changes the player state, although nothing plays ([#345](https://github.com/OpenVoiceOS/ovos-media/issues/345)).

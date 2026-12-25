@@ -130,7 +130,7 @@ The daemon does not emit `ovos.<namespace>.playing_track` and `ovos.<namespace>.
 
 ## Limits
 
-- `PAUSED` and `RESUMED` are observation-only. A plugin without an external observer never reports them, and cannot report `END_OF_MEDIA`.
+- `PAUSED` and `RESUMED` are observation-only. A plugin without an external observer never reports them. It cannot report `END_OF_MEDIA`, unless an exit callback of its player process reports the end.
 - The daemon cannot check the staleness of a `STOPPED`, `TRACK_START`, `PAUSED` or `RESUMED` report without `uri`. [Backend events](backend-events.md) lists the exact filter rules.
 
 ---

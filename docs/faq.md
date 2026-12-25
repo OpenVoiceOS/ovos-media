@@ -7,6 +7,8 @@ verify: grep -nE 'ovos-media = |^extras|^ner|^test' pyproject.toml
 see: index.md
 -->
 
+This page gives short answers to common questions. Most answers link the page that holds the detail.
+
 ## What is ovos-media?
 
 The OCP-native daemon that plays audio, video and web media for OpenVoiceOS. [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) keeps TTS. See [Architecture](architecture.md).
@@ -41,7 +43,7 @@ The backends are `opm.media.audio`, `.video` and `.web` plugins. [Backends](back
 
 ## How do I write a backend?
 
-Subclass the OPM v2 media backend, implement `load_track` and `_stop`, and report events. See [Backends](backends.md) and [Backend events](backend-events.md).
+Subclass the OPM v2 media backend, implement `supported_uris`, `load_track`, `play`, `_stop`, `pause` and `resume`, and report events. See [Backends](backends.md) and [Backend events](backend-events.md).
 
 ## How does a GUI stay in sync?
 

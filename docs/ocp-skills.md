@@ -120,7 +120,7 @@ class MyGameSkill(ConversationalGameSkill):
 
 ## Test a skill
 
-[`ovoscope`](https://github.com/OpenVoiceOS/ovoscope) tests OCP skills. `OCPTest` fires an utterance on a `FakeBus` and checks that the `media_list` of the query response holds the expected entries. See `docs/ocp.md` in the `ovoscope` repository. `OCPPlayerHarness` in `ovoscope.media` drives the player state machine. For a provider, use `MediaProviderHarness`.
+[`ovoscope`](https://github.com/OpenVoiceOS/ovoscope) tests OCP skills. `OCPTest` fires an utterance on a `FakeBus` and checks that the `results` of the query response hold the expected entries. See `docs/ocp.md` in the `ovoscope` repository. `OCPPlayerHarness` in `ovoscope.media` drives the player state machine. For a provider, use `MediaProviderHarness`.
 
 ```python
 from ovoscope.ocp import OCPTest

@@ -3,7 +3,7 @@
 covers: what a MediaProvider plugin is, the search() contract, how the OCP pipeline calls providers, and which providers exist
 source: ovos-plugin-manager ovos_plugin_manager/templates/media_provider.py, ovos-plugin-manager ovos_plugin_manager/media_provider.py, ovos-ocp-pipeline-plugin ocp_pipeline/opm.py:_search_providers
 generated: no
-verify: grep -nE 'media_providers|media\.provider' docs/media-providers.md docs/configuration.md
+verify: s=$(gh api 'repos/OpenVoiceOS/ovos-ocp-pipeline-plugin/contents/ocp_pipeline/opm.py?ref=dev' -H 'Accept: application/vnd.github.raw') && for n in _load_media_providers _search_providers max_timeout SERVED_MEDIA supported_media_types; do grep -q "$n" docs/media-providers.md && grep -q "$n" <<<"$s" || exit 1; done
 see: ocp-skills.md
 -->
 
@@ -87,7 +87,7 @@ A deferred `uri` resolves at playback through the `opm.ocp.extractor` plugins. P
 
 ## How the pipeline calls providers
 
-The OCP pipeline plugin (`ocp_pipeline/opm.py`, `_load_media_providers` and `_search_providers`) loads every installed `opm.media.provider` plugin that config does not disable. For each query it:
+The OCP pipeline plugin (`ocp_pipeline/opm.py`, `_load_media_providers` and `_search_providers`) loads every installed `opm.media.provider` plugin that config does not disable. A request that names an installed OCP skill goes to the OCP skills only. For each other query it:
 
 1. Builds a `Signals` from the classified media type and the phrase.
 2. Builds the context arguments: `supported_playback_types`, `blocked_genres` and `region` from the global configuration (`media.supported_playback_types`, `media_content_filter`, `location`), and `session_id` from the session.
