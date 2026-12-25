@@ -9,6 +9,8 @@ CASES = [
     ("en-US", "skip forward 30 seconds", 30),
     ("en-US", "skip ahead two minutes", 120),
     ("en-US", "skip forward 1.5 minutes", 90),
+    ("en-US", "skip forward 1 1/2 minutes", 90),
+    ("en-US", "skip forward 1½ minutes", 90),
     ("en-US", "skip forward", 10),
     ("pt-PT", "avança trinta segundos", 30),
     ("de-DE", "spring zwei minuten vor", 120),
@@ -43,8 +45,6 @@ CASES = [
 # chronologia reads no length or a wrong one: the issue, then the request
 WRONG_LENGTHS = [
     ("chronologia#2024", "en-US", "skip ahead a second please", 1),
-    ("chronologia#2025", "en-US", "skip forward 1 1/2 minutes", 90),
-    ("chronologia#2025", "en-US", "skip forward 1½ minutes", 90),
     ("chronologia#2025", "da-DK", "spol et par minutter frem", 120),
 ]
 CASES += [pytest.param(*row, marks=pytest.mark.xfail(strict=True, reason=issue))
