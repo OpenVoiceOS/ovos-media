@@ -26,7 +26,7 @@ playerctl --player=OCP position 30
 
 1. **OCP as an MPRIS server (Role A, outbound).** The player exports itself on the D-Bus session bus. It runs unless `enable_mpris` is `false`.
 2. **External player as current-track (inbound reflection).** The title, artist, album, art and state of another MPRIS player appear as the OCP current-track entry. OCP drives no backend for it. Voice queries and bus clients then show what really plays.
-3. **OCP managing external players (Role B, opt-in).** With `manage_external_players: true`, OCP scans the session bus, mirrors the active external player, and sends its transport commands to that player.
+3. **OCP managing external players (Role B, opt-in).** With `manage_external_players: true`, and `enable_mpris` not `false`, OCP scans the session bus, mirrors the active external player, and sends its transport commands to that player.
 
 ## Architecture
 
@@ -108,7 +108,7 @@ With `manage_external_players: true`, `ExternalPlayerManager` scans the session 
 
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |
-| `enable_mpris` | bool | `true` | Role A. Only an explicit `false` turns it off. |
+| `enable_mpris` | bool | `true` | Role A, and the D-Bus connection that Role B needs. Only an explicit `false` turns it off. With `false`, `manage_external_players` has no effect. |
 | `manage_external_players` | bool | `false` | Role B. |
 | `mpris_poll_interval` | number | `1` | Seconds between scan steps. |
 | `dbus_type` | string | `"session"` | `"session"` or `"system"`. |

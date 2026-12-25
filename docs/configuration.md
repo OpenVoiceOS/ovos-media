@@ -93,7 +93,7 @@ The `module` value is the entry-point name of the plugin, which differs from its
 | :--- | :--- | :--- | :--- | :--- |
 | `autoplay` | bool | `true` | live | Advance to the next track when a track ends, and after a backend reports `INVALID_MEDIA`. With `false`, the player stops at the end of a track. A stream that fails validation before any backend runs moves on after 3 seconds even with `false` ([#263](https://github.com/OpenVoiceOS/ovos-media/issues/263)). |
 | `merge_search` | bool | `true` | start-up | Append the search results of the last request to the user queue (without duplicate URIs) when the player looks for the next track. See [Queue](queue.md#the-merged-queue). |
-| `playback_mode` | string or enum | unset | start-up | `FORCE_AUDIO` (or `PlaybackMode.FORCE_AUDIO`) plays every track on an audio backend. No other value changes routing. An unknown string logs a warning. |
+| `playback_mode` | string or enum | unset | start-up | `FORCE_AUDIO` (or `PlaybackMode.FORCE_AUDIO`) plays video and web tracks on an audio backend. It does not change a track that a skill renders or an entry with no `playback`. No other value changes routing. An unknown string logs a warning. |
 | `validate_source` | bool | `true` | live | Act only on the `default` session. See [Sessions](sessions.md). |
 
 ## Play history
@@ -110,7 +110,7 @@ The daemon records a play in `PlayHistoryStore` (`ovos_media/catalog/history.py`
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |
 | `enable_mpris` | bool | `true` | Export the player on D-Bus as `org.mpris.MediaPlayer2.OCP`. Only an explicit `false` turns it off. A machine with no session bus logs one warning and keeps running. |
-| `manage_external_players` | bool | `false` | Watch other MPRIS players and mirror the active one into the current track. |
+| `manage_external_players` | bool | `false` | Watch other MPRIS players and mirror the active one into the current track. It has no effect when `enable_mpris` is `false`. |
 | `ignored_players` | list of strings | `["org.mpris.MediaPlayer2.OCP", "org.mpris.MediaPlayer2.plasma-browser-integration"]` | D-Bus names that the scan skips. A value replaces the default list. |
 | `mpris_poll_interval` | number (seconds) | `1` | Pause between scan steps. |
 | `dbus_type` | string | `"session"` | `"session"` or `"system"`. |
