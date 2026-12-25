@@ -509,6 +509,9 @@ class OCPMediaPlayer(BackendEventsMixin, QueuePolicyMixin, BusHandlersMixin):
             return
         if not valid:
             LOG.warning("Stream Validation Failed")
+            # no backend reports INVALID_MEDIA for a stream that never
+            # reached one
+            self.handle_invalid_media()
             self.on_invalid_stream()
             return
 

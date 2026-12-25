@@ -312,6 +312,27 @@ class TestHandleInvalidMedia(unittest.TestCase):
         p.media.notify_dialog.assert_called_once_with("track_failed", None, None)
 
 
+class TestStreamFailsValidation(unittest.TestCase):
+    """A stream that never reaches a backend: nobody sends INVALID_MEDIA for it."""
+
+    def test_the_user_is_told_once(self):
+        p = make_player()
+        p.media.notify_dialog = MagicMock()
+        p.on_invalid_stream = MagicMock()
+        p._play_validated(p.dispatcher.epoch, False, None)
+        p.media.notify_dialog.assert_called_once_with("track_failed", None, None)
+        p.on_invalid_stream.assert_called_once_with()
+        # the next track in the queue fails as well
+        p._play_validated(p.dispatcher.epoch, False, None)
+        p.media.notify_dialog.assert_called_once()
+
+    def test_a_superseded_play_says_nothing(self):
+        p = make_player()
+        p.media.notify_dialog = MagicMock()
+        p._play_validated(p.dispatcher.epoch - 1, False, None)
+        p.media.notify_dialog.assert_not_called()
+
+
 class TestPlayerOnInvalidStream(unittest.TestCase):
     """Test on_invalid_stream."""
 
