@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.6a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.6a2) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.6a1...4.3.6a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#391](https://github.com/OpenVoiceOS/ovos-media/pull/391) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.3.6a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.6a1) (2026-12-25)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.5a2...4.3.6a1)
