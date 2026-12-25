@@ -127,7 +127,7 @@ A stop that no bus message asked for, such as an MPRIS Stop, gives an `OCP` mess
 
 - A play request with a media entry that has no `playback` field plays nothing and reports no error ([#353](https://github.com/OpenVoiceOS/ovos-media/issues/353)).
 - A text `match_confidence` on a playlist result in `disambiguation` stops the play request ([#357](https://github.com/OpenVoiceOS/ovos-media/issues/357)).
-- When the last track ends with `autoplay` off, or when the player speaks `playback_failed`, the player keeps the play request. A later `previous` or `next` then plays with the context and the `announce_end` value of that request ([#335](https://github.com/OpenVoiceOS/ovos-media/issues/335)).
+- When the last track ends with `autoplay` off, or when the player speaks `playback_failed`, the player keeps the play request. If a later `previous` or `next` starts a track, that track plays with the context and the `announce_end` value of that request ([#335](https://github.com/OpenVoiceOS/ovos-media/issues/335)).
 - A status answer can be older than the last state report ([#348](https://github.com/OpenVoiceOS/ovos-media/issues/348)).
 - `ovos.common_play.list_backends` reports only the audio backends ([#368](https://github.com/OpenVoiceOS/ovos-media/issues/368)).
 
