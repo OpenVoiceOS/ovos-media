@@ -157,7 +157,7 @@ The `media_providers` key is not read by `ovos-media`. The OCP pipeline plugin (
 }
 ```
 
-This file prefers VLC for audio and video, scans external MPRIS players every two seconds, and keeps the default history.
+This file prefers VLC for audio and video, watches external MPRIS players with a pause of two seconds between scan steps, and keeps the default history.
 
 ---
 [← Voice commands](voice-commands.md) · [Home](index.md) · [Backends →](backends.md)

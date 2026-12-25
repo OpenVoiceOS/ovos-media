@@ -53,10 +53,10 @@ Installed backends load without an entry. A backend with no entry has its entry-
 
 ### 4. Install media providers
 
-The OCP pipeline finds media through [MediaProvider plugins](media-providers.md):
+The OCP pipeline finds media through [MediaProvider plugins](media-providers.md). It loads them from `ovos-ocp-pipeline-plugin` version 1.3.0a1 on. That version and the providers are prereleases, so the command needs `--prerelease=allow`. Run it in the environment of `ovos-core`:
 
 ```bash
-uv pip install --prerelease=allow ovos-media-provider-youtube ovos-media-provider-bandcamp
+uv pip install --prerelease=allow "ovos-ocp-pipeline-plugin>=1.3.0a1" ovos-media-provider-youtube ovos-media-provider-bandcamp
 ```
 
 ### 5. Run and test

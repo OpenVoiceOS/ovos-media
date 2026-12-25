@@ -34,7 +34,7 @@ A provider is a search engine: it returns a list of results. A backend is a play
 
 | Term | Meaning |
 | :--- | :--- |
-| OCP | OpenVoiceOS Common Play, the framework for voice-driven media. The OCP pipeline ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) is the [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) stage that classifies a "play ..." utterance and asks providers to search. |
+| OCP | OVOS Common Playback, the framework for voice-driven media. The OCP pipeline ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin)) is the [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) stage that classifies a "play ..." utterance and asks providers to search. |
 | ovos-media | This daemon. It owns the queue, the current-track state and the backends. It runs next to [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio). |
 | ovos-audio | The daemon for TTS and the legacy audio service. |
 | OPM | [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager). It finds plugins through Python entry points. The `opm.*` groups above are OPM groups. |

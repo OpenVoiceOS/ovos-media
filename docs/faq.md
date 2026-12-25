@@ -15,7 +15,7 @@ The OCP-native daemon that plays audio, video and web media for OpenVoiceOS. [`o
 
 ## What is OCP?
 
-OCP means OpenVoiceOS Common Play, the voice-driven media flow. The [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) classifies an utterance such as "play jazz", queries providers and ranks the results. `ovos-media` plays the winner. See [Architecture](architecture.md#the-media-flow-end-to-end) and [OCP skills](ocp-skills.md).
+OCP means OVOS Common Playback, the voice-driven media flow. The [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) classifies an utterance such as "play jazz", queries providers and ranks the results. `ovos-media` plays the winner. See [Architecture](architecture.md#the-media-flow-end-to-end) and [OCP skills](ocp-skills.md).
 
 ## How do I install it?
 

@@ -97,7 +97,7 @@ The OCP pipeline plugin (`ocp_pipeline/opm.py`, `_load_media_providers` and `_se
 
 ## Existing providers
 
-Each provider replaces a legacy OCP search skill. Every release of these packages on PyPI is a prerelease, so install them with `--prerelease=allow`, in the environment of `ovos-core`.
+Each provider replaces a legacy OCP search skill. Every release of these packages on PyPI is a prerelease, so install them with `--prerelease=allow`, in the environment of `ovos-core`. The pipeline loads providers from `ovos-ocp-pipeline-plugin` version 1.3.0a1 on. That version is a prerelease, so install the pipeline plugin with `--prerelease=allow` too.
 
 | Provider | Entry point | Serves | Needs | Replaces |
 | :--- | :--- | :--- | :--- | :--- |
