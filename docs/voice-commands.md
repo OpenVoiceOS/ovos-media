@@ -32,7 +32,7 @@ Each dialog file holds more than one sentence, and the skill speaks one of them.
 
 The intents with an empty answer say nothing when they succeed. The player plays an acknowledge sound for a like, and for an unlike of a track that is in the liked songs. An unlike of any other track gives no sound and no answer. With no track to like, it speaks `nothing_playing`. It speaks `cannot_seek` when the track is a web view, an external MPRIS player, or a skill that does not declare `can_seek`. For a web view or a skill, it speaks it once per track. For an external MPRIS player, it speaks it once, and a new track of the same player does not make it speak again. When the backend of an audio or video track cannot seek, the request does nothing and the skill says nothing.
 
-The answer depends on the player state. For example, "what song is this" answers "nothing is playing right now" when the player is stopped with no track.
+The answer depends on the player state. For example, "what song is this" answers `nothing is playing right now` when the player is stopped with no track.
 
 ## Sessions
 
