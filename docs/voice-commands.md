@@ -46,7 +46,7 @@ Some requests give a length that the user did not ask for, for example "the next
 
 ## Play liked songs and history
 
-The skill also answers the search of the OCP pipeline for the liked songs, for a liked song by its title, and for the play history. The words for the collections are English only ([#246](https://github.com/OpenVoiceOS/ovos-media/issues/246)), for example "liked songs", "recently played" and "most played". The match needs the `ner` extra, `ahocorasick_ner`. See [Getting started](getting-started.md#runtime-dependencies).
+The skill also answers the search of the OCP pipeline for the liked songs, for a liked song by its title, and for the play history. The words for the collections are English only ([#246](https://github.com/OpenVoiceOS/ovos-media/issues/246)), for example `liked songs`, `recently played` and `most played`. The match needs the `ner` extra, `ahocorasick_ner`. See [Getting started](getting-started.md#runtime-dependencies).
 
 ## Languages
 
