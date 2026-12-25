@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.6a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.6a1) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.5a2...4.3.6a1)
+
+**Merged pull requests:**
+
+- fix: a voice seek reads "1 1/2 minutes" as 90 seconds [\#392](https://github.com/OpenVoiceOS/ovos-media/pull/392) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.3.5a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.5a2) (2026-12-24)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.5a1...4.3.5a2)
@@ -106,10 +114,6 @@
 ## [4.2.16a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.16a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.15a1...4.2.16a1)
-
-**Closed issues:**
-
-- Voice seek: negative numbers and fractions; next-track preview wiring untested [\#244](https://github.com/OpenVoiceOS/ovos-media/issues/244)
 
 **Merged pull requests:**
 
