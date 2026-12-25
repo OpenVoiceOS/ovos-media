@@ -3,7 +3,7 @@
 covers: the layers of the ovos-media daemon, its execution model, state machine and voice front-end
 source: ovos_media/service.py, ovos_media/player/__init__.py, ovos_media/player/dispatcher.py, ovos_media/skill.py, ovos_media/catalog/
 generated: no
-verify: for f in service.py skill.py player/dispatcher.py player/queue.py player/tree.py player/now_playing.py player/roster.py player/adapters.py player/streams.py bus/api.py bus/schemas.py catalog/catalog.py catalog/likes.py catalog/history.py catalog/keywords.py mpris/loop.py mpris/exporter.py mpris/manager.py; do test -f ovos_media/$f || exit 1; done
+verify: python3 docs/check_examples.py
 see: bus-api.md
 -->
 
@@ -16,7 +16,7 @@ flowchart TD
     U["utterance"] --> P["ovos-core: OCP pipeline<br/>classify, query providers, rank"]
     P -->|ovos.common_play.play| M["ovos-media<br/>queue, current track, backend dispatch"]
     M --> B["playback backend<br/>opm.media.audio, .video, .web"]
-    B --> X["stream extractor<br/>opm.ocp.extractor"]
+    M --> X["stream extractor<br/>opm.ocp.extractor"]
     M -->|state messages| S["bus clients and MPRIS"]
 ```
 
@@ -50,7 +50,7 @@ No `TrackState` value means paused. Pause lives in `PlayerState`.
 
 ## The voice front-end
 
-`MediaService` builds one real skill, `OCPVoiceSkill` (`ovos_media/skill.py`). It is the only part of the daemon that speaks. It owns the media intents, the liked-songs search and every dialog. Playback code never calls `speak_dialog`. When a track fails, a queue ends or no backend exists, the player asks its catalog to announce a dialog, and the skill speaks it. A player without the skill stays silent. Intent and dialog files exist for `en-us` and `da-dk` (`ovos_media/locale/`).
+`MediaService` builds one real skill, `OCPVoiceSkill` (`ovos_media/skill.py`). It is the only part of the daemon that speaks. It owns the media intents, the liked-songs search and every dialog. Playback code never calls `speak_dialog`. When a track fails, a queue ends or no backend exists, the player asks its catalog to announce a dialog, and the skill speaks it. A player without the skill stays silent. [Voice commands](voice-commands.md) lists the intents, their answers and the languages.
 
 Every intent that changes player state checks the session first, with the same `is_default_session()` call as the bus handlers. On another session, the skill speaks `cannot_control_device`. Read-only queries are not gated.
 
@@ -65,8 +65,6 @@ Every intent that changes player state checks the session first, with the same `
 | Repeat this song | Emits `repeat.set` with `{"mode": "track"}`. |
 | Skip forward, skip back | Reads a length of time from the utterance and emits `ovos.common_play.seek` with positive or negative `seconds`. |
 
-The seek amount is the first length of time in the utterance, which chronologia reads in the language of the session: "a minute and a half" seeks 90 seconds and "to minutter" seeks 120. A whole number without a unit counts seconds. An utterance without an amount seeks 10 seconds, and so does a length below one second. The intent sets the direction, so "go back minus 30 seconds" moves back. A fraction counts only as part of a length: "half a minute" seeks 30 seconds, and "the second half" seeks the default 10 seconds.
-
 ## Execution model
 
 Commands reach the player from several threads: the bus client pool, the MPRIS thread and the timer behind the retry after a bad stream. Everything that changes the player runs on one worker thread, the `Dispatcher` (`ovos_media/player/dispatcher.py`). It drains a FIFO queue.
@@ -78,7 +76,7 @@ Commands reach the player from several threads: the bus client pool, the MPRIS t
 
 One writer means the state machine needs no lock. Two `END_OF_MEDIA` events are two commands, and the second sees the state that the first wrote.
 
-Reads are not serialized. `PlayerSnapshot` is an immutable view that the player republishes after every command. The query topics answer from it at the edge, so a status request never waits behind a playback command. The live position and length come straight from the backend, which is the one sanctioned read from another thread. `Dispatcher.settle()` waits until the player is idle, including stream extraction and work that a command queues with a bus emit. Tests use it to read the player state after an emit.
+Reads are not serialized. `PlayerSnapshot` is an immutable view that the player republishes after every command. The queries about the player (`status`, `track_info` and `disambiguation`) answer from it at the edge, so a status request never waits behind a playback command. The other queries also answer at the edge. `list_backends`, `SEI.get`, `likes` and `collection` read live objects: the audio manager, the stream extractors, the liked-songs store and the history store. For an audio track, the live position and length come from the backend. `Dispatcher.settle()` waits until the player is idle, including stream extraction and work that a command queues with a bus emit. Tests use it to read the player state after an emit.
 
 No dispatched command may block. `handle_record_end` waits up to 8 seconds for a `speak` message, so it runs at the edge and submits only the resume.
 

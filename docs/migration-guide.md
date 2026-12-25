@@ -3,7 +3,7 @@
 covers: how to move media playback from the legacy audio service to ovos-media, with the config and topic mapping
 source: ovos_media/bus/api.py, ovos_media/player/__init__.py, ovos-audio ovos_audio/service.py, ovos-ocp-audio-plugin ovos_plugin_common_play/ocp/player.py
 generated: no
-verify: grep -q 'ovos.audio.output.started' ovos_media/bus/api.py && grep -q '"enable_mpris", True' ovos_media/player/__init__.py && grep -q '"validate_source"' ovos_media/player/__init__.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/migration-guide.md').read(), re.S)]"
+verify: python3 docs/check_examples.py
 see: faq.md
 -->
 
@@ -53,10 +53,10 @@ Installed backends load without an entry. A backend with no entry has its entry-
 
 ### 4. Install media providers
 
-The OCP pipeline finds media through [MediaProvider plugins](media-providers.md):
+The OCP pipeline finds media through [MediaProvider plugins](media-providers.md). It loads them from `ovos-ocp-pipeline-plugin` version 1.3.0a1 on. That version and the providers are prereleases, so the command needs `--prerelease=allow`. Run it in the environment of `ovos-core`:
 
 ```bash
-uv pip install --prerelease=allow ovos-media-provider-youtube ovos-media-provider-bandcamp
+uv pip install --prerelease=allow "ovos-ocp-pipeline-plugin>=1.3.0a1" ovos-media-provider-youtube ovos-media-provider-bandcamp
 ```
 
 ### 5. Run and test
@@ -129,7 +129,7 @@ OCP search skills subclass `OVOSCommonPlaybackSkill` and answer `ovos.common_pla
 | A request from a satellite does nothing | The session gate dropped it. See [Sessions](sessions.md). |
 | `playerctl` shows no `OCP` player | Set `enable_mpris` to `true`, and confirm that a D-Bus session bus exists. |
 
-Watch the daemon log with `journalctl -u ovos-media -f` when it runs as a systemd unit.
+The daemon logs at `DEBUG` level. When a service manager runs it, read the log of that service.
 
 ---
 [← MPRIS](mpris.md) · [Home](index.md) · [Plugin migration →](plugin-migration.md)

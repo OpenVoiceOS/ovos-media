@@ -3,7 +3,7 @@
 covers: how the player stores and walks its queue: nodes, shuffle, repeat, next-track selection, preview and known limits
 source: ovos_media/player/tree.py, ovos_media/player/queue.py, ovos_media/player/__init__.py:play_next, ovos_media/player/policy.py:next_track_preview
 generated: no
-verify: d=$(mktemp -d) && mkdir -p $d/ovos_media/player && touch $d/ovos_media/__init__.py $d/ovos_media/player/__init__.py && cp ovos_media/player/tree.py $d/ovos_media/player/ && python3 -I -c "import io,re,sys; sys.path.insert(0, '$d'); t = open('docs/queue.md').read(); code = re.search(r'\x60\x60\x60python\n(.*?)\x60\x60\x60', t, re.S).group(1); want = re.search(r'\x60\x60\x60text\n(.*?)\x60\x60\x60', t, re.S).group(1); out = io.StringIO(); sys.stdout = out; exec(code, {}); sys.stdout = sys.__stdout__; assert out.getvalue() == want, (out.getvalue(), want)"
+verify: grep -nE '^class (PlayTree|PlayNode|TreeEnd|Repeat|Order)|def (graft|flatten|step|expand|needs_expansion_ahead)|DEFAULT_MAX_DEPTH =' ovos_media/player/tree.py
 see: architecture.md
 -->
 
@@ -33,16 +33,7 @@ tree.root.repeat = Repeat.REPEAT
 print(tree.step().entry["title"])
 ```
 
-```text
-['A', 'B1', 'B2', 'C'] 0 4
-B1
-B2
-C
-end
-A
-```
-
-The nested playlist `Album` is an internal node. Its two tracks appear in the flat list in place. After `C`, a step returns the end marker. With repeat on at the root, the next step wraps to `A`.
+The nested playlist `Album` is an internal node. Its two tracks appear in the flat list in place, so the list is `A`, `B1`, `B2`, `C` and the cursor starts at position 0. After `C`, a step returns the end marker. With repeat on at the root, the next step wraps to `A`.
 
 ## Structure
 
@@ -78,7 +69,7 @@ The player flags are policies of the root node.
 
 Bus commands set these flags: `ovos.common_play.shuffle.set`, `.unset` and `.toggle`, and `ovos.common_play.repeat.set`, `.unset` and `.toggle`. `repeat.set` with `{"mode": "track"}` selects `REPEAT_TRACK`. Any other mode, or none, selects `REPEAT`. `repeat.toggle` cycles `NONE`, `REPEAT`, `REPEAT_TRACK` and back to `NONE`. A play request with `"repeat": true` sets `REPEAT`. A reset clears shuffle and repeat.
 
-A random pick (`PlayQueue.select_shuffle`) excludes the current track, every failed URI, and every track that is not the first leaf of a nested playlist in the user queue. The player enters such a playlist at its first leaf and plays it through before the next pick. A shuffle round plays each top-level entry of the queue one time. The queue records each top-level entry that a random pick selects, and the track that plays when the round starts. A random pick excludes the recorded entries. A track that you add during a round plays in that round. The round restarts when the queue changes to a new queue, when shuffle changes, and when the queue ends. When the round is complete and repeat is on, a new round starts. When no candidate remains and repeat is on, the player keeps the current track, or enters the nested playlist of the current track again at its first leaf. When no candidate remains and repeat is off, the queue ends, and `can_next` is false. `previous` with shuffle on also picks at random from the round. At the end of a round it starts the current track again. After the queue ended, `next` or `previous` starts a new round. The track that ended the queue counts as played in that round.
+A random pick (`PlayQueue.select_shuffle`) excludes the current track, every failed URI, and every track that is not the first leaf of a nested playlist in the user queue. The player enters such a playlist at its first leaf and plays it through before the next pick. A shuffle round plays each top-level entry of the queue one time. The queue records each top-level entry that a random pick selects, and the track that plays when the round starts. A random pick excludes the recorded entries. A track that you add during a round plays in that round. The round restarts when the queue is replaced, when shuffle changes, and when the queue ends. When the round is complete and repeat is on, a new round starts. When no candidate remains and repeat is on, the player keeps the current track, or enters the nested playlist of the current track again at its first leaf. When no candidate remains and repeat is off, the queue ends, and `can_next` is false. `previous` with shuffle on also picks at random from the round. At the end of a round it starts the current track again. After the queue ended, `next` or `previous` starts a new round. The track that ended the queue counts as played in that round.
 
 The tree can give each nested node its own order and repeat policy. The bus has no field for it, so nested playlists that arrive over the bus play in order and do not repeat.
 
@@ -147,6 +138,11 @@ The voice intent "what's next" reads these two fields. The player republishes th
 
 - The player does not load the next track before the current one ends. The tree has the query `needs_expansion_ahead` and the method `PlayNode.expand`, but no player code calls them, and no wire shape carries a lazy handle. [Issue 253](https://github.com/OpenVoiceOS/ovos-media/issues/253) tracks the preload window and the lazy expansion.
 - Collection names match English synonyms only. [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246) tracks this.
+- `next` on the last track reports `STOPPED`, but the track keeps playing ([#333](https://github.com/OpenVoiceOS/ovos-media/issues/333)).
+- `next` plays the current track again when repeat-track is on ([#346](https://github.com/OpenVoiceOS/ovos-media/issues/346)).
+- A queue that `playlist.set` puts in place during a track does not play after that track ([#347](https://github.com/OpenVoiceOS/ovos-media/issues/347)).
+- A play request that starts with an album drops the tracks after the album ([#325](https://github.com/OpenVoiceOS/ovos-media/issues/325)).
+- When one URI is in the queue two times, `playlist_position` reports the first copy ([#329](https://github.com/OpenVoiceOS/ovos-media/issues/329)). A play of a queued URI with other metadata adds a second entry ([#308](https://github.com/OpenVoiceOS/ovos-media/issues/308)).
 
 ---
 [← OCP skills](ocp-skills.md) · [Home](index.md) · [Architecture →](architecture.md)

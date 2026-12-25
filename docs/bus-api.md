@@ -3,7 +3,7 @@
 covers: every MessageBus topic that ovos-media subscribes to or emits, with the handler and the session gate
 source: ovos_media/bus/api.py, ovos_media/bus/schemas.py, ovos_media/player/__init__.py, ovos_media/media_backends/base.py
 generated: no
-verify: n=0; for t in $(grep -o 'BusHandler("[^"]*"' ovos_media/bus/api.py | cut -d'"' -f2 | sort -u); do grep -qF "\`$t\`" docs/bus-api.md || { echo "missing $t"; exit 1; }; n=$((n+1)); done; echo "$n topics ok"
+verify: python3 docs/check_examples.py
 see: sessions.md
 -->
 
@@ -11,9 +11,9 @@ This page lists every topic that the daemon answers, and the messages that it em
 
 ## How a message is handled
 
-1. A decoder from `ovos_media/bus/schemas.py` checks the payload. A rejected payload never reaches the handler. A rejected `ovos.common_play.play` makes the voice skill speak `invalid_request`.
+1. A decoder from `ovos_media/bus/schemas.py` checks the payload. A rejected payload never reaches the handler. A rejected `ovos.common_play.play` makes the voice skill speak `invalid_request`, when the session of the message passes the gate.
 2. A gated topic then passes `is_default_session()`. See [Sessions](sessions.md).
-3. A command that changes the player goes to the dispatcher and runs in arrival order. A query answers at the edge, from the published `PlayerSnapshot`. See [Architecture](architecture.md#execution-model).
+3. A command that changes the player goes to the dispatcher and runs in arrival order. A query answers at the edge and does not wait for the dispatcher. `status`, `track_info` and `disambiguation` read the published `PlayerSnapshot`. See [Architecture](architecture.md#execution-model).
 
 ## Topics the daemon answers
 
@@ -35,7 +35,7 @@ This page lists every topic that the daemon answers, and the messages that it em
 | `ovos.common_play.stop` | `handle_stop_request` | Stops, then resets the queue and the flags. |
 | `ovos.common_play.next` | `handle_next_request` | Runs `play_next`. See [Queue](queue.md#next-track-selection). |
 | `ovos.common_play.previous` | `handle_prev_request` | Plays the previous track. At the first track it does nothing. |
-| `ovos.common_play.seek` | `handle_seek_request` | `{"seekValue": ms}` for an absolute position, or `{"seconds": n}` for an offset. A valid `seekValue` wins. A relative seek that goes before the start lands at 0. With no known position, a skill that declares `can_seek` gets the `seconds` offset itself. |
+| `ovos.common_play.seek` | `handle_seek_request` | `{"seekValue": ms}` for an absolute position, or `{"seconds": n}` for an offset from the current position. On a video track the player does not ask the backend for the position: the offset counts from the last `ovos.common_play.playback_time` value, or from the start of the track when there is none. A valid `seekValue` wins. A relative seek that goes before the start lands at 0. With no known position, a skill that declares `can_seek` gets the `seconds` offset itself. |
 | `ovos.common_play.set_track_position` | `handle_set_track_position_request` | `{"position": ms}`. |
 | `ovos.common_play.playlist.set` | `handle_playlist_set_request` | `{"tracks": [...]}` replaces the queue. A non-list value keeps the old queue. |
 | `ovos.common_play.playlist.queue` | `handle_playlist_queue_request` | `{"tracks": [...]}` appends. |
@@ -72,7 +72,7 @@ OCP-1 does not name `ovos.common_play.search.populate`. The OCP pipeline sends i
 
 `ovos.common_play.play` also reaches `NowPlaying.handle_external_play`, which gates on the session as well.
 
-### Queries (not gated, answered from the snapshot)
+### Queries (not gated, answered at the edge)
 
 | Topic | Reply payload |
 | :--- | :--- |
@@ -86,13 +86,13 @@ OCP-1 does not name `ovos.common_play.search.populate`. The OCP pipeline sends i
 | `ovos.common_play.likes` | `{"entries": [...]}`: the liked songs. |
 | `ovos.common_play.collection` | `{"name": ..., "entries": [...]}` |
 
-Each reply uses the query topic with `.response` at the end. Length and position come live from the backend, because only the plugin knows them.
+Each reply uses the query topic with `.response` at the end. For an audio track, length and position come live from the backend. For other tracks, they are the last values from `ovos.common_play.playback_time` or from the track metadata.
 
 To play a different search result, send its entry as `media` in `ovos.common_play.play`. To play one track of a playlist result, send the track as `media` and the tracks of that playlist as `playlist`. In both cases, send all the `entries` as `disambiguation`, or the other results are lost. The play request sorts the results by `match_confidence`, highest first, so the order can change.
 
 ### Named collections
 
-`ovos.common_play.collection` takes the name of a history collection: the English phrases for the last plays and for the most played. It also accepts the keyword synonyms of each collection (`ovos_media/catalog/keywords.py`), case-insensitively. Each reply holds at most 50 entries from the play history. An unknown name, a missing name, a non-string name and a disabled history store all answer with an empty list. The name "liked songs" belongs to `ovos.common_play.likes` and answers empty here. The synonyms are English only (see [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246)).
+`ovos.common_play.collection` takes `{"name": "recently played"}` or `{"name": "most played"}`. It also accepts the keyword synonyms of each collection (`ovos_media/catalog/keywords.py`), case-insensitively. Each reply holds at most 50 entries from the play history. An unknown name, a missing name, a non-string name and a disabled history store all answer with an empty list. The name "liked songs" belongs to `ovos.common_play.likes` and answers empty here. The synonyms are English only (see [Issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246)).
 
 ## Messages the daemon emits
 
@@ -106,7 +106,6 @@ To play a different search result, send its entry as `media` in `ovos.common_pla
 | `ovos.common_play.pong` | ping handler | none |
 | `ovos.common_play.search.stop` | `OCPMediaPlayer.stop` | none |
 | `ovos.common_play.<skill_id>.<verb>` | `SkillPlayerAdapter` | Verbs: `play`, `pause`, `resume`, `stop`, `next`, `previous`, `seek`. |
-| `ovos.common_play.skills.get` | `MediaCatalog.get_featured_skills` | Asks skills to announce. |
 | `ovos.common_play.register_keyword` | `KeywordRegistrar` | Teaches the [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) the liked-song and history keywords. |
 | `mycroft.audio.play_sound` | `on_invalid_stream`, `handle_like`, `handle_unlike` | `{"uri": "snd/error.mp3"}` or `{"uri": "snd/acknowledge.mp3"}` |
 | `mycroft.stop.handled` | `handle_mycroft_stop`, `BaseMediaService` | `{"by": "ovos-media"}` or `{"by": "OCP"}` |
@@ -123,6 +122,14 @@ One `mycroft.stop` can give two `mycroft.stop.handled` messages. Both carry the 
 Two stops in the first second of a track give one `OCP` message. It replies to the first request.
 
 A stop that no bus message asked for, such as an MPRIS Stop, gives an `OCP` message with no `destination`.
+
+## Known limits
+
+- A play request with a media entry that has no `playback` field plays nothing and reports no error ([#353](https://github.com/OpenVoiceOS/ovos-media/issues/353)).
+- A text `match_confidence` on a playlist result in `disambiguation` stops the play request ([#357](https://github.com/OpenVoiceOS/ovos-media/issues/357)).
+- When the last track ends with `autoplay` off, or when the player speaks `playback_failed`, the player keeps the play request. If a later `previous` or `next` starts a track, that track plays with the context and the `announce_end` value of that request ([#335](https://github.com/OpenVoiceOS/ovos-media/issues/335)).
+- A status answer can be older than the last state report ([#348](https://github.com/OpenVoiceOS/ovos-media/issues/348)).
+- `ovos.common_play.list_backends` reports only the audio backends ([#368](https://github.com/OpenVoiceOS/ovos-media/issues/368)).
 
 ## Topics without a subscriber
 
