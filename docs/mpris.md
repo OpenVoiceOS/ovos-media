@@ -40,7 +40,7 @@ A machine with no session bus logs one warning and keeps running. A lost connect
 
 ### Reading state from the D-Bus thread
 
-Property getters run on the D-Bus thread. They answer from the `PlayerSnapshot` that the dispatcher publishes after each command, not from live player attributes. Some reads are live: `Position` advances between commands, `Metadata` and the track id come from the live entry of the track, `CanGoNext`, `CanGoPrevious` and `CanSeek` ask the player, and `Volume` asks the bus. `set_player_state` republishes the snapshot before it emits `PropertiesChanged`, so a controller that reads a property after the signal sees the new state.
+Property getters run on the D-Bus thread. They answer from the `PlayerSnapshot` that the dispatcher publishes after each command, not from live player attributes. Some reads are live: `Position` holds the last value of `ovos.common_play.playback_time` (0 for an audio or video track without one), `Metadata` and the track id come from the live entry of the track, `CanGoNext`, `CanGoPrevious` and `CanSeek` ask the player, and `Volume` asks the bus. `set_player_state` republishes the snapshot before it emits `PropertiesChanged`, so a controller that reads a property after the signal sees the new state.
 
 ## Role A: OCP as an MPRIS player
 
@@ -123,7 +123,7 @@ With `manage_external_players: true`, `ExternalPlayerManager` scans the session 
 - A signal of any external player changes the state of the track that OCP plays ([#349](https://github.com/OpenVoiceOS/ovos-media/issues/349)).
 - An external player that the poll finds does not stop the track that OCP plays ([#344](https://github.com/OpenVoiceOS/ovos-media/issues/344)).
 - An external player that quits stays the current track ([#352](https://github.com/OpenVoiceOS/ovos-media/issues/352)).
-- A `Seek` on a `can_seek` skill that reports no position jumps to the offset ([#320](https://github.com/OpenVoiceOS/ovos-media/issues/320)).
+- A `Seek` counts from `Position`, not from the position that the backend reports. MediaBackend v2 plugins do not send `ovos.common_play.playback_time`, so on an audio or video track a `Seek` jumps to the offset from the start. The same occurs on a `can_seek` skill that reports no position ([#320](https://github.com/OpenVoiceOS/ovos-media/issues/320)).
 - A player that exits and starts again between two scans keeps its name on the bus. After three failed queries, that name stays out until a scan does not find it.
 - `ovos_media/mpris/loop.py` patches `dbus_next` at import time (`patch_dbus_next`) to ignore malformed introspection XML from some players.
 

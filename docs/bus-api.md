@@ -35,7 +35,7 @@ This page lists every topic that the daemon answers, and the messages that it em
 | `ovos.common_play.stop` | `handle_stop_request` | Stops, then resets the queue and the flags. |
 | `ovos.common_play.next` | `handle_next_request` | Runs `play_next`. See [Queue](queue.md#next-track-selection). |
 | `ovos.common_play.previous` | `handle_prev_request` | Plays the previous track. At the first track it does nothing. |
-| `ovos.common_play.seek` | `handle_seek_request` | `{"seekValue": ms}` for an absolute position, or `{"seconds": n}` for an offset. A valid `seekValue` wins. A relative seek that goes before the start lands at 0. With no known position, a skill that declares `can_seek` gets the `seconds` offset itself. |
+| `ovos.common_play.seek` | `handle_seek_request` | `{"seekValue": ms}` for an absolute position, or `{"seconds": n}` for an offset from the current position. On a video track the player does not ask the backend for the position: the offset counts from the last `ovos.common_play.playback_time` value, or from the start of the track when there is none. A valid `seekValue` wins. A relative seek that goes before the start lands at 0. With no known position, a skill that declares `can_seek` gets the `seconds` offset itself. |
 | `ovos.common_play.set_track_position` | `handle_set_track_position_request` | `{"position": ms}`. |
 | `ovos.common_play.playlist.set` | `handle_playlist_set_request` | `{"tracks": [...]}` replaces the queue. A non-list value keeps the old queue. |
 | `ovos.common_play.playlist.queue` | `handle_playlist_queue_request` | `{"tracks": [...]}` appends. |
