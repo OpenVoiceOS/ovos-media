@@ -39,7 +39,7 @@ Two other top-level keys matter:
 
 ## Backend selection
 
-When a track starts, the daemon picks the first loaded backend whose `name` or alias matches an entry of the preferred list (`OCPMediaPlayer._resolve_preferred_service`). The check runs again on each play, so these keys are live.
+When a track starts, the daemon reads the preferred list in order and picks the backend of the first entry that matches the `name` or an alias of a loaded backend (`OCPMediaPlayer._resolve_preferred_service`). The check runs again on each play, so these keys are live.
 
 | Key | Type | Default | Effect |
 | :--- | :--- | :--- | :--- |
@@ -47,7 +47,7 @@ When a track starts, the daemon picks the first loaded backend whose `name` or a
 | `preferred_video_services` | list of strings | none | The same for video. |
 | `preferred_web_services` | list of strings | none | The same for web views. |
 
-The player takes the first loaded backend that the list names, and only that one. When it does not support the URI scheme, the daemon falls back to the backend that plays the track, then to the first loaded backend that supports the scheme (`BaseMediaService._select_service`). Later names in the list are not tried.
+The player takes the backend of the first name in the list that matches a loaded backend, and only that one. When it does not support the URI scheme, the daemon falls back to the backend that plays the track, then to the first loaded backend that supports the scheme (`BaseMediaService._select_service`). Later names in the list are not tried.
 
 ## Declaring backends
 
