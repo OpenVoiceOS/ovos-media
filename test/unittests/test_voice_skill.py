@@ -446,40 +446,15 @@ class TestFiveIntentsRegistered(unittest.TestCase):
         self.assertGreaterEqual(len(registrations), 5)
 
 
-class TestShuffleSessionGate(unittest.TestCase):
-    """OCPMediaPlayer.handle_set_shuffle/handle_unset_shuffle are gated by
-    session at the bus edge and silently drop the action on a non-default
-    (e.g. HiveMind satellite) session. The shuffle intent handlers must not
-    claim success (speak "shuffle_on"/"shuffle_off") when that's about to
-    happen - they must mirror the gate themselves."""
+class TestShuffleIntentActs(unittest.TestCase):
+    """The shuffle intent sends its request and confirms it, on the default
+    session and on a named one. test_voice_intent_session.py covers every
+    control intent."""
 
     def _named_session_message(self, msg_type):
         m = Message(msg_type)
         m.context["session"] = Session(session_id="sat-42").serialize()
         return m
-
-    def test_shuffle_on_does_not_claim_success_on_named_session(self):
-        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
-        received = []
-        bus.on("ovos.common_play.shuffle.set", lambda m: received.append(m))
-
-        skill.handle_shuffle_on(self._named_session_message("ShuffleOn"))
-
-        self.assertEqual(len(received), 0)
-        self.assertEqual(len(spoken), 1)
-        self.assertNotIn("shuffle is on", spoken[0].lower())
-        for line in ("shuffle is now on", "shuffle enabled", "shuffling now"):
-            self.assertNotEqual(spoken[0].lower(), line)
-
-    def test_shuffle_off_does_not_claim_success_on_named_session(self):
-        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
-        received = []
-        bus.on("ovos.common_play.shuffle.unset", lambda m: received.append(m))
-
-        skill.handle_shuffle_off(self._named_session_message("ShuffleOff"))
-
-        self.assertEqual(len(received), 0)
-        self.assertEqual(len(spoken), 1)
 
     def test_shuffle_on_still_acts_on_default_session(self):
         skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
@@ -492,10 +467,6 @@ class TestShuffleSessionGate(unittest.TestCase):
         self.assertEqual(len(spoken), 1)
 
     def test_shuffle_on_acts_on_named_session_when_validate_source_false(self):
-        # media.validate_source: false is the documented satellite config
-        # (see ovos_media/utils.py / service.py): the player itself will
-        # execute the shuffle.set on ANY session in that mode, so this
-        # front-end's own gate must agree and not refuse it.
         skill, bus, spoken = _make_wired_skill(PLAYING_STATUS,
                                                validate_source=False)
         received = []
@@ -813,26 +784,6 @@ class TestLikeUnlikeIntents(unittest.TestCase):
         skill.handle_unlike(Message("unlike"))
         self.assertEqual(len(received), 1)
 
-    def test_like_does_not_act_on_named_session(self):
-        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
-        received = []
-        bus.on("ovos.common_play.like", lambda m: received.append(m))
-        m = Message("like")
-        m.context["session"] = Session(session_id="sat-42").serialize()
-        skill.handle_like(m)
-        self.assertEqual(len(received), 0)
-        self.assertEqual(len(spoken), 1)
-
-    def test_unlike_does_not_act_on_named_session(self):
-        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
-        received = []
-        bus.on("ovos.common_play.unlike", lambda m: received.append(m))
-        m = Message("unlike")
-        m.context["session"] = Session(session_id="sat-42").serialize()
-        skill.handle_unlike(m)
-        self.assertEqual(len(received), 0)
-        self.assertEqual(len(spoken), 1)
-
 
 class TestRepeatIntents(unittest.TestCase):
     def test_repeat_on_emits_repeat_set_and_speaks(self):
@@ -851,32 +802,12 @@ class TestRepeatIntents(unittest.TestCase):
         self.assertEqual(len(received), 1)
         self.assertEqual(len(spoken), 1)
 
-    def test_repeat_on_does_not_claim_success_on_named_session(self):
-        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
-        received = []
-        bus.on("ovos.common_play.repeat.set", lambda m: received.append(m))
-        m = Message("repeat_on")
-        m.context["session"] = Session(session_id="sat-42").serialize()
-        skill.handle_repeat_on(m)
-        self.assertEqual(len(received), 0)
-        self.assertEqual(len(spoken), 1)
-
     def test_repeat_track_emits_repeat_set_with_track_mode_and_speaks(self):
         skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
         received = []
         bus.on("ovos.common_play.repeat.set", lambda m: received.append(m.data))
         skill.handle_repeat_track(Message("repeat_track"))
         self.assertEqual(received, [{"mode": "track"}])
-        self.assertEqual(len(spoken), 1)
-
-    def test_repeat_track_does_not_claim_success_on_named_session(self):
-        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
-        received = []
-        bus.on("ovos.common_play.repeat.set", lambda m: received.append(m))
-        m = Message("repeat_track")
-        m.context["session"] = Session(session_id="sat-42").serialize()
-        skill.handle_repeat_track(m)
-        self.assertEqual(len(received), 0)
         self.assertEqual(len(spoken), 1)
 
 
@@ -919,15 +850,6 @@ class TestSeekIntents(unittest.TestCase):
         bus.on("ovos.common_play.seek", lambda m: received.append(m.data))
         skill.handle_seek_forward(self._utterance("seek_forward", "jump forward two minutes"))
         self.assertEqual(received, [{"seconds": 120}])
-
-    def test_seek_forward_does_not_act_on_named_session(self):
-        skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
-        received = []
-        bus.on("ovos.common_play.seek", lambda m: received.append(m))
-        m = self._utterance("seek_forward", "skip forward 30 seconds")
-        m.context["session"] = Session(session_id="sat-42").serialize()
-        skill.handle_seek_forward(m)
-        self.assertEqual(len(received), 0)
 
     def test_a_minute_is_understood_as_one_minute(self):
         skill, bus, spoken = _make_wired_skill(PLAYING_STATUS)
