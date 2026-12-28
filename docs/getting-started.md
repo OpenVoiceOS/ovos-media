@@ -95,7 +95,7 @@ wait_for_exit_signal()
 svc.shutdown()
 ```
 
-`MediaService(validate_source=False)` makes an embedded daemon act on every session. When the same bus also carries the voice skill of a server, embed the player alone, in place of `MediaService`, so a control intent does not act two times. See [Sessions](sessions.md#voice-intents).
+`MediaService(validate_source=False)` makes an embedded daemon act on every session. When a server runs the voice skill for this device, embed `OCPMediaPlayer(bus, validate_source=False)` in place of `MediaService`, so that a control intent does not act two times. See [Sessions](sessions.md#voice-intents).
 
 ### 4. Play something
 
