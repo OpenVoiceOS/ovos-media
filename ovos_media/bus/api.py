@@ -354,7 +354,7 @@ class OCPBusApi:
         """Log a session-gated drop (see is_default_session).
 
         The FIRST drop for a given session_id is a WARNING, naming the
-        dropped topic, the offending session, and the remedy - a hub
+        dropped topic, the offending session, and the remedy - a server
         operator whose satellite commands are silently ignored otherwise
         has no clue why without reading source. Every later drop for a
         session already warned about stays DEBUG, so a chatty satellite

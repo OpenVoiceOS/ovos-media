@@ -3,7 +3,7 @@
 covers: what ovos-media is, how to install and enable it, and where the documentation lives
 source: docs/index.md, pyproject.toml
 generated: no
-verify: test -f docs/index.md && grep -q 'ovos-media' pyproject.toml && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('README.md').read(), re.S)]"
+verify: python3 docs/check_examples.py
 see: docs/index.md
 -->
 
@@ -23,7 +23,7 @@ The OCP pipeline ([`ovos-ocp-pipeline-plugin`](https://github.com/OpenVoiceOS/ov
 
 ## Install
 
-Install with `--prerelease=allow`:
+Every release of `ovos-media` on PyPI is a prerelease, so install with `--prerelease=allow`:
 
 ```bash
 uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
@@ -43,7 +43,7 @@ uv pip install --prerelease=allow ovos-media ovos-media-plugin-vlc
 ovos-media
 ```
 
-Ask OVOS to play something and the OCP pipeline routes the request to the daemon.
+Ask OVOS to play something and the OCP pipeline routes the request to the daemon. The command takes two options: `--help` and `--version`. [Voice commands](docs/voice-commands.md) lists what you can say about the current track.
 
 ## Configure
 
@@ -68,6 +68,7 @@ Start at [docs/index.md](docs/index.md).
 | :--- | :--- |
 | [The media system](docs/ecosystem.md) | Each repository from the utterance to sound |
 | [Getting started](docs/getting-started.md) | Install, enable, first playback |
+| [Voice commands](docs/voice-commands.md) | Intents, answers and languages |
 | [Configuration](docs/configuration.md) | Every key and default |
 | [Backends](docs/backends.md), [Backend events](docs/backend-events.md) | Write and load a playback plugin |
 | [Media providers](docs/media-providers.md), [OCP skills](docs/ocp-skills.md) | Catalogs and search |
@@ -75,7 +76,12 @@ Start at [docs/index.md](docs/index.md).
 | [Architecture](docs/architecture.md), [Bus API](docs/bus-api.md) | Layers and every topic |
 | [Sessions](docs/sessions.md), [MPRIS](docs/mpris.md) | Session gate and desktop control |
 | [Migration guide](docs/migration-guide.md), [Plugin migration](docs/plugin-migration.md), [FAQ](docs/faq.md) | Move from the legacy service, port a playback plugin, quick answers |
+| [OVOS technical manual](https://openvoiceos.github.io/beta-technical-manual/ovos-media/) | How `ovos-media` fits in the OVOS stack |
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).
 
 ## Credits
 
-The original [OCP dataset](https://github.com/NeonGeckoCom/OCP-dataset) used to train the media classifiers was sponsored by [@NeonGeckoCom](https://github.com/NeonGeckoCom/) as part of [The OCP Sprint](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/issues/74). Media-metadata datasets are maintained by TigreGotico and published in the [Media Metadata collection on Hugging Face](https://huggingface.co/collections/TigreGotico/media-metadata).
+The original [OCP dataset](https://github.com/NeonGeckoCom/OCP-dataset) used to train the media classifiers was sponsored by [@NeonGeckoCom](https://github.com/NeonGeckoCom/) as part of [The OCP Sprint](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/issues/74). Media-metadata datasets are maintained by TigreGotico and published in the [TigreGotico organization on Hugging Face](https://huggingface.co/TigreGotico).

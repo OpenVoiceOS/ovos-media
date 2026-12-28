@@ -408,7 +408,7 @@ class TestSessionGate(unittest.TestCase):
 
 
 class TestSessionGateDropIsLogged(unittest.TestCase):
-    """A gated drop is silent otherwise - a hub operator whose satellite
+    """A gated drop is silent otherwise - a server operator whose satellite
     commands are being ignored (stock validate_source=true) needs at
     least one visible clue, not just DEBUG noise. The
     FIRST drop for a given session_id is WARNING; later drops for that

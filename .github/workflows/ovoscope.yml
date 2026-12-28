@@ -1,6 +1,7 @@
 name: End-to-End Integration Tests
 on:
   push:
+    branches: [dev, master]
   pull_request:
   workflow_dispatch:
 

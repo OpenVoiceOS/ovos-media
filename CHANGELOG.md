@@ -1,5 +1,52 @@
 # Changelog
 
+## [4.3.6a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.6a2) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.6a1...4.3.6a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#391](https://github.com/OpenVoiceOS/ovos-media/pull/391) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.6a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.6a1) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.5a2...4.3.6a1)
+
+**Merged pull requests:**
+
+- fix: a voice seek reads "1 1/2 minutes" as 90 seconds [\#392](https://github.com/OpenVoiceOS/ovos-media/pull/392) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.5a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.5a2) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.5a1...4.3.5a2)
+
+**Merged pull requests:**
+
+- ci: run the push checks only on dev and master [\#383](https://github.com/OpenVoiceOS/ovos-media/pull/383) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.5a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.5a1) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.4a2...4.3.5a1)
+
+## [4.3.4a2](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.4a2) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.4a1...4.3.4a2)
+
+## [4.3.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.4a1) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.3a1...4.3.4a1)
+
+**Closed issues:**
+
+- The stop acknowledgement does not go back to the client that asked [\#369](https://github.com/OpenVoiceOS/ovos-media/issues/369)
+- Voice seek reads minutes as seconds in Portuguese and Danish [\#321](https://github.com/OpenVoiceOS/ovos-media/issues/321)
+
+**Merged pull requests:**
+
+- docs: correct the plugin requirements and the HiveMind terms [\#380](https://github.com/OpenVoiceOS/ovos-media/pull/380) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: a voice seek counts minutes in every language [\#378](https://github.com/OpenVoiceOS/ovos-media/pull/378) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: reply to the stop request with the stop acknowledgement [\#372](https://github.com/OpenVoiceOS/ovos-media/pull/372) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.3.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.3.3a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.3.2a2...4.3.3a1)
@@ -75,10 +122,6 @@
 ## [4.2.16a1](https://github.com/OpenVoiceOS/ovos-media/tree/4.2.16a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/4.2.15a1...4.2.16a1)
-
-**Closed issues:**
-
-- Voice seek: negative numbers and fractions; next-track preview wiring untested [\#244](https://github.com/OpenVoiceOS/ovos-media/issues/244)
 
 **Merged pull requests:**
 
@@ -306,10 +349,6 @@
 
 - refactor!: remove the unused PlayTree queue model [\#250](https://github.com/OpenVoiceOS/ovos-media/pull/250) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
-**Closed issues:**
-
-- PlayTree has no caller: two queue models on dev [\#242](https://github.com/OpenVoiceOS/ovos-media/issues/242)
-
 ## [3.4.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/3.4.0a1) (2026-11-27)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/3.3.0a1...3.4.0a1)
@@ -330,41 +369,21 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.5a2...3.0.0a1)
 
-**Merged pull requests:**
-
-- fix: find an extracted track in the queue by the uri the queue knows it by [\#241](https://github.com/OpenVoiceOS/ovos-media/pull/241) ([andlo](https://github.com/andlo))
-
 ## [2.4.5a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.5a2) (2026-10-28)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.5a1...2.4.5a2)
-
-**Merged pull requests:**
-
-- test: the test extra hard-requires ahocorasick\_ner [\#236](https://github.com/OpenVoiceOS/ovos-media/pull/236) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [2.4.5a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.5a1) (2026-10-01)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.4a1...2.4.5a1)
 
-**Merged pull requests:**
-
-- fix\(locale\): resource base names use underscores, per OVOS-INTENT-2 §2 [\#235](https://github.com/OpenVoiceOS/ovos-media/pull/235) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [2.4.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.4a1) (2026-09-28)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.3a1...2.4.4a1)
 
-**Merged pull requests:**
-
-- fix\(seek\): read a track time with None, not with truth [\#233](https://github.com/OpenVoiceOS/ovos-media/pull/233) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [2.4.3a1](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.3a1) (2026-09-26)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/2.4.2a2...2.4.3a1)
-
-**Merged pull requests:**
-
-- fix: a track state that arrives after a stop no longer resumes the player [\#231](https://github.com/OpenVoiceOS/ovos-media/pull/231) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [2.4.2a2](https://github.com/OpenVoiceOS/ovos-media/tree/2.4.2a2) (2026-09-25)
 
@@ -604,15 +623,15 @@
 
 ## [0.4.0a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.4.0a1) (2026-08-13)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.4a1...0.4.0a1)
-
-## [0.3.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.4a1) (2026-08-13)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a5...0.3.4a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a5...0.4.0a1)
 
 ## [0.3.3a5](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a5) (2026-08-13)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a4...0.3.3a5)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.4a1...0.3.3a5)
+
+## [0.3.4a1](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.4a1) (2026-08-13)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media/compare/0.3.3a4...0.3.4a1)
 
 ## [0.3.3a4](https://github.com/OpenVoiceOS/ovos-media/tree/0.3.3a4) (2026-08-02)
 
