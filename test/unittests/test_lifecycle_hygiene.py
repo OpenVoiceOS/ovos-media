@@ -225,12 +225,10 @@ class TestDaemonStartup(unittest.TestCase):
         service = MediaService(bus=bus)
         self.assertIsNotNone(service.ocp)
         self.assertEqual(service.ocp.playlist.title, "Search Results")
-        # validate_source must be plumbed through to the voice front-end
-        # (#90), which mirrors the player's session gate on its shuffle
-        # intents. No explicit override was given to MediaService, so it
-        # stores None (unresolved) and lets each collaborator read
-        # media.validate_source live -- the player and the voice skill must
-        # still agree with each other.
+        # No explicit override was given to MediaService, so it stores None
+        # (unresolved) and lets the player and the voice skill each read
+        # media.validate_source live. The two must agree: the player applies
+        # the session gate, and the voice skill only reports the setting.
         self.assertIsNone(service.validate_source)
         self.assertIs(service.voice_skill.validate_source,
                       service.ocp.validate_source)

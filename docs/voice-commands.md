@@ -36,7 +36,7 @@ The answer depends on the player state. For example, "what song is this" answers
 
 ## Sessions
 
-The question intents answer on every session. The other intents change the player, so they act on the `default` session only. On a named session, the skill speaks `cannot_control_device` and sends no request ([#370](https://github.com/OpenVoiceOS/ovos-media/issues/370)). [Sessions](sessions.md) has the details.
+The question intents answer on every session. Each control intent sends its request with the session of the utterance, and the player that accepts that session acts on it. Shuffle and repeat speak their confirmation in every case. Like, unlike and seek speak nothing when they succeed. [Voice intents](sessions.md#voice-intents) has the details and the causes of a confirmation with no effect.
 
 ## Seek amount
 
