@@ -72,8 +72,11 @@ class ExternalPlayerManager:
 
     def _apply_external_player_state(self):
         """Mirror the polled external player onto OCP. Runs as one
-        dispatcher command so no other command interleaves with it."""
-        data = self.player_meta.get(self.main_player)
+        dispatcher command so no other command interleaves with it.
+
+        It works on a copy: the D-Bus thread keeps writing the player's
+        entry in player_meta, and the fields added below are for OCP only."""
+        data = dict(self.player_meta.get(self.main_player) or {})
         if data:
 
             # reset ocp, it will display metadata of current track
