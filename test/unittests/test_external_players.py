@@ -160,17 +160,45 @@ class TestUpdateOcp(unittest.TestCase):
         mgr, player = self._make_mgr_with_player_meta("Playing")
         mgr.player_meta["org.mpris.MediaPlayer2.vlc"]["loop_state"] = 1
         mgr._update_ocp()
+        self.assertEqual(player.loop_state, LoopState.REPEAT)
         self.assertEqual(
-            mgr.player_meta["org.mpris.MediaPlayer2.vlc"]["loop_state"],
+            player.set_now_playing.call_args[0][0]["loop_state"],
             LoopState.REPEAT)
 
     def test_loop_state_2_sets_repeat_track(self):
         mgr, player = self._make_mgr_with_player_meta("Playing")
         mgr.player_meta["org.mpris.MediaPlayer2.vlc"]["loop_state"] = 2
         mgr._update_ocp()
+        self.assertEqual(player.loop_state, LoopState.REPEAT_TRACK)
         self.assertEqual(
-            mgr.player_meta["org.mpris.MediaPlayer2.vlc"]["loop_state"],
+            player.set_now_playing.call_args[0][0]["loop_state"],
             LoopState.REPEAT_TRACK)
+
+    def test_reflection_leaves_player_meta_unchanged(self):
+        """The D-Bus thread writes player_meta while the dispatcher reflects
+        it; the reflection must not hand that same dict on, or change it."""
+        mgr, player = self._make_mgr_with_player_meta("Playing")
+        stored = mgr.player_meta["org.mpris.MediaPlayer2.vlc"]
+        before = dict(stored)
+        mgr._update_ocp()
+        self.assertIsNot(player.set_now_playing.call_args[0][0], stored)
+        self.assertEqual(stored, before)
+
+    def test_a_signal_during_the_reflection_does_not_break_it(self):
+        """A property signal that adds a key while set_now_playing reads the
+        metadata raised "dictionary changed size during iteration"."""
+        mgr, player = self._make_mgr_with_player_meta("Playing")
+        stored = mgr.player_meta["org.mpris.MediaPlayer2.vlc"]
+
+        def read_while_a_signal_arrives(data):
+            for _ in data.items():
+                stored["album"] = "added by the D-Bus thread"
+                stored.pop("album")
+                stored["xesam:url"] = "x"
+
+        player.set_now_playing.side_effect = read_while_a_signal_arrives
+        mgr._update_ocp()
+        player.set_now_playing.assert_called_once()
 
 
 class TestHandlePlayerShuffle(unittest.IsolatedAsyncioTestCase):
@@ -1177,8 +1205,9 @@ class TestOcpUpdateWithManagedPlayersAndMissingMeta(unittest.IsolatedAsyncioTest
 
         self.assertEqual(mgr.main_player, name)
         self.assertIn(name, mgr.player_meta)
-        self.assertEqual(mgr.player_meta[name]["skill_id"], name)
         player.set_now_playing.assert_called()
+        self.assertEqual(player.set_now_playing.call_args[0][0]["skill_id"],
+                         name)
 
     async def test_playback_status_with_full_metadata_flows_unchanged(self):
         mgr, player = _make_manager({"manage_external_players": True})
@@ -1195,9 +1224,10 @@ class TestOcpUpdateWithManagedPlayersAndMissingMeta(unittest.IsolatedAsyncioTest
         await callback("org.mpris.MediaPlayer2.Player",
                        {"PlaybackStatus": self._Variant("Playing")}, [])
 
-        self.assertEqual(mgr.player_meta[name]["skill_id"], name)
-        self.assertEqual(mgr.player_meta[name]["title"], "Song")
         player.set_now_playing.assert_called()
+        reflected = player.set_now_playing.call_args[0][0]
+        self.assertEqual(reflected["skill_id"], name)
+        self.assertEqual(reflected["title"], "Song")
 
 
 class TestFacadeTransportVerbs(unittest.TestCase):
